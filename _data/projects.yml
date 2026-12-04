@@ -14,6 +14,7 @@
     interface displacements to the neural operators for the next iteration.
   research_url: /cv/#fem-neural-operator
   slides_url: /slides/current-research/
+  slides_cover: /slides/current-research/assets/slide-04.webp
   repository:
 
 - id: convlstm-battery
@@ -30,6 +31,7 @@
   research_url: /cv/#convlstm-battery
   repository: https://github.com/cyhcyh070126-bot/convlstm-battery-field-prediction#readme
   slides_url: /slides/previous-research/?project=convlstm-battery
+  slides_cover: /slides/previous-research/assets/slide-04-v2.svg
 
 - id: burgers-pinn
   title: Physics-Informed Neural Networks for Shock Capturing
@@ -45,6 +47,7 @@
   research_url: /cv/#burgers-pinn
   repository: https://github.com/cyhcyh070126-bot/burgers-pinn#readme
   slides_url: /slides/previous-research/?project=burgers-pinn
+  slides_cover: /slides/previous-research/assets/slide-07-v2.svg
 
 - id: mechanics-llm
   title: Instruction Fine-Tuning for Mechanics of Materials
@@ -61,3 +64,4 @@
   repository: https://huggingface.co/CYHcyh66
   repository_label: Hugging Face
   slides_url: /slides/previous-research/?project=mechanics-llm
+  slides_cover: /slides/previous-research/assets/slide-02-v2.svg

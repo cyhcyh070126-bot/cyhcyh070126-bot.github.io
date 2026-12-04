@@ -1,12 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const projectDecks = new Map([
- ['convlstm-battery', { title: 'ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials', numbers: ['4', '5', '6'] }],
- ['burgers-pinn', { title: 'Physics-Informed Neural Networks for Shock Capturing', numbers: ['7', '8', '9', '10'] }],
- ['mechanics-llm', { title: 'Instruction Fine-Tuning for Mechanics of Materials', numbers: ['2', '3'] }],
-]);
 const projectId = new URLSearchParams(location.search).get('project');
-const projectDeck = document.body.hasAttribute('data-project-decks') && projectDecks.get(projectId);
+const projectDeck = typeof projectDecks !== 'undefined' && projectDecks.get(projectId);
 if (projectDeck) {
  document.title = projectDeck.title;
  document.querySelector('h1').textContent = projectDeck.title;
@@ -59,21 +54,36 @@ document.querySelectorAll('.animation video').forEach(video=>{
  video.addEventListener('loadeddata',()=>video.parentElement.classList.add('ready'));
  video.addEventListener('error',()=>useFallback(video));
 });
-function show(n,update=true){
- n=Math.max(1,Math.min(slides.length,Number(n)||1));current=n;
- slides.forEach((s,i)=>{s.hidden=i!==n-1;s.querySelectorAll('video').forEach(v=>{if(i===n-1&&playing)loadVideo(v,true);else v.pause();});});
- const active=slides[n-1];
-  const deckNumber = active.id.slice(6);
-  $('slide-select').value=deckNumber;$('slide-number').textContent=String(n);$('prev').disabled=n===1;$('next').disabled=n===slides.length;$('status').textContent=n+' / '+slides.length;
-  document.querySelectorAll('[data-slide]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.slide===deckNumber)));
-  if(update)history.replaceState(null,'','#'+active.id);
- // Show the requested page first. Keep visited assets cached and warm the next page.
- loadBackground(active,'high').then(async()=>{
-  if(current!==n||document.hidden)return;
-  for(const offset of [1,2]){
-   const next=slides[n-1+offset];if(!next||current!==n)break;
-   await loadBackground(next,'low');
-   if(offset===1&&current===n)next.querySelectorAll('video').forEach(v=>loadVideo(v));
+function show(n, update = true) {
+ n = Math.max(1, Math.min(slides.length, Number(n) || 1));
+ current = n;
+ const active = slides[n - 1];
+ const ready = loadBackground(active, 'high');
+ for (const slide of slides) {
+  slide.hidden = slide !== active;
+  if (slide.hidden || !playing) slide.querySelectorAll('video').forEach(video => video.pause());
+ }
+
+ const deckNumber = active.id.slice(6);
+ $('slide-select').value = deckNumber;
+ $('slide-number').textContent = String(n);
+ $('prev').disabled = n === 1;
+ $('next').disabled = n === slides.length;
+ $('status').textContent = n + ' / ' + slides.length;
+ document.querySelectorAll('[data-slide]').forEach(button => {
+  button.setAttribute('aria-current', String(button.dataset.slide === deckNumber));
+ });
+ if (update) history.replaceState(null, '', '#' + active.id);
+
+ ready.then(async () => {
+  if (current !== n) return;
+  if (playing) active.querySelectorAll('video').forEach(video => loadVideo(video, true));
+  if (document.hidden || navigator.connection?.saveData) return;
+  for (const offset of [1, 2]) {
+   const next = slides[n - 1 + offset];
+   if (!next || current !== n) break;
+   await loadBackground(next, 'low');
+   if (offset === 1 && current === n) next.querySelectorAll('video').forEach(video => loadVideo(video));
   }
  });
 }

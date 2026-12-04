@@ -14,10 +14,12 @@ description: "Research projects in computational mechanics and scientific machin
   {% assign section_projects = site.data.projects | where: 'status', 'Ongoing' %}
   {% assign current_project = section_projects | first %}
   {% assign section_slides_url = current_project.slides_url %}
+  {% assign section_slides_cover = current_project.slides_cover %}
   {% assign section_heading_level = 1 %}
 {% else %}
   {% assign section_projects = site.data.projects | where_exp: 'project', "project.status != 'Ongoing'" %}
   {% assign section_slides_url = '/slides/previous-research/' %}
+  {% assign section_slides_cover = '/slides/previous-research/assets/slide-01-v2.svg' %}
   {% assign section_heading_level = 2 %}
 {% endif %}
 {% assign card_heading_level = section_heading_level | plus: 1 %}
@@ -26,7 +28,7 @@ description: "Research projects in computational mechanics and scientific machin
 <div class="project-section__heading">
   <h{{ section_heading_level }} id="{{ section_id }}">{{ section_title }}</h{{ section_heading_level }}>
   {% if section_slides_url %}
-  <p class="project-section__slides"><a href="{{ section_slides_url | relative_url | escape }}">Online Research Slides</a></p>
+  <p class="project-section__slides"><a href="{{ section_slides_url | relative_url | escape }}" data-slides-cover="{{ section_slides_cover | relative_url | escape }}">Online Research Slides</a></p>
   {% endif %}
 </div>
 <div class="project-list">
@@ -63,7 +65,7 @@ description: "Research projects in computational mechanics and scientific machin
     <a class="project-list__repository" href="{{ project.research_url | relative_url }}" aria-label="Research details for {{ project.title | escape }}"><i class="far fa-file-alt project-list__link-icon" aria-hidden="true"></i>Research details</a>
     {% endif %}
     {% if project.slides_url %}
-    <a class="project-list__repository" href="{{ project.slides_url | relative_url | escape }}" target="_blank" rel="noopener noreferrer" aria-label="Slides for {{ project.title | escape }} (opens in a new tab)">
+    <a class="project-list__repository" href="{{ project.slides_url | relative_url | escape }}" data-slides-cover="{{ project.slides_cover | relative_url | escape }}" target="_blank" rel="noopener noreferrer" aria-label="Slides for {{ project.title | escape }} (opens in a new tab)">
       Slides <span class="project-list__link-arrow" aria-hidden="true">↗</span>
     </a>
     {% endif %}
@@ -74,3 +76,4 @@ description: "Research projects in computational mechanics and scientific machin
 </div>
 </section>
 {% endfor %}
+<script src="{{ '/slides/prefetch.js' | relative_url }}" defer></script>
