@@ -306,7 +306,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <div class="cv-project cv-project--battery">
   <div class="cv-project__header">
-    <div class="cv-project__title" id="convlstm-battery">2. ConvLSTM Prediction of Concentration and Stress Fields in Battery Materials</div>
+    <div class="cv-project__title" id="convlstm-battery">2. ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials</div>
     <div class="cv-project__term">Jun. 2025 - Oct. 2025</div>
   </div>
   <div class="cv-project__meta">
