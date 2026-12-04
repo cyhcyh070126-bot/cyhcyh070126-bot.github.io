@@ -124,6 +124,15 @@
         children.push(repository);
         if (repository.url) seen.add(repository.url);
       }
+      if (metadata?.slides_url) {
+        children.push({
+          group: "Presentations",
+          title: "Online Research Slides",
+          url: metadata.slides_url,
+          keywords: "presentation ppt slides talk online 研究 演示 幻灯片 在线",
+          openInNewTab: true
+        });
+      }
       project.nodes.forEach(function (node) {
         var panels = Array.from(node.querySelectorAll("details.project-figures[id]"));
         if (node.matches("details.project-figures[id]")) panels.unshift(node);
@@ -177,7 +186,10 @@
       "PS personal statement pdf download 个人陈述 下载");
     if (personalStatement) personalStatement.openInNewTab = true;
     usePdfReader(personalStatement, "ps");
-    add("Resources", "Previous Research (Online Slides)", data.projects?.presentation_url,
+    var currentProject = (data.projects?.items || []).find(function (project) { return project.status === "Ongoing"; });
+    add("Resources", "Current Project · Slides", currentProject?.slides_url,
+      "current research presentation ppt slides talk online 当前研究 演示 幻灯片 在线");
+    add("Resources", "Previous Projects · Slides", data.projects?.presentation_url,
       "previous research presentation ppt slides talk online 研究 演示 幻灯片 在线");
     var contact = data.contact || {};
     if (contact.email) add("Contact & Links", "Tongji Email", "mailto:" + contact.email, "email contact mail 同济 邮箱 邮件 联系 " + contact.email);

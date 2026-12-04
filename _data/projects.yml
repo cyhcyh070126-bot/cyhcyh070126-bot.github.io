@@ -20,9 +20,9 @@
 - id: convlstm-battery
   title: ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials
   short_title: ConvLSTM
-  preview: /images/research/battery_concentration.gif
-  preview_alt: Lithium concentration evolution in the COMSOL simulation dataset.
-  preview_caption: Concentration evolution · COMSOL
+  preview: /images/research/battery_concentration_stress_cycle.webp
+  preview_alt: COMSOL animations of lithium concentration and von Mises stress, played in sequence.
+  preview_caption: Concentration → von Mises stress · COMSOL
   description: >-
     Trains con­di­tional ConvLSTM mod­els in PyTorch to pre­dict future sequences
     of con­cen­tra­tion and stress fields in poly­crys­talline bat­tery mate­ri­als. Separate
@@ -36,9 +36,9 @@
 - id: burgers-pinn
   title: Physics-Informed Neural Networks for Shock Capturing
   short_title: PINNs
-  preview: /images/research/burgers_standard_pinn_prediction.gif
-  preview_alt: Standard PINN prediction compared with the analytical Burgers shock solution.
-  preview_caption: Standard PINN prediction
+  preview: /images/research/burgers_pinn_comparison_cycle.webp
+  preview_alt: Standard and artificial-viscosity PINN predictions compared in sequence with the analytical Burgers shock solution.
+  preview_caption: Standard PINN → PINN with artificial viscosity
   description: >-
     Trains PINNs in PyTorch for the one-dimensional Burgers shock problem using
     PDE-residual, initial-condition, and boundary-condition losses. Compares models
