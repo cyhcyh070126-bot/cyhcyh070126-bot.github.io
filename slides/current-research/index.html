@@ -24,20 +24,20 @@ slides:
   - ['23', 'Composite: Fiber Mesh and Input Features']
   - ['24', 'Composite: Fiber–Matrix Coupling Workflow']
 ---
+{% assign current_project = site.data.projects | where: 'id', 'fem-neural-operator' | first %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Research slides on Yanghao Chen's hybrid finite element–neural operator solver for solid mechanics.">
-  <title>Current Research · Yanghao Chen</title>
+  <title>{{ current_project.title | escape }}</title>
   <link rel="stylesheet" href="../viewer.css">
 </head>
 <body>
   <header>
     <a id="back-to-projects" href="{{ '/projects/' | relative_url }}#project-fem-neural-operator">← Projects</a>
-    <h1>Current Research</h1>
-    <span>Yanghao Chen</span>
+    <h1>{{ current_project.title | escape }}</h1>
   </header>
   <main>
     <div id="viewer" class="playing">
@@ -77,6 +77,6 @@ slides:
     </details>
     <noscript><p>Enable JavaScript to turn pages.</p></noscript>
   </main>
-  <script src="../viewer.js"></script>
+  <script src="../viewer.js?v=2"></script>
 </body>
 </html>

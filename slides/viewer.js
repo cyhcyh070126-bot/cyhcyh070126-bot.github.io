@@ -1,15 +1,15 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const projectDecks = new Map([
- ['convlstm-battery', { title: 'ConvLSTM', numbers: ['4', '5', '6'] }],
- ['burgers-pinn', { title: 'PINNs for Shock Capturing', numbers: ['7', '8', '9', '10'] }],
- ['mechanics-llm', { title: 'LLM Fine-Tuning for Mechanics of Materials', numbers: ['2', '3'] }],
+ ['convlstm-battery', { title: 'ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials', numbers: ['4', '5', '6'] }],
+ ['burgers-pinn', { title: 'Physics-Informed Neural Networks for Shock Capturing', numbers: ['7', '8', '9', '10'] }],
+ ['mechanics-llm', { title: 'Instruction Fine-Tuning for Mechanics of Materials', numbers: ['2', '3'] }],
 ]);
 const projectId = new URLSearchParams(location.search).get('project');
 const projectDeck = document.body.hasAttribute('data-project-decks') && projectDecks.get(projectId);
 if (projectDeck) {
- document.title = `${projectDeck.title} Slides · Yanghao Chen`;
- document.querySelector('h1').textContent = `${projectDeck.title} Slides`;
+ document.title = projectDeck.title;
+ document.querySelector('h1').textContent = projectDeck.title;
  $('back-to-projects').hash = `project-${projectId}`;
  for (const slide of document.querySelectorAll('.slide')) {
   if (!projectDeck.numbers.includes(slide.id.slice(6))) slide.remove();
