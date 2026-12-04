@@ -12,9 +12,14 @@ description: "Research projects in computational mechanics and scientific machin
 {% assign section_id = section_title | slugify %}
 {% if forloop.first %}
   {% assign section_projects = site.data.projects | where: 'status', 'Ongoing' %}
+  {% assign current_project = section_projects | first %}
+  {% assign section_slides_url = current_project.slides_url %}
+  {% assign section_slides_label = 'Current Research (Online Slides)' %}
   {% assign section_heading_level = 1 %}
 {% else %}
   {% assign section_projects = site.data.projects | where_exp: 'project', "project.status != 'Ongoing'" %}
+  {% assign section_slides_url = '/slides/previous-research/' %}
+  {% assign section_slides_label = 'Previous Research (Online Slides)' %}
   {% assign section_heading_level = 2 %}
 {% endif %}
 {% assign card_heading_level = section_heading_level | plus: 1 %}
@@ -22,8 +27,8 @@ description: "Research projects in computational mechanics and scientific machin
 <section class="project-section" aria-labelledby="{{ section_id }}">
 <div class="project-section__heading">
   <h{{ section_heading_level }} id="{{ section_id }}">{{ section_title }}</h{{ section_heading_level }}>
-  {% if section_id == 'previous-projects' %}
-  <a href="{{ '/slides/previous-research/' | relative_url }}">Previous Research (Online Slides)</a>
+  {% if section_slides_url %}
+  <p class="project-section__slides"><a href="{{ section_slides_url | relative_url | escape }}">{{ section_slides_label }}</a></p>
   {% endif %}
 </div>
 <div class="project-list">
