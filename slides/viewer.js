@@ -32,28 +32,29 @@ let current=1,playing=true;
 const loadBackground=(slide,priority='auto')=>{
  const img=slide.querySelector('.background');img.fetchPriority=priority;
  if(!img.getAttribute('src'))img.src=img.dataset.src;
- const reveal=()=>{img.classList.add('loaded');slide.classList.add('loaded');};
- return img.decode().then(reveal).catch(async()=>{
-  if(!img.dataset.fallback||img.dataset.usedFallback)return;
-  img.dataset.usedFallback='true';img.src=img.dataset.fallback;
-  try{await img.decode();reveal();}catch{}
+ return img.decode().then(() => {
+  img.classList.add('loaded');
+  slide.classList.add('loaded');
+  slide.classList.remove('slide-load-error');
+  return true;
+ }, () => {
+  slide.classList.add('slide-load-error');
+  return false;
  });
 };
-function useFallback(video){
- const wrap=video.parentElement;if(wrap.querySelector('img'))return;
- video.pause();const img=new Image();img.alt=video.getAttribute('aria-label');img.style.cssText=video.style.cssText;
- img.onload=()=>{video.hidden=true;wrap.classList.add('ready');};
- img.src=video.dataset.fallback;wrap.append(img);
+function setAnimations(slide, enabled) {
+ for (const image of slide.querySelectorAll('.animation img')) {
+  if (enabled && !image.hasAttribute('src')) {
+   image.src = image.dataset.src;
+  } else if (!enabled) {
+   image.removeAttribute('src');
+   image.parentElement.classList.remove('ready');
+  }
+ }
 }
-function loadVideo(video,play=false){
- if(!video.getAttribute('src')){video.src=video.dataset.src;video.load();}
- if(play&&playing)video.play().catch(()=>{if(video.closest('.slide').hidden||!playing)return;useFallback(video);});
+for (const image of document.querySelectorAll('.animation img')) {
+ image.addEventListener('load', () => image.parentElement.classList.add('ready'));
 }
-document.querySelectorAll('.animation video').forEach(video=>{
- video.muted=true;
- video.addEventListener('loadeddata',()=>video.parentElement.classList.add('ready'));
- video.addEventListener('error',()=>useFallback(video));
-});
 function show(n, update = true) {
  n = Math.max(1, Math.min(slides.length, Number(n) || 1));
  current = n;
@@ -61,7 +62,7 @@ function show(n, update = true) {
  const ready = loadBackground(active, 'high');
  for (const slide of slides) {
   slide.hidden = slide !== active;
-  if (slide.hidden || !playing) slide.querySelectorAll('video').forEach(video => video.pause());
+  if (slide.hidden || !playing) setAnimations(slide, false);
  }
 
  const deckNumber = active.id.slice(6);
@@ -75,15 +76,14 @@ function show(n, update = true) {
  });
  if (update) history.replaceState(null, '', '#' + active.id);
 
- ready.then(async () => {
-  if (current !== n) return;
-  if (playing) active.querySelectorAll('video').forEach(video => loadVideo(video, true));
+ ready.then(async loaded => {
+  if (!loaded || current !== n) return;
+  if (playing) setAnimations(active, true);
   if (document.hidden || navigator.connection?.saveData) return;
   for (const offset of [1, 2]) {
    const next = slides[n - 1 + offset];
    if (!next || current !== n) break;
    await loadBackground(next, 'low');
-   if (offset === 1 && current === n) next.querySelectorAll('video').forEach(video => loadVideo(video));
   }
  });
 }
@@ -97,7 +97,7 @@ $('prev').onclick=()=>show(current-1);$('next').onclick=()=>show(current+1);$('s
 document.querySelectorAll('[data-slide]').forEach(b=>b.onclick=()=>{show(indexForSlide('slide-'+b.dataset.slide));$('viewer').scrollIntoView({block:'start'});});
 const motionButton = $('motion');
 if (motionButton) {
- motionButton.hidden = !document.querySelector('.animation video');
+ motionButton.hidden = !document.querySelector('.animation img');
  motionButton.onclick = () => {
   playing = !playing;
   $('viewer').classList.toggle('playing', playing);
