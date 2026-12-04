@@ -34,7 +34,8 @@ slides:
   <meta name="description" content="Research slides on Yanghao Chen's hybrid finite element–neural operator solver for solid mechanics.">
   <title>{{ current_project.title | escape }}</title>
   <link rel="preload" as="image" href="assets/slide-{{ opening_slide[0] }}.svg" fetchpriority="high">
-  <link rel="stylesheet" href="../viewer.css?v=4">
+  {% include theme-preference.html viewer=true %}
+  <link rel="stylesheet" href="../viewer.css?v=5">
 </head>
 <body>
   <header>

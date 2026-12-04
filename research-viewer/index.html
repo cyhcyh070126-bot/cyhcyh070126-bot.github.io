@@ -4,11 +4,12 @@ layout: null
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Research PDF</title>
 <link rel="icon" href="/images/favicon.svg">
+{% include theme-preference.html viewer=true %}
 <style>
-html,body{margin:0;width:100%;height:100%;background:#525659;font-family:Arial,sans-serif}
-#reader-toolbar{height:44px;box-sizing:border-box;display:flex;align-items:center;padding:0 12px;border-bottom:1px solid #ffffff26}
-#reader-back{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:white;font-size:14px;text-decoration:none;border-radius:4px}
-#reader-back:hover{background:#ffffff1a}#reader-back:focus-visible{outline:2px solid white;outline-offset:-3px}
+html,body{margin:0;width:100%;height:100%;background:var(--viewer-page);color:var(--viewer-text);font-family:Arial,sans-serif}
+#reader-toolbar{height:44px;box-sizing:border-box;display:flex;align-items:center;padding:0 12px;background:var(--viewer-frame);border-bottom:1px solid var(--viewer-line)}
+#reader-back{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:var(--viewer-link);font-size:14px;text-decoration:none;border-radius:4px}
+#reader-back:hover{background:var(--viewer-hover);color:var(--viewer-link-hover)}#reader-back:focus-visible{outline:2px solid var(--viewer-focus);outline-offset:-3px}
 #document-container{position:absolute;inset:44px 0 0;overflow:auto;outline:none}
 .pdfViewer{padding:8px 0}
 #image-container{position:absolute;inset:44px 0 0;overflow:auto;display:grid;place-items:center}
@@ -16,16 +17,16 @@ html,body{margin:0;width:100%;height:100%;background:#525659;font-family:Arial,s
 #image-container img{display:block;max-width:100%;max-height:calc(100dvh - 44px);object-fit:contain;cursor:zoom-in}
 #image-container.enlarged{place-items:start}#image-container.enlarged img{max-width:none;max-height:none;cursor:zoom-out;margin:auto}
 body:not([data-ready="true"]) #pdf-pages,body:not([data-ready="true"]) #image-container img{visibility:hidden;opacity:0}
-#loading{position:fixed;inset:44px 0 0;display:grid;place-items:center;pointer-events:none;color:white;font-size:16px}
-#loading[hidden]{display:none}#loading a{color:white;pointer-events:auto}
+#loading{position:fixed;inset:44px 0 0;display:grid;place-items:center;pointer-events:none;color:var(--viewer-text);font-size:16px}
+#loading[hidden]{display:none}#loading a{color:var(--viewer-link);pointer-events:auto}
 #loading[data-state="loading"]{color:transparent}
-#loading[data-state="loading"]::before{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-12px;border:2px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:reader-spin .8s linear infinite}
-#figure-menu{position:fixed;z-index:10;padding:4px;background:#fff;border:1px solid #aaa;border-radius:4px;box-shadow:0 2px 8px #0003}
+#loading[data-state="loading"]::before{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-12px;border:2px solid var(--viewer-line);border-top-color:var(--viewer-accent);border-radius:50%;animation:reader-spin .8s linear infinite}
+#figure-menu{position:fixed;z-index:10;padding:4px;background:var(--viewer-control);border:1px solid var(--viewer-line);border-radius:4px;box-shadow:0 2px 8px #0003}
 #figure-menu[hidden],#figure-copy-status[hidden]{display:none}
-#figure-menu button{display:block;width:100%;text-align:left;padding:8px 18px;border:0;border-radius:2px;background:transparent;color:#222;font:14px Arial,sans-serif;cursor:pointer}
-#figure-menu button:hover,#figure-menu button:focus-visible{background:#e9eef4;outline:2px solid #35689a;outline-offset:-2px}
-#figure-copy-status{position:fixed;z-index:11;right:12px;top:54px;max-width:calc(100vw - 48px);padding:10px 12px;border-radius:4px;background:#fff;color:#222;font-size:14px;box-shadow:0 2px 8px #0003}
-#figure-copy-status a{color:#245c94;text-decoration:underline}
+#figure-menu button{display:block;width:100%;text-align:left;padding:8px 18px;border:0;border-radius:2px;background:transparent;color:var(--viewer-text);font:14px Arial,sans-serif;cursor:pointer}
+#figure-menu button:hover,#figure-menu button:focus-visible{background:var(--viewer-hover);outline:2px solid var(--viewer-focus);outline-offset:-2px}
+#figure-copy-status{position:fixed;z-index:11;right:12px;top:54px;max-width:calc(100vw - 48px);padding:10px 12px;border-radius:4px;background:var(--viewer-control);color:var(--viewer-text);font-size:14px;box-shadow:0 2px 8px #0003}
+#figure-copy-status a{color:var(--viewer-link);text-decoration:underline}
 @keyframes reader-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#loading[data-state="loading"]::before{animation:none}}
 @media print{html,body{background:white}#document-container{position:static;overflow:visible}.pdfViewer .page{break-after:page;margin:0;border:0}#loading,#reader-toolbar,#figure-menu,#figure-copy-status{display:none}#image-container{inset:0}}

@@ -1,0 +1,62 @@
+<script>
+(() => {
+  const root = document.documentElement;
+  const defaultTheme = root.dataset.theme;
+  const system = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function syncTheme() {
+    let saved;
+    try { saved = localStorage.getItem('theme'); } catch (_) {}
+    const theme = saved === 'light' || saved === 'dark' ? saved : defaultTheme || (system.matches ? 'dark' : 'light');
+    const dark = theme === 'dark';
+    if (dark) root.dataset.theme = 'dark';
+    else root.removeAttribute('data-theme');
+
+    const icon = document.getElementById('theme-icon');
+    if (icon) {
+      icon.classList.toggle('fa-moon', dark);
+      icon.classList.toggle('fa-sun', !dark);
+    }
+  }
+
+  syncTheme();
+  system.addEventListener('change', syncTheme);
+  window.addEventListener('storage', event => {
+    if (event.key === 'theme' || event.key === null) syncTheme();
+  });
+})();
+</script>
+{% if include.viewer %}
+<style>
+:root {
+  color-scheme: light;
+  --viewer-page: #fbfaf8;
+  --viewer-frame: #eeeae4;
+  --viewer-control: #fff;
+  --viewer-text: #42474b;
+  --viewer-muted: #626970;
+  --viewer-line: #dfd5c8;
+  --viewer-accent: #9a641e;
+  --viewer-link: #217c99;
+  --viewer-link-hover: #267e97;
+  --viewer-focus: #288bab;
+  --viewer-hover: #f3eee8;
+  --viewer-fullscreen: #1e2226;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --viewer-page: #474747;
+  --viewer-frame: #363636;
+  --viewer-control: #3f3f3f;
+  --viewer-text: #fff;
+  --viewer-muted: #d7d7d7;
+  --viewer-line: #74706a;
+  --viewer-accent: #e6b867;
+  --viewer-link: #89d5e6;
+  --viewer-link-hover: #b3e7f3;
+  --viewer-focus: #89d5e6;
+  --viewer-hover: #54504a;
+  --viewer-fullscreen: #302f2e;
+}
+</style>
+{% endif %}

@@ -1,3 +1,7 @@
+---
+layout: none
+permalink: /slides/previous-research/
+---
 <!doctype html>
 <html lang="en">
 <head>
@@ -25,7 +29,8 @@ openingImage.href = openingSlide === '4'
   : 'assets/slide-' + openingSlide.padStart(2, '0') + '-v2.svg';
 document.head.append(openingImage);
 </script>
-<link rel="stylesheet" href="../viewer.css?v=4">
+{% include theme-preference.html viewer=true %}
+<link rel="stylesheet" href="../viewer.css?v=5">
 </head>
 <body>
 <header><a id="back-to-projects" href="/projects/">← Projects</a><h1>Previous Projects</h1></header>
