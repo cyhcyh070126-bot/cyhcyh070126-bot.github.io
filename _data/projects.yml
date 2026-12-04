@@ -16,7 +16,7 @@
   repository:
 
 - id: convlstm-battery
-  title: ConvLSTM for Lithium Concentration and von Mises Stress
+  title: ConvLSTM for Lithium Concentration and von Mises Stress in Battery Materials
   short_title: ConvLSTM
   preview: /images/research/battery_concentration.gif
   preview_alt: Lithium concentration evolution in the COMSOL simulation dataset.
