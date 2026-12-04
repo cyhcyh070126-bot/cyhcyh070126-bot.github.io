@@ -56,7 +56,7 @@ Current Research
 
 <div class="cv-project">
   <div class="cv-project__header">
-    <div class="cv-project__title" id="fem-neural-operator">1. GPU-accelerated Hybrid Finite Element–Neural Operator Solver (Ongoing)</div>
+    <div class="cv-project__title" id="fem-neural-operator">1. Hybrid Finite Element–Neural Operator Solver for Solid Mechanics (Ongoing)</div>
     <div class="cv-project__term">Jan. 2026 - Present</div>
   </div>
   <div class="cv-project__meta">
@@ -404,7 +404,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <div class="cv-project">
   <div class="cv-project__header">
-    <div class="cv-project__title" id="burgers-pinn">3. PINNs for Shock Capturing in the Burgers Equation</div>
+    <div class="cv-project__title" id="burgers-pinn">3. Physics-Informed Neural Networks for Shock Capturing</div>
     <div class="cv-project__term">Nov. 2025 - Mar. 2026</div>
   </div>
   <div class="cv-project__meta">
@@ -481,7 +481,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <div class="cv-project">
   <div class="cv-project__header">
-    <div class="cv-project__title" id="mechanics-llm">4. Domain-Specific LLM Fine-Tuning for Mechanics of Materials</div>
+    <div class="cv-project__title" id="mechanics-llm">4. Instruction Fine-Tuning for Mechanics of Materials</div>
     <div class="cv-project__term">Sep. 2024 - Apr. 2025</div>
   </div>
   <div class="cv-project__meta">
