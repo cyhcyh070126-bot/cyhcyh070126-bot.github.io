@@ -13,6 +13,7 @@
     reaction forces computed from the predicted stresses and returns updated
     interface displacements to the neural operators for the next iteration.
   research_url: /cv/#fem-neural-operator
+  slides_url: /slides/current-research/
   repository:
 
 - id: convlstm-battery
