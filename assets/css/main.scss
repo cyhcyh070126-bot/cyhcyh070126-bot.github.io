@@ -208,17 +208,12 @@ html[data-theme="dark"] .research-card figcaption strong {
   padding-left: 0;
 }
 
-.projects-page > .page__title {
-  color: var(--cv-section-heading-color);
-  margin-bottom: 1.4rem;
-}
-
 .project-section {
   max-width: 1160px;
 }
 
 .project-section + .project-section {
-  margin-top: 0.65rem;
+  margin-top: 1.15rem;
 }
 
 .project-section__heading {
@@ -230,12 +225,12 @@ html[data-theme="dark"] .research-card figcaption strong {
   border-bottom: 1px solid var(--global-border-color);
 }
 
-.project-section__heading h2 {
+.project-section__heading :is(h1, h2) {
   margin: 0;
   padding: 0;
   border: 0;
   color: var(--cv-section-heading-color);
-  font-size: 1.18rem;
+  font-size: 1.42rem;
   scroll-margin-top: var(--site-scroll-offset, 90px);
 }
 
