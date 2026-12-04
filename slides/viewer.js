@@ -28,20 +28,34 @@ if (projectDeck) {
 }
 const slides = [...document.querySelectorAll('.slide')];
 const indexForSlide = id => Math.max(1, 1 + slides.findIndex(slide => slide.id === id));
-let current=1,playing=true;
-const loadBackground=(slide,priority='auto')=>{
- const img=slide.querySelector('.background');img.fetchPriority=priority;
- if(!img.getAttribute('src'))img.src=img.dataset.src;
- return img.decode().then(() => {
+const backgroundLoads = new WeakMap();
+let current = 1, playing = true, direction = 1, navigation = 0;
+let visibleSlide = slides.find(slide => !slide.hidden) || slides[0];
+
+function loadBackground(slide, priority) {
+ const img = slide.querySelector('.background');
+ const cached = backgroundLoads.get(slide);
+ if (cached) {
+  if (priority === 'high') img.fetchPriority = 'high';
+  return cached;
+ }
+
+ img.fetchPriority = priority;
+ const failed = slide.classList.contains('slide-load-error');
+ if (!img.hasAttribute('src') || failed) img.src = img.dataset.src || img.getAttribute('src');
+ slide.classList.remove('slide-load-error');
+ const ready = img.decode().then(() => {
   img.classList.add('loaded');
   slide.classList.add('loaded');
-  slide.classList.remove('slide-load-error');
   return true;
  }, () => {
+  backgroundLoads.delete(slide);
   slide.classList.add('slide-load-error');
   return false;
  });
-};
+ backgroundLoads.set(slide, ready);
+ return ready;
+}
 function setAnimations(slide, enabled) {
  for (const image of slide.querySelectorAll('.animation img')) {
   if (enabled && !image.hasAttribute('src')) {
@@ -57,34 +71,52 @@ for (const image of document.querySelectorAll('.animation img')) {
 }
 function show(n, update = true) {
  n = Math.max(1, Math.min(slides.length, Number(n) || 1));
+ if (n !== current) direction = Math.sign(n - current);
  current = n;
+ const ticket = ++navigation;
  const active = slides[n - 1];
  const ready = loadBackground(active, 'high');
- for (const slide of slides) {
-  slide.hidden = slide !== active;
-  if (slide.hidden || !playing) setAnimations(slide, false);
+ const display = () => {
+  visibleSlide.classList.remove('slide-pending');
+  if (visibleSlide !== active) {
+   visibleSlide.hidden = true;
+   setAnimations(visibleSlide, false);
+  }
+  active.hidden = false;
+  visibleSlide = active;
+  $('status').textContent = n + ' / ' + slides.length;
+  $('stage').removeAttribute('aria-busy');
+ };
+ if (visibleSlide !== active && visibleSlide.classList.contains('loaded') && !active.classList.contains('loaded')) {
+  visibleSlide.classList.add('slide-pending');
+  $('stage').setAttribute('aria-busy', 'true');
+ } else {
+  display();
  }
+ if (!playing) setAnimations(visibleSlide, false);
 
  const deckNumber = active.id.slice(6);
  $('slide-select').value = deckNumber;
  $('slide-number').textContent = String(n);
  $('prev').disabled = n === 1;
  $('next').disabled = n === slides.length;
- $('status').textContent = n + ' / ' + slides.length;
  document.querySelectorAll('[data-slide]').forEach(button => {
   button.setAttribute('aria-current', String(button.dataset.slide === deckNumber));
  });
  if (update) history.replaceState(null, '', '#' + active.id);
 
- ready.then(async loaded => {
-  if (!loaded || current !== n) return;
+ ready.then(loaded => {
+  if (ticket !== navigation) return;
+  display();
+  if (!loaded) return;
   if (playing) setAnimations(active, true);
-  if (document.hidden || navigator.connection?.saveData) return;
-  for (const offset of [1, 2]) {
-   const next = slides[n - 1 + offset];
-   if (!next || current !== n) break;
-   await loadBackground(next, 'low');
-  }
+  const adjacent = slides[n - 1 + direction] || slides[n - 1 - direction];
+  if (!adjacent || backgroundLoads.has(adjacent) || navigator.connection?.saveData) return;
+  const warm = () => {
+   if (ticket === navigation && !document.hidden) loadBackground(adjacent, 'low');
+  };
+  if ('requestIdleCallback' in window) window.requestIdleCallback(warm, { timeout: 500 });
+  else window.setTimeout(warm, 0);
  });
 }
 $('stage').addEventListener('click',e=>{
@@ -106,7 +138,31 @@ if (motionButton) {
   show(current, false);
  };
 }
-function fullLabel(){$('fullscreen').textContent=document.fullscreenElement||$('viewer').classList.contains('expanded')?'Exit full screen':'Full screen';}
+const viewer = $('viewer');
+const stage = $('stage');
+const toolbar = viewer.querySelector('.toolbar');
+
+function fitSlide() {
+ const expanded = document.fullscreenElement === viewer || viewer.classList.contains('expanded');
+ const top = expanded ? 0 : viewer.getBoundingClientRect().top + window.scrollY;
+ const stageStyle = getComputedStyle(stage);
+ const viewerStyle = getComputedStyle(viewer);
+ const padding = parseFloat(stageStyle.paddingTop) + parseFloat(stageStyle.paddingBottom);
+ const border = parseFloat(viewerStyle.borderTopWidth) + parseFloat(viewerStyle.borderBottomWidth);
+ const reserved = Math.ceil(top + toolbar.getBoundingClientRect().height + padding + border + (expanded ? 0 : 8));
+ viewer.style.setProperty('--slide-reserved-height', reserved + 'px');
+}
+
+const fitObserver = new ResizeObserver(fitSlide);
+fitObserver.observe(document.querySelector('header'));
+fitObserver.observe(toolbar);
+window.addEventListener('resize', fitSlide);
+fitSlide();
+
+function fullLabel() {
+ $('fullscreen').textContent = document.fullscreenElement || viewer.classList.contains('expanded') ? 'Exit full screen' : 'Full screen';
+ fitSlide();
+}
 $('fullscreen').onclick=async()=>{const v=$('viewer');if(document.fullscreenElement)await document.exitFullscreen();else if(v.classList.contains('expanded')){v.classList.remove('expanded');document.body.style.overflow='';}else{try{if(!v.requestFullscreen)throw Error();await v.requestFullscreen();}catch{v.classList.add('expanded');document.body.style.overflow='hidden';}}fullLabel();};
 let wasFullscreen=!!document.fullscreenElement,fullscreenExitedAt=-Infinity;
 document.addEventListener('fullscreenchange',()=>{
