@@ -7,26 +7,40 @@ projects_page: true
 description: "Research projects in computational mechanics and scientific machine learning."
 ---
 
-<p><a href="{{ '/slides/previous-research/' | relative_url }}">Previous Research (Online Slides)</a></p>
+{% assign section_titles = 'Current Project|Previous Projects' | split: '|' %}
+{% for section_title in section_titles %}
+{% assign section_id = section_title | slugify %}
+{% if forloop.first %}
+  {% assign section_projects = site.data.projects | where: 'status', 'Ongoing' %}
+{% else %}
+  {% assign section_projects = site.data.projects | where_exp: 'project', "project.status != 'Ongoing'" %}
+{% endif %}
 
+<section class="project-section" aria-labelledby="{{ section_id }}">
+<div class="project-section__heading">
+  <h2 id="{{ section_id }}">{{ section_title }}</h2>
+  {% if section_id == 'previous-projects' %}
+  <a href="{{ '/slides/previous-research/' | relative_url }}">Previous Research (Online Slides)</a>
+  {% endif %}
+</div>
 <div class="project-list">
-  {% for project in site.data.projects %}
+  {% for project in section_projects %}
   <article class="project-list__item" aria-labelledby="{{ project.id }}" id="project-{{ project.id }}">
     <figure class="project-list__preview">
       <a href="{{ project.research_url | relative_url }}" aria-label="View {{ project.title | escape }} research details">
         <picture>
           {% assign preview_variant = site.data.image_variants[project.preview] %}
           {% if preview_variant %}<source type="image/webp" srcset="{{ preview_variant.srcset }}" sizes="(max-width: 699px) min(360px, calc(100vw - 48px)), 340px" />{% endif %}
-          <img src="{{ project.preview | relative_url }}" alt="{{ project.preview_alt | escape }}" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" {% if forloop.first %}fetchpriority="high"{% endif %} decoding="async" width="320" height="240" {% if site.data.image_previews[project.preview] %}style="background-image:url('{{ site.data.image_previews[project.preview] }}');background-size:contain;background-position:center;background-repeat:no-repeat"{% endif %} />
+          <img src="{{ project.preview | relative_url }}" alt="{{ project.preview_alt | escape }}" {% if section_id == 'current-project' and forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async" width="320" height="240" {% if site.data.image_previews[project.preview] %}style="background-image:url('{{ site.data.image_previews[project.preview] }}');background-size:contain;background-position:center;background-repeat:no-repeat"{% endif %} />
         </picture>
       </a>
       <figcaption>{{ project.preview_caption }}</figcaption>
     </figure>
     <div class="project-list__body">
-    <h2 class="project-list__title" id="{{ project.id }}">
+    <h3 class="project-list__title" id="{{ project.id }}">
       <a href="{{ project.research_url | relative_url }}">{{ project.title | escape }}</a>
       {% if project.status %}<span class="project-list__status">{{ project.status | escape }}</span>{% endif %}
-    </h2>
+    </h3>
     <p class="project-list__description">{{ project.description | escape }}</p>
     <div class="project-list__links">
     {% if project.repository and project.repository != '' %}
@@ -52,3 +66,5 @@ description: "Research projects in computational mechanics and scientific machin
   </article>
   {% endfor %}
 </div>
+</section>
+{% endfor %}
