@@ -28,6 +28,7 @@
     C-rate inputs, with MATLAB–COMSOL sim­u­la­tion data and a com­bined MSE and SSIM loss.
   research_url: /cv/#convlstm-battery
   repository: https://github.com/cyhcyh070126-bot/convlstm-battery-field-prediction#readme
+  slides_url: /slides/previous-research/?project=convlstm-battery
 
 - id: burgers-pinn
   title: Physics-Informed Neural Networks for Shock Capturing
@@ -42,6 +43,7 @@
     inviscid solution.
   research_url: /cv/#burgers-pinn
   repository: https://github.com/cyhcyh070126-bot/burgers-pinn#readme
+  slides_url: /slides/previous-research/?project=burgers-pinn
 
 - id: mechanics-llm
   title: Instruction Fine-Tuning for Mechanics of Materials
@@ -57,3 +59,4 @@
   research_url: /cv/#mechanics-llm
   repository: https://huggingface.co/CYHcyh66
   repository_label: Hugging Face
+  slides_url: /slides/previous-research/?project=mechanics-llm

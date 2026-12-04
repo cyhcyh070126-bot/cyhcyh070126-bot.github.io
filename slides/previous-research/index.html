@@ -40,7 +40,40 @@
 </main>
 <script>
 'use strict';
-const $=id=>document.getElementById(id), slides=[...document.querySelectorAll('.slide')];
+const $=id=>document.getElementById(id);
+const projectDecks = new Map([
+ ['convlstm-battery', { title: 'ConvLSTM', numbers: ['5', '6'] }],
+ ['burgers-pinn', { title: 'PINNs for Shock Capturing', numbers: ['7', '8', '9', '10'] }],
+ ['mechanics-llm', { title: 'LLM Fine-Tuning for Mechanics of Materials', numbers: ['2', '3'] }],
+]);
+const projectId = new URLSearchParams(location.search).get('project');
+const projectDeck = projectDecks.get(projectId);
+if (projectDeck) {
+ document.title = `${projectDeck.title} Slides · Yanghao Chen`;
+ document.querySelector('h1').textContent = `${projectDeck.title} Slides`;
+ $('back-to-projects').hash = `project-${projectId}`;
+ for (const slide of document.querySelectorAll('.slide')) {
+  if (!projectDeck.numbers.includes(slide.id.slice(6))) slide.remove();
+ }
+ for (const option of [...$('slide-select').options]) {
+  if (projectDeck.numbers.includes(option.value)) {
+   option.textContent = option.textContent.replace(/^\d+\. /, '');
+  } else {
+   option.remove();
+  }
+ }
+ for (const button of document.querySelectorAll('[data-slide]')) {
+  if (!projectDeck.numbers.includes(button.dataset.slide)) {
+   button.remove();
+  } else {
+   const label = button.querySelector('span');
+   label.textContent = label.textContent.replace(/^\d+\. /, '');
+   button.setAttribute('aria-label', `Go to ${label.textContent}`);
+  }
+ }
+}
+const slides = [...document.querySelectorAll('.slide')];
+const indexForSlide = id => Math.max(1, 1 + slides.findIndex(slide => slide.id === id));
 let current=1,playing=true;
 const loadBackground=(slide,priority='auto')=>{
  const img=slide.querySelector('.background');img.fetchPriority=priority;
@@ -71,9 +104,10 @@ function show(n,update=true){
  n=Math.max(1,Math.min(slides.length,Number(n)||1));current=n;
  slides.forEach((s,i)=>{s.hidden=i!==n-1;s.querySelectorAll('video').forEach(v=>{if(i===n-1&&playing)loadVideo(v,true);else v.pause();});});
  const active=slides[n-1];
- $('slide-select').value=String(n);$('slide-number').textContent=String(n);$('prev').disabled=n===1;$('next').disabled=n===slides.length;$('status').textContent=n+' / '+slides.length;
- document.querySelectorAll('[data-slide]').forEach(b=>b.setAttribute('aria-current',String(Number(b.dataset.slide)===n)));
- if(update)history.replaceState(null,'','#slide-'+n);
+  const deckNumber = active.id.slice(6);
+  $('slide-select').value=deckNumber;$('slide-number').textContent=String(n);$('prev').disabled=n===1;$('next').disabled=n===slides.length;$('status').textContent=n+' / '+slides.length;
+  document.querySelectorAll('[data-slide]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.slide===deckNumber)));
+  if(update)history.replaceState(null,'','#'+active.id);
  // Show the requested page first. Keep visited assets cached and warm the next page.
  loadBackground(active,'high').then(async()=>{
   if(current!==n||document.hidden)return;
@@ -90,8 +124,8 @@ $('stage').addEventListener('click',e=>{
  if(window.getSelection()?.toString())return;
  show(current+1);
 });
-$('prev').onclick=()=>show(current-1);$('next').onclick=()=>show(current+1);$('slide-select').onchange=e=>show(e.target.value);
-document.querySelectorAll('[data-slide]').forEach(b=>b.onclick=()=>{show(b.dataset.slide);$('viewer').scrollIntoView({block:'start'});});
+$('prev').onclick=()=>show(current-1);$('next').onclick=()=>show(current+1);$('slide-select').onchange=e=>show(indexForSlide('slide-'+e.target.value));
+document.querySelectorAll('[data-slide]').forEach(b=>b.onclick=()=>{show(indexForSlide('slide-'+b.dataset.slide));$('viewer').scrollIntoView({block:'start'});});
 $('motion').onclick=()=>{playing=!playing;$('viewer').classList.toggle('playing',playing);$('motion').textContent=playing?'Pause GIFs':'Play GIFs';$('motion').setAttribute('aria-pressed',String(!playing));show(current,false);};
 function fullLabel(){$('fullscreen').textContent=document.fullscreenElement||$('viewer').classList.contains('expanded')?'Exit full screen':'Full screen';}
 $('fullscreen').onclick=async()=>{const v=$('viewer');if(document.fullscreenElement)await document.exitFullscreen();else if(v.classList.contains('expanded')){v.classList.remove('expanded');document.body.style.overflow='';}else{try{if(!v.requestFullscreen)throw Error();await v.requestFullscreen();}catch{v.classList.add('expanded');document.body.style.overflow='hidden';}}fullLabel();};
@@ -113,7 +147,7 @@ function escapeViewer(e){
  window.location.assign($('back-to-projects').href);
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){escapeViewer(e);return;}if(e.target.matches('select,input,textarea'))return;if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();show(current+1);}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();show(current-1);}if(e.key==='Home'){e.preventDefault();show(1);}if(e.key==='End'){e.preventDefault();show(slides.length);}});
-window.addEventListener('hashchange',()=>show(location.hash.match(/^#slide-(\d+)$/)?.[1]||1,false));
-show(location.hash.match(/^#slide-(\d+)$/)?.[1]||1,false);
+window.addEventListener('hashchange',()=>show(indexForSlide(location.hash.slice(1)),false));
+show(indexForSlide(location.hash.slice(1)),false);
 </script>
 </body></html>

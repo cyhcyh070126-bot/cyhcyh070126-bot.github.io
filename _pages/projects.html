@@ -28,6 +28,7 @@ description: "Research projects in computational mechanics and scientific machin
       {% if project.status %}<span class="project-list__status">{{ project.status | escape }}</span>{% endif %}
     </h2>
     <p class="project-list__description">{{ project.description | escape }}</p>
+    <div class="project-list__links">
     {% if project.repository and project.repository != '' %}
     {% assign repository_label = project.repository_label | default: 'Repository' %}
     <a class="project-list__repository" href="{{ project.repository | escape }}" target="_blank" rel="noopener noreferrer" aria-label="{{ repository_label | escape }} for {{ project.title | escape }} (opens in a new tab)">
@@ -41,6 +42,12 @@ description: "Research projects in computational mechanics and scientific machin
     {% else %}
     <a class="project-list__repository" href="{{ project.research_url | relative_url }}" aria-label="Research details for {{ project.title | escape }}"><i class="far fa-file-alt project-list__link-icon" aria-hidden="true"></i>Research details</a>
     {% endif %}
+    {% if project.slides_url %}
+    <a class="project-list__repository" href="{{ project.slides_url | relative_url | escape }}" target="_blank" rel="noopener noreferrer" aria-label="Slides for {{ project.title | escape }} (opens in a new tab)">
+      Slides <span class="project-list__link-arrow" aria-hidden="true">↗</span>
+    </a>
+    {% endif %}
+    </div>
     </div>
   </article>
   {% endfor %}

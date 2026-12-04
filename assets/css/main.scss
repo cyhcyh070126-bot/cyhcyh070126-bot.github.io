@@ -510,6 +510,13 @@ body .page-contents__panel a:is(:hover, :focus-visible) {
   hyphenate-limit-chars: 6 3 3;
 }
 
+.project-list__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1rem;
+}
+
 .project-list .project-list__repository {
   display: inline-flex;
   align-items: center;
