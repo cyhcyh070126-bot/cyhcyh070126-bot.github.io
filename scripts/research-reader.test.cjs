@@ -251,6 +251,28 @@ test('Ctrl-wheel keeps the pointer anchor, normal scrolling stays native, and PD
   assert(app.viewers[0].lastScale.scaleFactor>1);assert.deepEqual(Array.from(app.viewers[0].lastScale.origin),[400,344]);
 });
 
+test('the reader shell cancels browser zoom before PDF.js loads, even outside the content area',()=>{
+  const html=fs.readFileSync(path.join(root,'research-viewer/index.html'),'utf8');
+  const guard=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g)).find(match=>match[1].includes('preventBrowserZoom'));
+  assert.ok(guard&&guard.index<html.indexOf('<body'));
+  const listeners={};
+  vm.runInNewContext(guard[1],{document:{addEventListener(type,handle,options){listeners[type]={handle,options};}}});
+  assert.equal(listeners.wheel.options.capture,true);
+  assert.equal(listeners.wheel.options.passive,false);
+  assert.equal(listeners.keydown.options.capture,true);
+  function prevented(type, fields){
+    let canceled=false;
+    listeners[type].handle({type,...fields,preventDefault(){canceled=true;}});
+    return canceled;
+  }
+  assert.equal(prevented('wheel',{ctrlKey:true}),true);
+  assert.equal(prevented('wheel',{metaKey:true}),true);
+  assert.equal(prevented('wheel',{}),false);
+  for(const key of ['+','=','-','0'])assert.equal(prevented('keydown',{ctrlKey:true,key}),true);
+  assert.equal(prevented('keydown',{ctrlKey:true,key:'s'}),false);
+  assert.equal(prevented('keydown',{key:'+'}),false);
+});
+
 test('index/asset errors retain an original-file link rather than a forced download',async()=>{
   const app=setup({indexOk:false});await app.ready;
   assert.equal(app.nodes.loading.children.at(-1).href,gif);
