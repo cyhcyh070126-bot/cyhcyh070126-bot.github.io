@@ -4,10 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../assets/js/section-images.js'), 'utf8');
-function setup(connection, observe = false) {
+function setup(connection, observe = false, animationIndex = -1) {
   const idle = [], events = {}, decoded = [], cleared = [];
   const images = Array.from({ length: 6 }, (_, index) => ({
     index, loading: 'lazy', complete: false, naturalWidth: 0, listeners: {},
+    dataset: index === animationIndex ? { animationSrc: '/preview-cycle.webp' } : {},
     style: { removeProperty: () => cleared.push(index) },
     decode: () => { decoded.push(index); return Promise.resolve(); },
     addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); },
@@ -18,10 +19,11 @@ function setup(connection, observe = false) {
     compareDocumentPosition(img) { return img.index >= index ? 4 : 2; }
   }));
   const window = { requestIdleCallback: fn => idle.push(fn) };
-  let onIntersect;
+  const observers = [];
   if (observe) window.IntersectionObserver = class {
-    constructor(fn) { onIntersect = fn; }
+    constructor(fn) { observers.push(fn); }
     observe() {}
+    unobserve() {}
   };
   vm.runInNewContext(script, {
     URL, Promise, WeakMap, navigator: { connection }, window,
@@ -33,7 +35,7 @@ function setup(connection, observe = false) {
       addEventListener: (name, fn) => { events[name] = fn; }
     }
   });
-  return { window, images, idle, events, decoded, cleared, intersect: indexes => onIntersect(indexes.map(i => ({ target: images[i], isIntersecting: true }))) };
+  return { window, images, idle, events, decoded, cleared, intersect: (indexes, observer = 0) => observers[observer](indexes.map(i => ({ target: images[i], isIntersecting: true }))) };
 }
 test('background image preparation is bounded to two requests, seeded across projects', async () => {
   const app = setup();
@@ -83,6 +85,21 @@ test('nearby images load before distant background images and clear the preview'
   await new Promise(resolve => setImmediate(resolve));
   assert.ok(app.cleared.includes(4) && app.cleared.includes(5));
   assert.equal(app.images[0].loading, 'eager');
+});
+
+test('project animations follow their first frame and only start near the viewport', async () => {
+  const app = setup(undefined, true, 3);
+  const animation = app.images[3];
+  animation.src = '/preview-poster.webp';
+  app.idle[0]();
+  app.intersect([3]);
+  assert.equal(animation.src, '/preview-poster.webp');
+  app.intersect([3], 1);
+  assert.equal(animation.src, '/preview-poster.webp');
+  animation.finish();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(animation.src, '/preview-cycle.webp');
+  assert.equal(animation.fetchPriority, 'low');
 });
 
 test('collapsed images stay lazy and open panels can advance past them in the queue', () => {

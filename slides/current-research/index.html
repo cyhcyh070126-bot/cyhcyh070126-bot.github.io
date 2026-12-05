@@ -33,7 +33,17 @@ slides:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Research slides on Yanghao Chen's hybrid finite element–neural operator solver for solid mechanics.">
   <title>{{ current_project.title | escape }}</title>
-  <link rel="preload" as="image" href="assets/slide-{{ opening_slide[0] }}.svg" fetchpriority="high">
+  <script>
+  const slideFiles = [{% for slide in page.slides %}{{ slide[0] | jsonify }}{% unless forloop.last %}, {% endunless %}{% endfor %}];
+  const requestedNumber = Number(/^#slide-([1-9]\d*)$/.exec(location.hash)?.[1]);
+  const openingNumber = requestedNumber <= slideFiles.length ? requestedNumber : 1;
+  const openingImage = document.createElement('link');
+  openingImage.rel = 'preload';
+  openingImage.as = 'image';
+  openingImage.fetchPriority = 'high';
+  openingImage.href = 'assets/slide-' + slideFiles[openingNumber - 1] + '.svg';
+  document.head.append(openingImage);
+  </script>
   {% include theme-preference.html viewer=true %}
   <link rel="stylesheet" href="../viewer.css?v=5">
 </head>
@@ -47,7 +57,8 @@ slides:
       <div id="stage">
         {% for slide in page.slides %}
         <section class="slide" id="slide-{{ forloop.index }}" aria-label="Slide {{ forloop.index }}: {{ slide[1] | escape }}"{% unless forloop.first %} hidden{% endunless %}>
-          <img class="background" {% if forloop.first %}src{% else %}data-src{% endif %}="assets/slide-{{ slide[0] }}.svg" alt="{{ slide[1] | escape }}" width="1920" height="1080"{% if forloop.first %} fetchpriority="high"{% endif %}>
+          <img class="background" data-src="assets/slide-{{ slide[0] }}.svg" alt="{{ slide[1] | escape }}" width="1920" height="1080">
+          {% if forloop.first %}<noscript><img class="background" src="assets/slide-{{ opening_slide[0] }}.svg" alt="{{ opening_slide[1] | escape }}" width="1920" height="1080" style="position:absolute;inset:0"></noscript>{% endif %}
         </section>
         {% endfor %}
       </div>
@@ -65,6 +76,19 @@ slides:
         <span id="status" role="status" aria-live="polite">1 / {{ page.slides.size }}</span>
         <button id="fullscreen" type="button">Full screen</button>
       </nav>
+      <script>
+      const firstVisibleSlide = document.getElementById('slide-' + openingNumber);
+      document.getElementById('slide-1').hidden = openingNumber !== 1;
+      firstVisibleSlide.hidden = false;
+      const firstImage = firstVisibleSlide.querySelector('.background');
+      firstImage.fetchPriority = 'high';
+      firstImage.src = firstImage.dataset.src;
+      document.getElementById('slide-select').value = openingNumber;
+      document.getElementById('slide-number').textContent = openingNumber;
+      document.getElementById('status').textContent = openingNumber + ' / ' + slideFiles.length;
+      document.getElementById('prev').disabled = openingNumber === 1;
+      document.getElementById('next').disabled = openingNumber === slideFiles.length;
+      </script>
     </div>
     <p class="hint">Click a slide or use ← / → to change slides. Esc exits full screen or returns to Projects. On a phone, rotate to landscape for a larger view.</p>
     <details>

@@ -12,6 +12,7 @@
   if (typeof document === "undefined") return;
   var images = Array.from(document.querySelectorAll(selector));
   if (!images.length) return;
+  var animatedPreviews = images.filter(function (img) { return img.dataset.animationSrc; });
   function reveal(img) {
     if (!img.naturalWidth) return;
     var ready = img.decode ? img.decode() : Promise.resolve();
@@ -60,6 +61,29 @@
       });
     }, { rootMargin: "400px 0px" });
     images.forEach(function (img) { nearby.observe(img); });
+  }
+  if (animatedPreviews.length) {
+    function startAnimation(img) {
+      var src = img.dataset.animationSrc;
+      delete img.dataset.animationSrc;
+      prepare(img, "high").then(function () {
+        img.fetchPriority = "low";
+        img.src = src;
+      });
+    }
+    // Show the full-resolution first frame while the complete sequence loads.
+    if (window.IntersectionObserver) {
+      var approachingPreview = new window.IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          approachingPreview.unobserve(entry.target);
+          startAnimation(entry.target);
+        });
+      }, { rootMargin: "125px 0px" });
+      animatedPreviews.forEach(function (img) { approachingPreview.observe(img); });
+    } else {
+      animatedPreviews.forEach(startAnimation);
+    }
   }
   window.sitePrepareSection = function (href, urgent) {
     if (urgent && window.siteRevealFigure) window.siteRevealFigure(href);

@@ -788,15 +788,13 @@ html[data-theme="dark"] .home-network {
 
 // Share one entrance across the introductory blocks, excluding navigation and galleries.
 @keyframes site-entry-content {
-  from { opacity: 0; translate: 0 var(--site-entry-distance, 24px); }
-  60% { opacity: 1; }
-  to { opacity: 1; translate: 0 0; }
+  from { translate: 0 var(--site-entry-distance, 24px); }
+  to { translate: 0 0; }
 }
 
 @keyframes site-entry-profile {
-  from { opacity: 0; translate: -12px 8px; scale: .985; }
-  60% { opacity: 1; }
-  to { opacity: 1; translate: 0 0; scale: 1; }
+  from { translate: -12px 8px; scale: .985; }
+  to { translate: 0 0; scale: 1; }
 }
 
 @keyframes site-entry-network {

@@ -21,6 +21,7 @@
   title: ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials
   short_title: ConvLSTM
   preview: /images/research/battery_concentration_stress_cycle.webp
+  preview_poster: /images/research/battery_concentration_stress_poster.webp
   preview_alt: COMSOL animations of lithium concentration and von Mises stress, played in sequence.
   preview_caption: Concentration → von Mises stress · COMSOL
   description: >-
@@ -37,6 +38,7 @@
   title: Physics-Informed Neural Networks for Shock Capturing
   short_title: PINNs
   preview: /images/research/burgers_pinn_comparison_cycle.webp
+  preview_poster: /images/research/burgers_pinn_comparison_poster.webp
   preview_alt: Standard and artificial-viscosity PINN predictions compared in sequence with the analytical Burgers shock solution.
   preview_caption: Standard PINN → PINN with artificial viscosity
   description: >-
