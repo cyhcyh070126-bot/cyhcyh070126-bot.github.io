@@ -56,6 +56,12 @@
 
 .slide.is-zoomed {
   overflow: hidden;
+  cursor: grab;
+  user-select: none;
+}
+
+.slide.is-panning {
+  cursor: grabbing;
 }
 
 .slide-artwork {

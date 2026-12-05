@@ -32,9 +32,19 @@ const backgroundLoads = new WeakMap();
 let current = 1, playing = true, direction = 1, navigation = 0;
 let visibleSlide = slides.find(slide => !slide.hidden) || slides[0];
 let zoomScale = 1, zoomX = 0, zoomY = 0;
+let pan = null, skipSlideClick = false;
+
+function endSlidePan() {
+ if (!pan) return;
+ const { slide, pointerId } = pan;
+ pan = null;
+ slide.classList.remove('is-panning');
+ if (slide.hasPointerCapture(pointerId)) slide.releasePointerCapture(pointerId);
+}
 
 function resetSlideZoom() {
  if (zoomScale === 1) return;
+ endSlidePan();
  zoomScale = 1;
  zoomX = zoomY = 0;
  visibleSlide.classList.remove('is-zoomed');
@@ -43,8 +53,16 @@ function resetSlideZoom() {
  }
 }
 
+function positionArtwork(x, y) {
+ const minimum = 1 - zoomScale;
+ zoomX = Math.max(minimum, Math.min(0, x));
+ zoomY = Math.max(minimum, Math.min(0, y));
+ visibleSlide.style.setProperty('--slide-zoom-x', `${zoomX * 100}%`);
+ visibleSlide.style.setProperty('--slide-zoom-y', `${zoomY * 100}%`);
+}
+
 function zoomSlide(factor, anchor) {
- if (!visibleSlide.classList.contains('loaded')) return;
+ if (pan || !visibleSlide.classList.contains('loaded')) return;
  const scale = Math.max(1, Math.min(3, zoomScale * factor));
  if (scale === zoomScale) return;
  if (scale <= 1.0001) { resetSlideZoom(); return; }
@@ -53,14 +71,11 @@ function zoomSlide(factor, anchor) {
  const x = anchor ? (anchor.clientX - frame.left) / frame.width : 0.5;
  const y = anchor ? (anchor.clientY - frame.top) / frame.height : 0.5;
  const ratio = scale / zoomScale;
- zoomX = Math.max(1 - scale, Math.min(0, x - (x - zoomX) * ratio));
- zoomY = Math.max(1 - scale, Math.min(0, y - (y - zoomY) * ratio));
  zoomScale = scale;
  visibleSlide.classList.add('is-zoomed');
  // Resize the original SVG and its GIF overlays together inside the fixed slide frame.
- visibleSlide.style.setProperty('--slide-zoom-x', `${zoomX * 100}%`);
- visibleSlide.style.setProperty('--slide-zoom-y', `${zoomY * 100}%`);
  visibleSlide.style.setProperty('--slide-zoom-size', `${zoomScale * 100}%`);
+ positionArtwork(x - (x - zoomX) * ratio, y - (y - zoomY) * ratio);
 }
 
 function loadBackground(slide, priority) {
@@ -152,6 +167,7 @@ function show(n, update = true) {
  });
 }
 $('stage').addEventListener('click',e=>{
+ if (skipSlideClick) { skipSlideClick = false; return; }
  if(e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.defaultPrevented)return;
  if(!e.target.closest('.slide')||e.target.closest('a,button,input,select,textarea'))return;
  if(window.getSelection()?.toString())return;
@@ -173,6 +189,40 @@ if (motionButton) {
 const viewer = $('viewer');
 const stage = $('stage');
 const toolbar = viewer.querySelector('.toolbar');
+
+stage.addEventListener('pointerdown', event => {
+ if (event.button !== 0 || pan) return;
+ skipSlideClick = false;
+ if (event.pointerType !== 'mouse' || zoomScale === 1 || event.target.closest('.slide') !== visibleSlide ||
+     event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+ const { width, height } = visibleSlide.getBoundingClientRect();
+ pan = {
+  slide: visibleSlide, pointerId: event.pointerId, width, height,
+  startX: event.clientX, startY: event.clientY, zoomX, zoomY,
+ };
+ visibleSlide.setPointerCapture(event.pointerId);
+ event.preventDefault();
+});
+stage.addEventListener('pointermove', event => {
+ if (pan?.pointerId !== event.pointerId) return;
+ const dx = event.clientX - pan.startX;
+ const dy = event.clientY - pan.startY;
+ if (!skipSlideClick) {
+  if (Math.hypot(dx, dy) < 4) return;
+  skipSlideClick = true;
+  pan.slide.classList.add('is-panning');
+ }
+ positionArtwork(pan.zoomX + dx / pan.width, pan.zoomY + dy / pan.height);
+});
+stage.addEventListener('dragstart', event => {
+ if (pan) event.preventDefault();
+});
+for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+ stage.addEventListener(name, event => {
+  if (pan?.pointerId === event.pointerId) endSlidePan();
+ });
+}
+window.addEventListener('blur', endSlidePan);
 
 stage.addEventListener('wheel', event => {
  if ((!event.ctrlKey && !event.metaKey) || event.target.closest('.slide') !== visibleSlide) return;

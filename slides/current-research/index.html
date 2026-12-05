@@ -46,7 +46,7 @@ slides:
   document.head.append(openingImage);
   </script>
   {% include theme-preference.html viewer=true %}
-  <link rel="stylesheet" href="../viewer.css?v=6">
+  <link rel="stylesheet" href="../viewer.css?v=7">
 </head>
 <body>
   <header>
@@ -93,7 +93,7 @@ slides:
       document.getElementById('next').disabled = openingNumber === slideFiles.length;
       </script>
     </div>
-    <p class="hint">Click or use ← / → to turn slides. Ctrl + scroll over a slide to zoom. Esc exits full screen or returns to Projects. On phones, rotate for a larger view.</p>
+    <p class="hint">Click or use ← / → to turn slides. Ctrl + scroll over the slide to zoom. Drag when zoomed. Ctrl + 0 to fit. Esc exits full screen or returns to Projects. On phones, rotate for a larger view.</p>
     <details>
       <summary>All slides</summary>
       <div class="thumbnails">
@@ -107,6 +107,6 @@ slides:
     </details>
     <noscript><p>Enable JavaScript to turn pages.</p></noscript>
   </main>
-  <script src="../viewer.js?v=6"></script>
+  <script src="../viewer.js?v=7"></script>
 </body>
 </html>
