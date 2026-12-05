@@ -12,6 +12,11 @@ html,body{margin:0;width:100%;height:100%;background:var(--viewer-page);color:va
 #reader-back{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:var(--viewer-link);font-size:14px;text-decoration:none;border-radius:4px}
 #reader-back:hover{background:var(--viewer-hover);color:var(--viewer-link-hover)}#reader-back:focus-visible{outline:2px solid var(--viewer-focus);outline-offset:-3px}
 #document-container{position:absolute;inset:44px 0 0;overflow:auto;outline:none}
+#document-container.is-zoomed:not(.select-key-held){--pdf-action-cursor:grab}
+#document-container.zoom-key-held{--pdf-action-cursor:zoom-in}
+#document-container.is-panning{--pdf-action-cursor:grabbing;cursor:grabbing}
+#document-container:is(.is-zoomed:not(.select-key-held),.zoom-key-held,.is-panning) :is(.page,.textLayer,.textLayer span,.textLayer br){cursor:var(--pdf-action-cursor)}
+#document-container .annotationLayer a[href]{cursor:pointer}
 .pdfViewer{padding:8px 0}
 #image-container{position:absolute;inset:44px 0 0;overflow:auto;display:grid;place-items:center}
 #image-container[hidden],#document-container[hidden]{display:none}
@@ -33,7 +38,7 @@ body:not([data-ready="true"]) #pdf-pages,body:not([data-ready="true"]) #image-co
 @media print{html,body{background:white}#document-container{position:static;overflow:visible}.pdfViewer .page{break-after:page;margin:0;border:0}#loading,#reader-toolbar,#figure-menu,#figure-copy-status{display:none}#image-container{inset:0}}
 </style></head><body data-ready="false">
 <nav id="reader-toolbar" aria-label="Research navigation"><a id="reader-back" href="/cv/" title="Back to project (Esc)">← Back to project</a></nav>
-<div id="document-container" tabindex="0" aria-label="PDF document"><div class="pdfViewer" id="pdf-pages"></div></div>
+<div id="document-container" tabindex="0" aria-label="PDF document" aria-description="Ctrl plus scroll over the page to zoom. Drag when zoomed. Hold Shift while dragging to select text. Ctrl plus zero to fit."><div class="pdfViewer" id="pdf-pages"></div></div>
 <div id="image-container" tabindex="0" aria-label="Research image" hidden></div><div id="loading" role="status" data-state="loading">Loading document…</div>
 <div id="figure-menu" role="menu" aria-label="Figure actions" hidden><button id="figure-copy" type="button" role="menuitem">Copy image</button><button id="figure-download" type="button" role="menuitem">Save original file</button></div>
 <div id="figure-copy-status" role="status" aria-live="polite" hidden></div>

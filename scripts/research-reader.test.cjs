@@ -14,8 +14,9 @@ const flush=()=>new Promise(r=>setImmediate(r));
 function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRender=false,holdApi=false,holdBytes=false,holdWorker=false,failWorkers=0,bytesOk=true,indexOk=true,stored=null,blockedStorage=false}={}){
   const imports=[],styles=[],images=[],tasks=[],viewers=[],events={},downloads=[],workers=[],copyMenus=[];
   const indexGate=deferred(),pdfGate=deferred(),apiGate=deferred(),bytesGate=deferred(),workerGate=deferred(),byteRequests=[];
-  function element(){const classes=new Set();return {hidden:false,children:[],textContent:'',events:{},eventOptions:{},dataset:{},clientWidth:800,clientHeight:600,scrollLeft:0,scrollTop:0,
-    classList:{remove:s=>classes.delete(s),add:s=>classes.add(s),contains:s=>classes.has(s)},
+  function element(){const classes=new Set();return {hidden:false,children:[],textContent:'',events:{},eventOptions:{},dataset:{},clientWidth:800,clientHeight:600,scrollWidth:1400,scrollHeight:1800,scrollLeft:0,scrollTop:0,
+    classList:{remove:(...names)=>names.forEach(name=>classes.delete(name)),add:s=>classes.add(s),contains:s=>classes.has(s),toggle(s,enabled){if(enabled)classes.add(s);else classes.delete(s);}},
+    setPointerCapture(id){this.capturedPointer=id;},hasPointerCapture(id){return this.capturedPointer===id;},releasePointerCapture(){this.capturedPointer=null;},
     scrollTo(x,y){this.scrollLeft=x;this.scrollTop=y;},querySelector(){return this.children[0];},getBoundingClientRect(){return {left:0,top:44,width:800,height:600};},
     addEventListener(name,fn,options){this.events[name]=fn;this.eventOptions[name]=options;},
     append(child){this.children.push(child);},replaceChildren(...children){this.children=children;},
@@ -35,6 +36,8 @@ function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRende
   class PDFLinkService {setViewer(v){this.viewer=v;}setDocument(doc){this.document=doc;}}
   class PDFViewer {
     constructor({eventBus}){this.bus=eventBus;this.page={};viewers.push(this);}
+    get currentScaleValue(){return this.scaleValue;}
+    set currentScaleValue(value){this.scaleValue=value;this.bus.handlers.scalechanging({scale:.65,presetValue:value});}
     setDocument(doc){this.pdfDocument=doc;if(doc){this.bus.handlers.pagesinit();if(!holdRender)this.render();}}
     render(){this.bus.handlers.pagerendered({pageNumber:1,source:this.page});}
     getPageView(){return this.pdfDocument?this.page:undefined;}
@@ -247,8 +250,39 @@ test('Ctrl-wheel keeps the pointer anchor, normal scrolling stays native, and PD
   let rect=image.getBoundingClientRect();assert(Math.abs(rect.left+rect.width/2-400)<.01);assert(Math.abs(rect.top+rect.height/2-344)<.01);
   const width=image.style.width;c.events.wheel({...event,ctrlKey:false,preventDefault(){throw new Error('Normal scroll must remain native');}});assert.equal(image.style.width,width);
   c.events.wheel({...event,deltaY:-3,deltaMode:1});assert(parseFloat(image.style.width)>parseFloat(width));
-  app.key('ArrowRight');await flush();app.nodes['document-container'].events.wheel(event);
+  app.key('ArrowRight');await flush();app.nodes['document-container'].events.wheel({...event,target:{closest:()=>({})}});
   assert(app.viewers[0].lastScale.scaleFactor>1);assert.deepEqual(Array.from(app.viewers[0].lastScale.origin),[400,344]);
+});
+
+test('zoomed PDF pan uses the document scroll and leaves links and Shift selection native',async()=>{
+  const app=setup({file:pdf,stored:storedContext()});await app.ready;
+  const container=app.nodes['document-container'];
+  const page={closest:selector=>selector==='.page'?page:null};
+  function pointer(extra={}){
+    return {pointerId:1,pointerType:'mouse',button:0,clientX:300,clientY:300,target:page,
+      preventDefault(){this.prevented=true;},...extra};
+  }
+  const fit=pointer();container.events.pointerdown(fit);assert.equal(fit.prevented,undefined);
+  app.viewers[0].bus.handlers.scalechanging({scale:1.2});
+  assert.ok(container.classList.contains('is-zoomed'));
+  for(const event of [pointer({shiftKey:true}),pointer({target:{closest:()=>page}})]){
+    container.events.pointerdown(event);assert.equal(event.prevented,undefined);
+  }
+  container.scrollTo(180,250);
+  const drag=pointer();container.events.pointerdown(drag);
+  assert.equal(drag.prevented,true);
+  assert.equal(container.capturedPointer,1);
+  container.events.pointermove(pointer({clientX:302,clientY:301}));
+  assert.deepEqual([container.scrollLeft,container.scrollTop],[180,250]);
+  container.events.pointermove(pointer({clientX:350,clientY:340}));
+  assert.deepEqual([container.scrollLeft,container.scrollTop],[130,210]);
+  assert.ok(container.classList.contains('is-panning'));
+  container.events.pointermove(pointer({clientX:340,clientY:335}));
+  assert.deepEqual([container.scrollLeft,container.scrollTop],[140,215]);
+  app.key('0',{ctrlKey:true});
+  assert.equal(container.capturedPointer,null);
+  assert.equal(container.classList.contains('is-zoomed'),false);
+  assert.equal(container.classList.contains('is-panning'),false);
 });
 
 test('the reader shell cancels browser zoom before PDF.js loads, even outside the content area',()=>{
