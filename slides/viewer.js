@@ -31,6 +31,37 @@ const indexForSlide = id => Math.max(1, 1 + slides.findIndex(slide => slide.id =
 const backgroundLoads = new WeakMap();
 let current = 1, playing = true, direction = 1, navigation = 0;
 let visibleSlide = slides.find(slide => !slide.hidden) || slides[0];
+let zoomScale = 1, zoomX = 0, zoomY = 0;
+
+function resetSlideZoom() {
+ if (zoomScale === 1) return;
+ zoomScale = 1;
+ zoomX = zoomY = 0;
+ visibleSlide.classList.remove('is-zoomed');
+ for (const property of ['--slide-zoom-x', '--slide-zoom-y', '--slide-zoom-size']) {
+  visibleSlide.style.removeProperty(property);
+ }
+}
+
+function zoomSlide(factor, anchor) {
+ if (!visibleSlide.classList.contains('loaded')) return;
+ const scale = Math.max(1, Math.min(3, zoomScale * factor));
+ if (scale === zoomScale) return;
+ if (scale <= 1.0001) { resetSlideZoom(); return; }
+
+ const frame = visibleSlide.getBoundingClientRect();
+ const x = anchor ? (anchor.clientX - frame.left) / frame.width : 0.5;
+ const y = anchor ? (anchor.clientY - frame.top) / frame.height : 0.5;
+ const ratio = scale / zoomScale;
+ zoomX = Math.max(1 - scale, Math.min(0, x - (x - zoomX) * ratio));
+ zoomY = Math.max(1 - scale, Math.min(0, y - (y - zoomY) * ratio));
+ zoomScale = scale;
+ visibleSlide.classList.add('is-zoomed');
+ // Resize the original SVG and its GIF overlays together inside the fixed slide frame.
+ visibleSlide.style.setProperty('--slide-zoom-x', `${zoomX * 100}%`);
+ visibleSlide.style.setProperty('--slide-zoom-y', `${zoomY * 100}%`);
+ visibleSlide.style.setProperty('--slide-zoom-size', `${zoomScale * 100}%`);
+}
 
 function loadBackground(slide, priority) {
  const img = slide.querySelector('.background');
@@ -79,6 +110,7 @@ function show(n, update = true) {
  const display = () => {
   visibleSlide.classList.remove('slide-pending');
   if (visibleSlide !== active) {
+   resetSlideZoom();
    visibleSlide.hidden = true;
    setAnimations(visibleSlide, false);
   }
@@ -142,6 +174,13 @@ const viewer = $('viewer');
 const stage = $('stage');
 const toolbar = viewer.querySelector('.toolbar');
 
+stage.addEventListener('wheel', event => {
+ if ((!event.ctrlKey && !event.metaKey) || event.target.closest('.slide') !== visibleSlide) return;
+ const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? visibleSlide.clientHeight : 1;
+ const pixels = Math.max(-500, Math.min(500, event.deltaY * unit));
+ zoomSlide(Math.exp(-pixels * .002), event);
+}, {passive: true});
+
 function fitSlide() {
  const expanded = document.fullscreenElement === viewer || viewer.classList.contains('expanded');
  const top = expanded ? 0 : viewer.getBoundingClientRect().top + window.scrollY;
@@ -181,6 +220,18 @@ function escapeViewer(e){
  if(performance.now()-fullscreenExitedAt<250)return;
  window.location.assign($('back-to-projects').href);
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){escapeViewer(e);return;}if(e.target.matches('select,input,textarea'))return;if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();show(current+1);}if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();show(current-1);}if(e.key==='Home'){e.preventDefault();show(1);}if(e.key==='End'){e.preventDefault();show(slides.length);}});
+document.addEventListener('keydown', e => {
+ if (e.key === 'Escape') { escapeViewer(e); return; }
+ if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '0'].includes(e.key)) {
+  if (e.key === '0') resetSlideZoom();
+  else zoomSlide(e.key === '-' ? 1 / 1.2 : 1.2);
+  return;
+ }
+ if (e.target.matches('select,input,textarea')) return;
+ if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); show(current + 1); }
+ if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(current - 1); }
+ if (e.key === 'Home') { e.preventDefault(); show(1); }
+ if (e.key === 'End') { e.preventDefault(); show(slides.length); }
+});
 window.addEventListener('hashchange',()=>show(indexForSlide(location.hash.slice(1)),false));
 show(indexForSlide(location.hash.slice(1)),false);

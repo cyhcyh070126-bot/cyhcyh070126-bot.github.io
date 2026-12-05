@@ -3,18 +3,7 @@ layout: null
 ---
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Research PDF</title>
-<script>
-(() => {
-  // Keep browser zoom blocked even before the reader module starts or outside the document canvas.
-  function preventBrowserZoom(event) {
-    if (!event.ctrlKey && !event.metaKey) return;
-    if (event.type === 'keydown' && !['+', '=', '-', '0'].includes(event.key)) return;
-    event.preventDefault();
-  }
-  document.addEventListener('wheel', preventBrowserZoom, {capture: true, passive: false});
-  document.addEventListener('keydown', preventBrowserZoom, {capture: true});
-})();
-</script>
+{% include viewer-zoom-guard.html %}
 <link rel="icon" href="/images/favicon.svg">
 {% include theme-preference.html viewer=true %}
 <style>

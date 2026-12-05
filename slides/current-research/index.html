@@ -33,6 +33,7 @@ slides:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Research slides on Yanghao Chen's hybrid finite element–neural operator solver for solid mechanics.">
   <title>{{ current_project.title | escape }}</title>
+  {% include viewer-zoom-guard.html %}
   <script>
   const slideFiles = [{% for slide in page.slides %}{{ slide[0] | jsonify }}{% unless forloop.last %}, {% endunless %}{% endfor %}];
   const requestedNumber = Number(/^#slide-([1-9]\d*)$/.exec(location.hash)?.[1]);
@@ -45,7 +46,7 @@ slides:
   document.head.append(openingImage);
   </script>
   {% include theme-preference.html viewer=true %}
-  <link rel="stylesheet" href="../viewer.css?v=5">
+  <link rel="stylesheet" href="../viewer.css?v=6">
 </head>
 <body>
   <header>
@@ -57,8 +58,10 @@ slides:
       <div id="stage">
         {% for slide in page.slides %}
         <section class="slide" id="slide-{{ forloop.index }}" aria-label="Slide {{ forloop.index }}: {{ slide[1] | escape }}"{% unless forloop.first %} hidden{% endunless %}>
-          <img class="background" data-src="assets/slide-{{ slide[0] }}.svg" alt="{{ slide[1] | escape }}" width="1920" height="1080">
-          {% if forloop.first %}<noscript><img class="background" src="assets/slide-{{ opening_slide[0] }}.svg" alt="{{ opening_slide[1] | escape }}" width="1920" height="1080" style="position:absolute;inset:0"></noscript>{% endif %}
+          <div class="slide-artwork">
+            <img class="background" data-src="assets/slide-{{ slide[0] }}.svg" alt="{{ slide[1] | escape }}" width="1920" height="1080">
+            {% if forloop.first %}<noscript><img class="background" src="assets/slide-{{ opening_slide[0] }}.svg" alt="{{ opening_slide[1] | escape }}" width="1920" height="1080" style="position:absolute;inset:0"></noscript>{% endif %}
+          </div>
         </section>
         {% endfor %}
       </div>
@@ -90,7 +93,7 @@ slides:
       document.getElementById('next').disabled = openingNumber === slideFiles.length;
       </script>
     </div>
-    <p class="hint">Click a slide or use ← / → to change slides. Esc exits full screen or returns to Projects. On a phone, rotate to landscape for a larger view.</p>
+    <p class="hint">Click or use ← / → to turn slides. Ctrl + scroll over a slide to zoom. Esc exits full screen or returns to Projects. On phones, rotate for a larger view.</p>
     <details>
       <summary>All slides</summary>
       <div class="thumbnails">
@@ -104,6 +107,6 @@ slides:
     </details>
     <noscript><p>Enable JavaScript to turn pages.</p></noscript>
   </main>
-  <script src="../viewer.js?v=5"></script>
+  <script src="../viewer.js?v=6"></script>
 </body>
 </html>

@@ -53,3 +53,15 @@
   visibility: hidden;
   animation: show-slide-loading 0s 300ms forwards;
 }
+
+.slide.is-zoomed {
+  overflow: hidden;
+}
+
+.slide-artwork {
+  position: absolute;
+  left: var(--slide-zoom-x, 0);
+  top: var(--slide-zoom-y, 0);
+  width: var(--slide-zoom-size, 100%);
+  height: var(--slide-zoom-size, 100%);
+}

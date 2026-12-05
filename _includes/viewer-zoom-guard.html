@@ -1,0 +1,12 @@
+<script>
+(() => {
+  // Claim zoom gestures in the reader before its content and event handlers load.
+  function preventBrowserZoom(event) {
+    if (!event.ctrlKey && !event.metaKey) return;
+    if (event.type === 'keydown' && !['+', '=', '-', '0'].includes(event.key)) return;
+    event.preventDefault();
+  }
+  document.addEventListener('wheel', preventBrowserZoom, {capture: true, passive: false});
+  document.addEventListener('keydown', preventBrowserZoom, {capture: true});
+})();
+</script>

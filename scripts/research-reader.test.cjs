@@ -252,9 +252,12 @@ test('Ctrl-wheel keeps the pointer anchor, normal scrolling stays native, and PD
 });
 
 test('the reader shell cancels browser zoom before PDF.js loads, even outside the content area',()=>{
-  const html=fs.readFileSync(path.join(root,'research-viewer/index.html'),'utf8');
-  const guard=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g)).find(match=>match[1].includes('preventBrowserZoom'));
-  assert.ok(guard&&guard.index<html.indexOf('<body'));
+  for(const file of ['research-viewer/index.html','slides/current-research/index.html','slides/previous-research/index.html']){
+    const html=fs.readFileSync(path.join(root,file),'utf8');
+    const include=html.indexOf('{% include viewer-zoom-guard.html %}');
+    assert.ok(include>=0&&include<html.indexOf('<body'),file);
+  }
+  const guard=fs.readFileSync(path.join(root,'_includes/viewer-zoom-guard.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/);
   const listeners={};
   vm.runInNewContext(guard[1],{document:{addEventListener(type,handle,options){listeners[type]={handle,options};}}});
   assert.equal(listeners.wheel.options.capture,true);
