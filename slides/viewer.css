@@ -60,6 +60,14 @@
   user-select: none;
 }
 
+.zoom-key-held .slide.loaded:not(.is-panning) {
+  cursor: zoom-in;
+}
+
+.zoom-key-held .slide.is-max-zoom:not(.is-panning) {
+  cursor: zoom-out;
+}
+
 .slide.is-panning {
   cursor: grabbing;
 }
