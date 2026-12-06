@@ -323,6 +323,36 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <details class="project-figures" id="convlstm-battery-figures">
   <summary aria-controls="convlstm-battery-figure-content" aria-describedby="convlstm-battery"><span class="project-figures__show">Show figures</span><span class="project-figures__hide">Hide figures</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="convlstm-battery-figure-content">
+<div class="research-gallery research-gallery--single">
+  <figure class="research-card" id="battery-concentration-workflow">
+    <div class="research-animation" data-play-src="/images/research/convlstm_concentration_workflow_4k.gif">
+      <img src="/images/research/convlstm_concentration_workflow_poster.webp" alt="Five lithium concentration frames enter the ConvLSTM to predict the next frame." loading="lazy" decoding="async" width="3840" height="2160" />
+    </div>
+    <figcaption>
+      <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
+      The ConvLSTM takes five lithium concentration frames, each stacked with the same grain orientation and C-rate maps. A separate 4C evaluation compares predictions with COMSOL references and shows signed error maps at five selected steps.
+      <div class="research-animation__controls">
+        <button class="research-animation__button" type="button" aria-describedby="battery-concentration-workflow-title" hidden>Play animation</button>
+        <span class="research-animation__status" role="status"></span>
+      </div>
+    </figcaption>
+  </figure>
+
+  <figure class="research-card" id="battery-stress-workflow">
+    <div class="research-animation" data-play-src="/images/research/convlstm_stress_workflow_4k.gif">
+      <img src="/images/research/convlstm_stress_workflow_poster.webp" alt="A sliding window holds five von Mises stress frames, with the next prediction feeding back into the window." loading="lazy" decoding="async" width="3840" height="2160" />
+    </div>
+    <figcaption>
+      <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
+      Uses COMSOL snapshots to illustrate autoregressive prediction with a separately trained stress model. The sliding input window drops the oldest frame and adds the latest prediction.
+      <div class="research-animation__controls">
+        <button class="research-animation__button" type="button" aria-describedby="battery-stress-workflow-title" hidden>Play animation</button>
+        <span class="research-animation__status" role="status"></span>
+      </div>
+    </figcaption>
+  </figure>
+</div>
+
 <div class="research-gallery research-gallery--three">
   <figure class="research-card">
     <a href="/images/research/battery_concentration.gif" target="_self" rel="noopener noreferrer">

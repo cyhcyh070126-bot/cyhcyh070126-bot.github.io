@@ -10,8 +10,55 @@
   }
   if (typeof module !== "undefined" && module.exports) module.exports = { followingImages: followingImages };
   if (typeof document === "undefined") return;
+
   var images = Array.from(document.querySelectorAll(selector));
   if (!images.length) return;
+  images.forEach(function (poster) {
+    var media = poster.closest && poster.closest(".research-animation[data-play-src]");
+    if (!media) return;
+    var figure = media.closest("figure");
+    var button = figure.querySelector(".research-animation__button");
+    var status = figure.querySelector(".research-animation__status");
+    var playback = null;
+
+    function stop() {
+      if (!playback) return;
+      playback.removeAttribute("src");
+      playback.remove();
+      playback = null;
+      button.textContent = "Play animation";
+      status.textContent = "";
+    }
+
+    button.hidden = false;
+    button.addEventListener("click", function () {
+      if (playback) {
+        stop();
+        return;
+      }
+      var gif = new Image(3840, 2160);
+      playback = gif;
+      gif.alt = "";
+      gif.setAttribute("aria-hidden", "true");
+      button.textContent = "Cancel loading";
+      status.textContent = "Loading 4K animation…";
+      gif.addEventListener("load", function () {
+        if (playback !== gif) return;
+        media.append(gif);
+        button.textContent = "Stop animation";
+        status.textContent = "";
+      }, { once: true });
+      gif.addEventListener("error", function () {
+        if (playback !== gif) return;
+        stop();
+        status.textContent = "Could not load the animation. Try again.";
+      }, { once: true });
+      gif.src = media.dataset.playSrc;
+    });
+    var panel = figure.closest("details.project-figures");
+    if (panel) panel.addEventListener("toggle", function () { if (!panel.open) stop(); });
+  });
+
   var animatedPreviews = images.filter(function (img) { return img.dataset.animationSrc; });
   function reveal(img) {
     if (!img.naturalWidth) return;
