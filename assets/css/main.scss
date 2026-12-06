@@ -1205,12 +1205,30 @@ ul + .cv-project {
   border-radius: 10px;
 }
 
-.research-animation {
-  display: grid;
+.research-gallery--workflow {
+  width: min(100%, 920px);
+  margin-inline: auto;
 }
 
-.research-animation > img {
-  grid-area: 1 / 1;
+.research-animation {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--global-border-color);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.research-gallery--workflow .research-animation > img {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  object-fit: contain;
+  transform: none;
 }
 
 .research-animation__controls {
@@ -1235,7 +1253,6 @@ ul + .cv-project {
 
 @media print {
   .research-animation__controls { display: none; }
-  .research-animation > img[aria-hidden] { display: none; }
 }
 
 .research-gallery--pinn {

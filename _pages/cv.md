@@ -323,14 +323,14 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <details class="project-figures" id="convlstm-battery-figures">
   <summary aria-controls="convlstm-battery-figure-content" aria-describedby="convlstm-battery"><span class="project-figures__show">Show figures</span><span class="project-figures__hide">Hide figures</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="convlstm-battery-figure-content">
-<div class="research-gallery research-gallery--single">
+<div class="research-gallery research-gallery--single research-gallery--workflow">
   <figure class="research-card" id="battery-concentration-workflow">
-    <div class="research-animation" data-play-src="/images/research/convlstm_concentration_workflow_4k.gif">
+    <div class="research-animation" data-play-src="/images/research/convlstm_concentration_workflow_4k.gif?v=workflow-only">
       <img src="/images/research/convlstm_concentration_workflow_poster.webp" alt="Five lithium concentration frames enter the ConvLSTM to predict the next frame." loading="lazy" decoding="async" width="3840" height="2160" />
     </div>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
-      The ConvLSTM takes five lithium concentration frames, each stacked with the same grain orientation and C-rate maps. A separate 4C evaluation compares predictions with COMSOL references and shows signed error maps at five selected steps.
+      The ConvLSTM takes five lithium concentration frames, each stacked with the same grain orientation and C-rate maps. The model feeds each predicted frame back into the sliding input window for the next step.
       <div class="research-animation__controls">
         <button class="research-animation__button" type="button" aria-describedby="battery-concentration-workflow-title" hidden>Play animation</button>
         <span class="research-animation__status" role="status"></span>
