@@ -18,8 +18,9 @@
     return connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType));
   }
 
-  var allowAutoplay = "IntersectionObserver" in window &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches && !limited();
+  var reducedMotion = typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var allowAutoplay = "IntersectionObserver" in window && !reducedMotion && !limited();
   images.forEach(function (poster) {
     var media = poster.closest && poster.closest(".research-animation[data-play-src]");
     if (!media) return;
