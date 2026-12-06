@@ -20,8 +20,8 @@
 - id: convlstm-battery
   title: ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials
   short_title: ConvLSTM
-  preview: /images/research/battery_convlstm_workflows_cycle.webp
-  preview_poster: /images/research/battery_concentration_stress_poster.webp
+  preview: /images/research/battery_convlstm_workflows_sequence.webp
+  preview_poster: /images/research/battery_convlstm_workflow_poster.webp
   preview_alt: The ConvLSTM prediction workflow for lithium concentration, followed by the corresponding workflow for von Mises stress.
   preview_caption: Lithium concentration → von Mises stress
   description: >-

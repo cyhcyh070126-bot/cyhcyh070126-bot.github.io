@@ -1214,6 +1214,7 @@ ul + .cv-project {
 .research-gallery--workflow .research-card {
   min-width: 0;
   padding: 0.75rem;
+  align-content: flex-start;
 }
 
 @media (min-width: 901px) {
