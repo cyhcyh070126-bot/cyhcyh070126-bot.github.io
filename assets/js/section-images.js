@@ -10,72 +10,8 @@
   }
   if (typeof module !== "undefined" && module.exports) module.exports = { followingImages: followingImages };
   if (typeof document === "undefined") return;
-
   var images = Array.from(document.querySelectorAll(selector));
   if (!images.length) return;
-  var connection = navigator.connection;
-  function limited() {
-    return connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType));
-  }
-
-  var reducedMotion = typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var allowAutoplay = "IntersectionObserver" in window && !reducedMotion && !limited();
-  images.forEach(function (poster) {
-    var media = poster.closest && poster.closest(".research-animation[data-play-src]");
-    if (!media) return;
-    var figure = media.closest("figure");
-    var button = figure.querySelector(".research-animation__button");
-    var status = figure.querySelector(".research-animation__status");
-    var still = poster.getAttribute("src");
-    var playing = false;
-    var observer;
-
-    function stop() {
-      if (!playing) return;
-      playing = false;
-      poster.src = still;
-      button.textContent = "Play animation";
-      status.textContent = "";
-    }
-
-    function play() {
-      if (observer) observer.disconnect();
-      playing = true;
-      poster.loading = "eager";
-      button.textContent = "Cancel loading";
-      status.textContent = "Loading 4K GIF…";
-      poster.src = media.dataset.playSrc;
-    }
-
-    poster.addEventListener("load", function () {
-      if (!playing || poster.naturalWidth !== 3840) return;
-      button.textContent = "Stop animation";
-      status.textContent = "";
-    });
-    poster.addEventListener("error", function () {
-      if (!playing) return;
-      stop();
-      status.textContent = "Could not load the animation. Try again.";
-    });
-    button.hidden = false;
-    button.addEventListener("click", function () {
-      if (playing) {
-        stop();
-        return;
-      }
-      play();
-    });
-    if (allowAutoplay) {
-      observer = new IntersectionObserver(function (entries) {
-        if (entries.some(function (entry) { return entry.isIntersecting; })) play();
-      }, { threshold: 0.15 });
-      observer.observe(media);
-    }
-    var panel = figure.closest("details.project-figures");
-    if (panel) panel.addEventListener("toggle", function () { if (!panel.open) stop(); });
-  });
-
   var animatedPreviews = images.filter(function (img) { return img.dataset.animationSrc; });
   function reveal(img) {
     if (!img.naturalWidth) return;
@@ -86,8 +22,12 @@
     img.addEventListener("load", function () { reveal(img); }, { once: true });
     if (img.complete) reveal(img);
   });
+  var connection = navigator.connection;
   var jobs = new WeakMap();
   var urgentJobs = new Set();
+  function limited() {
+    return connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType));
+  }
   function folded(img) {
     return img.closest && img.closest("details.project-figures:not([open])");
   }

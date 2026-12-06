@@ -1232,30 +1232,6 @@ ul + .cv-project {
   transform: none;
 }
 
-.research-animation__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-  margin-top: 0.65rem;
-}
-
-.research-animation__button {
-  min-height: 44px;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--global-border-color);
-  border-radius: 8px;
-  background: var(--research-panel-background);
-  color: var(--cv-section-heading-color);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-@media print {
-  .research-animation__controls { display: none; }
-}
-
 .research-gallery--pinn {
   gap: 1rem;
 }
