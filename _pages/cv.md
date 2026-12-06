@@ -323,10 +323,10 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <details class="project-figures" id="convlstm-battery-figures">
   <summary aria-controls="convlstm-battery-figure-content" aria-describedby="convlstm-battery"><span class="project-figures__show">Show figures</span><span class="project-figures__hide">Hide figures</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="convlstm-battery-figure-content">
-<div class="research-gallery research-gallery--single research-gallery--workflow">
+<div class="research-gallery research-gallery--workflow">
   <figure class="research-card" id="battery-concentration-workflow">
     <div class="research-animation">
-      <img src="/images/research/convlstm_concentration_workflow_web.gif" alt="Five lithium concentration frames enter the ConvLSTM to predict the next frame." loading="lazy" decoding="async" width="960" height="540" />
+      <img src="/images/research/convlstm_concentration_workflow_web.gif?v=1152" alt="Five lithium concentration frames enter the ConvLSTM to predict the next frame." loading="lazy" decoding="async" width="1152" height="648" />
     </div>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
@@ -336,7 +336,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
   <figure class="research-card" id="battery-stress-workflow">
     <div class="research-animation">
-      <img src="/images/research/convlstm_stress_workflow_web.gif" alt="A sliding window holds five von Mises stress frames, with the next prediction feeding back into the window." loading="lazy" decoding="async" width="960" height="540" />
+      <img src="/images/research/convlstm_stress_workflow_web.gif?v=1152" alt="A sliding window holds five von Mises stress frames, with the next prediction feeding back into the window." loading="lazy" decoding="async" width="1152" height="648" />
     </div>
     <figcaption>
       <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
