@@ -39,8 +39,10 @@
   short_title: PINNs
   preview: /images/research/burgers_pinn_comparison_cycle.webp
   preview_poster: /images/research/burgers_pinn_comparison_poster.webp
-  preview_alt: Standard and artificial-viscosity PINN predictions compared in sequence with the analytical Burgers shock solution.
-  preview_caption: Standard PINN → PINN with artificial viscosity
+  preview_width: 960
+  preview_height: 540
+  preview_alt: Vanilla and artificial viscosity PINN shock profiles animated in sequence against the analytical Burgers solution.
+  preview_caption: Vanilla PINN → Artificial Viscosity PINN
   description: >-
     Trains PINNs in PyTorch for the one-dimensional Burgers shock problem using
     PDE-residual, initial-condition, and boundary-condition losses. Compares models
