@@ -231,7 +231,7 @@ html[data-theme="dark"] .research-card figcaption strong {
 
 .project-list__item {
   display: grid;
-  grid-template-columns: minmax(220px, 28%) minmax(0, 1fr);
+  grid-template-columns: minmax(240px, 36%) minmax(0, 1fr);
   gap: 1.8rem;
   align-items: center;
   padding: 1.35rem 0 1.5rem;
@@ -240,12 +240,6 @@ html[data-theme="dark"] .research-card figcaption strong {
 
 .project-list__item + .project-list__item {
   border-top: 1px solid var(--global-border-color);
-}
-
-@media (min-width: 900px) {
-  #project-mechanics-llm {
-    grid-template-columns: minmax(220px, 35%) minmax(0, 1fr);
-  }
 }
 
 .project-list__title {
@@ -296,8 +290,9 @@ html[data-theme="dark"] .research-card figcaption strong {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: var(--project-preview-ratio, 4 / 3);
+  aspect-ratio: 3 / 2;
   object-fit: contain;
+  object-position: center;
   box-shadow: none;
 }
 
@@ -507,7 +502,7 @@ body .page-contents__panel a:is(:hover, :focus-visible) {
   }
 
   .project-list__preview {
-    width: min(100%, 360px);
+    width: min(100%, 420px);
     justify-self: center;
   }
 }

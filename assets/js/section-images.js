@@ -65,7 +65,10 @@
   }
   function updateAnimation(img) {
     var state = previewStates.get(img);
-    var active = state.nearby && !state.failed && !folded(img) && document.visibilityState !== "hidden";
+    // Projects covers keep the playback position once their animation has loaded.
+    var startedCover = state.keepPlaying && img.src !== state.poster;
+    var nearVisible = state.nearby && document.visibilityState !== "hidden";
+    var active = !state.failed && !folded(img) && (startedCover || nearVisible);
     if (active === state.active) return;
     state.active = active;
     if (!active) {
@@ -82,6 +85,7 @@
   if (animatedPreviews.length) {
     animatedPreviews.forEach(function (img) {
       var state = { poster: img.src, source: img.dataset.animationSrc, fallback: img.dataset.animationFallback,
+        keepPlaying: img.closest(".project-list__preview") !== null,
         nearby: false, active: false, failed: false };
       previewStates.set(img, state);
       img.addEventListener("error", function () {

@@ -21,8 +21,10 @@
   title: ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials
   short_title: ConvLSTM
   preview: /images/research/battery_convlstm_comsol_workflows.display-motion-v2.avif
-  preview_poster: /images/research/battery_convlstm_sampling_poster.webp
+  preview_poster: /images/research/battery_convlstm_workflows_opening.webp
   preview_fallback: /images/research/battery_convlstm_comsol_workflows.display-motion-v2.webp
+  preview_width: 720
+  preview_height: 540
   preview_alt: The ConvLSTM prediction workflow for lithium concentration, followed by the corresponding workflow for von Mises stress.
   preview_caption: Lithium concentration → von Mises stress
   description: >-
@@ -38,12 +40,12 @@
 - id: burgers-pinn
   title: Physics-Informed Neural Networks for Shock Capturing
   short_title: PINNs
-  preview: /images/research/burgers_pinn_comparison_cycle_50fps.avif
-  preview_poster: /images/research/burgers_pinn_comparison_poster.webp
-  preview_fallback: /images/research/burgers_pinn_comparison_cycle.webp
-  preview_width: 960
-  preview_height: 540
-  preview_alt: Vanilla and artificial viscosity PINN shock profiles animated in sequence against the analytical Burgers solution.
+  preview: /images/research/burgers_pinn_full_workflows_cycle.avif
+  preview_poster: /images/research/burgers_standard_pinn_prediction.poster.webp
+  preview_fallback: /images/research/burgers_pinn_full_workflows_cycle.webp
+  preview_width: 1152
+  preview_height: 648
+  preview_alt: Full vanilla PINN workflow followed by the artificial viscosity PINN workflow, including comparison with the analytical Burgers solution.
   preview_caption: Vanilla PINN → Artificial Viscosity PINN
   description: >-
     Trains PINNs in PyTorch for the one-dimensional Burgers shock problem using

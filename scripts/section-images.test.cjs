@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../assets/js/section-images.js'), 'utf8');
-function setup(connection, observe = false, animationIndex = -1, videos = [], reducedMotion = false) {
+function setup(connection, observe = false, animationIndex = -1, videos = [], reducedMotion = false, projectCover = false) {
   const idle = [], events = {}, decoded = [], cleared = [];
   const images = Array.from({ length: 6 }, (_, index) => ({
     index, loading: 'lazy', complete: false, naturalWidth: 0, listeners: {},
@@ -12,6 +12,7 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     dataset: index === animationIndex ? { animationSrc: '/preview-cycle.webp', animationFallback: '/original.gif' } : {},
     style: { removeProperty: () => cleared.push(index) },
     decode: () => { decoded.push(index); return Promise.resolve(); },
+    closest(selector) { return projectCover && selector === '.project-list__preview' ? this : null; },
     addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); },
     finish() { this.complete = true; this.naturalWidth = 100; (this.listeners.load || []).forEach(fn => fn()); }
   }));
@@ -26,17 +27,19 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     observe() {}
     unobserve() {}
   };
+  const document = {
+    visibilityState: 'visible',
+    querySelectorAll: selector => selector.includes('img') ? images : selector.startsWith('video') ? videos : targets,
+    getElementById: id => id === 'second' ? targets[1] : null,
+    addEventListener: (name, fn) => { events[name] = fn; }
+  };
+  const pathname = projectCover ? '/projects/' : '/cv/';
   vm.runInNewContext(script, {
-    URL, Promise, WeakMap, navigator: { connection }, window,
-    location: { href: 'https://example.com/cv/', origin: 'https://example.com', pathname: '/cv/' },
-    document: {
-      visibilityState: 'visible',
-      querySelectorAll: selector => selector.includes('img') ? images : selector.startsWith('video') ? videos : targets,
-      getElementById: id => id === 'second' ? targets[1] : null,
-      addEventListener: (name, fn) => { events[name] = fn; }
-    }
+    URL, Promise, WeakMap, navigator: { connection }, window, document,
+    location: { href: 'https://example.com' + pathname, origin: 'https://example.com', pathname }
   });
   return { window, images, idle, events, decoded, cleared, observers,
+    setVisibility(state) { document.visibilityState = state; events.visibilitychange(); },
     intersect: (indexes, observer = 0, isIntersecting = true) => observers[observer](indexes.map(i => ({target: images[i], isIntersecting}))) };
 }
 test('background image preparation is bounded to two requests, seeded across projects', async () => {
@@ -89,7 +92,7 @@ test('nearby images load before distant background images and clear the preview'
   assert.equal(app.images[0].loading, 'eager');
 });
 
-test('project animations follow their first frame and only start near the viewport', async () => {
+test('CV gallery animations follow their first frame and only run near the viewport', async () => {
   const app = setup(undefined, true, 3);
   const animation = app.images[3];
   app.idle[0]();
@@ -108,6 +111,30 @@ test('project animations follow their first frame and only start near the viewpo
   assert.equal(animation.src, '/preview-cycle.webp');
   animation.listeners.error.forEach(fn => fn());
   assert.equal(animation.src, '/original.gif');
+});
+
+test('Projects covers keep their animation source across scroll and tab visibility changes', async () => {
+  const app = setup(undefined, true, 3, [], false, true);
+  const cover = app.images[3];
+  assert.equal(cover.src, '/preview-poster.webp');
+  app.intersect([3], 1);
+  cover.finish();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(cover.src, '/preview-cycle.webp');
+
+  app.intersect([3], 1, false);
+  app.setVisibility('hidden');
+  app.setVisibility('visible');
+  app.intersect([3], 1);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(cover.src, '/preview-cycle.webp');
+
+  cover.listeners.error.forEach(fn => fn());
+  assert.equal(cover.src, '/original.gif');
+  app.intersect([3], 1, false);
+  assert.equal(cover.src, '/original.gif');
+  cover.listeners.error.forEach(fn => fn());
+  assert.equal(cover.src, '/preview-poster.webp');
 });
 
 test('leaving the viewport while the poster loads cancels the animation start', async () => {

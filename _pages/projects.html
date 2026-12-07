@@ -34,11 +34,11 @@ description: "Research projects in computational mechanics and scientific machin
 <div class="project-list">
   {% for project in section_projects %}
   <article class="project-list__item" aria-labelledby="{{ project.id }}" id="project-{{ project.id }}">
-    <figure class="project-list__preview"{% if project.preview_width and project.preview_height %} style="--project-preview-ratio: {{ project.preview_width }} / {{ project.preview_height }}"{% endif %}>
+    <figure class="project-list__preview">
       <a href="{{ project.research_url | relative_url }}" aria-label="View {{ project.title | escape }} research details">
         <picture>
           {% assign preview_variant = site.data.image_variants[project.preview] %}
-          {% if preview_variant %}<source type="image/webp" srcset="{{ preview_variant.srcset }}" sizes="(max-width: 699px) min(360px, calc(100vw - 48px)), 340px" />{% endif %}
+          {% if preview_variant %}<source type="image/webp" srcset="{{ preview_variant.srcset }}" sizes="(max-width: 699px) min(400px, calc(100vw - 48px)), clamp(224px, calc(36vw - 32px), 400px)" />{% endif %}
           <img src="{{ project.preview_poster | default: project.preview | relative_url }}"{% if project.preview_poster %} data-animation-src="{{ project.preview | relative_url }}"{% endif %}{% if project.preview_fallback %} data-animation-fallback="{{ project.preview_fallback | relative_url }}"{% endif %} alt="{{ project.preview_alt | escape }}" {% if section_id == 'current-project' and forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async" width="{{ project.preview_width | default: 320 }}" height="{{ project.preview_height | default: 240 }}" {% if site.data.image_previews[project.preview] %}style="background-image:url('{{ site.data.image_previews[project.preview] }}');background-size:contain;background-position:center;background-repeat:no-repeat"{% endif %} />
         </picture>
       </a>
