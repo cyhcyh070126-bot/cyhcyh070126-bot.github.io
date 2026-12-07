@@ -330,7 +330,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
-      The ConvLSTM takes five lithium concentration frames, each stacked with the same grain orientation and C-rate maps. The model feeds each predicted frame back into the sliding input window for the next step.
+      A conditional ConvLSTM predicts the next lithium concentration field from five consecutive frames. Each frame is concatenated channel-wise with the same grain orientation and C-rate maps. COMSOL snapshots illustrate the input and prediction sequence.
     </figcaption>
   </figure>
 
@@ -340,7 +340,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
-      Uses COMSOL snapshots to illustrate autoregressive prediction with a separately trained stress model. The sliding input window drops the oldest frame and adds the latest prediction.
+      A separately trained ConvLSTM predicts the next von Mises stress field from five consecutive stress frames. At each autoregressive step, the oldest frame is removed and the predicted frame is appended to the input window. COMSOL snapshots illustrate these window updates.
     </figcaption>
   </figure>
 </div>
