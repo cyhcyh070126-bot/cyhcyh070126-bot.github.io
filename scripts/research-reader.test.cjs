@@ -95,6 +95,22 @@ test('opening an original GIF/image does not request PDF scripts or styles',asyn
 });
 
 const cachedItems=[gif,pdf,png].map((file,i)=>({file,title:'Figure '+i,anchor:'anchor-'+i}));
+test('the optimized animation is displayed and the original GIF remains available', async()=>{
+  for (const extension of ['webp','avif']) {
+    const motion='/images/research/first.display-motion.'+extension;
+    const items=[{...cachedItems[0],animation:motion},...cachedItems.slice(1)];
+    const app=setup({file:gif,stored:storedContext({items}),holdIndex:true});await app.ready;
+    const image=app.images[0];
+    assert.equal(image.src,motion);
+    assert.equal(app.document.body.dataset.file,gif);
+    app.key('s',{ctrlKey:true});
+    assert.equal(app.downloads[0].href,gif);
+    image.onerror();
+    assert.equal(image.src,gif);
+    image.onload();
+    assert.equal(app.document.body.dataset.ready,'true');
+  }
+});
 test('application PDFs keep the versioned original, skip the figure index and save the original filename',async()=>{
   for(const [documentName,name] of [['cv','CV'],['rs','Research_Statement'],['ps','Personal_Statement']]){
     const file='/files/Yanghao_Chen_'+name+'.pdf?v=current';

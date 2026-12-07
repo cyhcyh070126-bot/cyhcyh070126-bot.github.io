@@ -13,6 +13,7 @@
   var images = Array.from(document.querySelectorAll(selector));
   if (!images.length) return;
   var animatedPreviews = images.filter(function (img) { return img.dataset.animationSrc; });
+  var previewStates = new Map();
   function reveal(img) {
     if (!img.naturalWidth) return;
     var ready = img.decode ? img.decode() : Promise.resolve();
@@ -62,27 +63,52 @@
     }, { rootMargin: "400px 0px" });
     images.forEach(function (img) { nearby.observe(img); });
   }
-  if (animatedPreviews.length) {
-    function startAnimation(img) {
-      var src = img.dataset.animationSrc;
-      delete img.dataset.animationSrc;
-      prepare(img, "high").then(function () {
-        img.fetchPriority = "low";
-        img.src = src;
-      });
+  function updateAnimation(img) {
+    var state = previewStates.get(img);
+    var active = state.nearby && !state.failed && !folded(img) && document.visibilityState !== "hidden";
+    if (active === state.active) return;
+    state.active = active;
+    if (!active) {
+      if (img.src !== state.poster) img.src = state.poster;
+      return;
     }
-    // Show the full-resolution first frame while the complete sequence loads.
+    prepare(img, "high").then(function () {
+      if (state.active && img.src === state.poster) {
+        img.fetchPriority = "auto";
+        img.src = state.source;
+      }
+    });
+  }
+  if (animatedPreviews.length) {
+    animatedPreviews.forEach(function (img) {
+      var state = { poster: img.src, source: img.dataset.animationSrc, fallback: img.dataset.animationFallback,
+        nearby: false, active: false, failed: false };
+      previewStates.set(img, state);
+      img.addEventListener("error", function () {
+        if (!state.active || img.src === state.poster) return;
+        if (state.fallback) {
+          state.source = state.fallback;
+          state.fallback = null;
+          img.src = state.source;
+        } else {
+          state.failed = true;
+          updateAnimation(img);
+        }
+      });
+    });
     if (window.IntersectionObserver) {
       var approachingPreview = new window.IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          approachingPreview.unobserve(entry.target);
-          startAnimation(entry.target);
+          previewStates.get(entry.target).nearby = entry.isIntersecting;
+          updateAnimation(entry.target);
         });
-      }, { rootMargin: "125px 0px" });
+      }, { rootMargin: "64px 0px" });
       animatedPreviews.forEach(function (img) { approachingPreview.observe(img); });
     } else {
-      animatedPreviews.forEach(startAnimation);
+      animatedPreviews.forEach(function (img) {
+        previewStates.get(img).nearby = true;
+        updateAnimation(img);
+      });
     }
   }
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -144,9 +170,14 @@
       prepare(img, "low").finally(function () { active--; pump(); });
     }
   }
-  document.addEventListener("visibilitychange", pump);
+  document.addEventListener("visibilitychange", function () {
+    animatedPreviews.forEach(updateAnimation);
+    pump();
+  });
   document.addEventListener("toggle", function (event) {
-    if (!event.target.matches || !event.target.matches("details.project-figures") || !event.target.open) return;
+    if (!event.target.matches || !event.target.matches("details.project-figures")) return;
+    animatedPreviews.forEach(updateAnimation);
+    if (!event.target.open) return;
     Array.from(event.target.querySelectorAll(selector)).slice(0, 3).forEach(function (img) { prepare(img, "high"); });
     pump();
   }, true);

@@ -160,9 +160,14 @@ async function show(nextIndex) {
   container.hidden=true;imageContainer.hidden=false;
   const image=new Image();image.alt=entry.title;image.fetchPriority='high';
   image.onload=()=>{if(generation===revision){message.hidden=true;document.body.dataset.ready='true';}};
-  image.onerror=()=>fail(entry,generation);
+  let animation=entry.animation;
+  image.onerror=()=>{
+   if(generation!==revision)return;
+   if(animation){animation=null;image.src=entry.file;}
+   else fail(entry,generation);
+  };
   image.onclick=()=>{if(imageContainer.classList.contains('enlarged'))resetImageZoom();else setImageZoom(1);};
-  image.src=entry.file;imageContainer.append(image);return;
+  image.src=animation||entry.file;imageContainer.append(image);return;
  }
  container.hidden=false;imageContainer.hidden=true;
  const controller=new AbortController();pdfFetch=controller;
@@ -268,6 +273,7 @@ function readContext(){
   if(!context.items.every(entry=>entry&&typeof entry.file==='string'&&
     /^\/(files|images)\/research\/[^/?#%\\]+\.(pdf|png|webp|gif|jpe?g|svg|mp4)$/i.test(entry.file)&&
     (entry.image===undefined||(typeof entry.image==='string'&&/^\/images\/research\/[^/?#%\\]+\.(png|webp|gif|jpe?g|svg)$/i.test(entry.image)))&&
+    (entry.animation===undefined||(typeof entry.animation==='string'&&/^\/images\/research\/[^/?#%\\]+\.(?:webp|avif)$/i.test(entry.animation)))&&
     typeof entry.title==='string'&&typeof entry.anchor==='string'&&/^[\w-]+$/.test(entry.anchor)))return null;
   if(!context.items.some(entry=>entry.file===params.get('file')))return null;
   return context.items;

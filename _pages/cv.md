@@ -326,7 +326,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--workflow">
   <figure class="research-card" id="battery-concentration-workflow">
     <a href="/images/research/convlstm_concentration_comsol_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_comsol_workflow.gif" data-no-prefetch>
-      <img src="/images/research/convlstm_concentration_comsol_workflow.gif" alt="ConvLSTM lithium concentration workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
+      <img src="/images/research/convlstm_concentration_comsol_workflow.poster.webp" data-animation-src="/images/research/convlstm_concentration_comsol_workflow.display-motion.avif" data-animation-fallback="/images/research/convlstm_concentration_comsol_workflow.gif" alt="ConvLSTM lithium concentration workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
@@ -336,7 +336,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
   <figure class="research-card" id="battery-stress-workflow">
     <a href="/images/research/convlstm_stress_workflow_web.gif" target="_self" rel="noopener noreferrer" aria-label="Open the von Mises stress animation" data-no-prefetch>
-      <img src="/images/research/convlstm_stress_workflow_web.gif" alt="ConvLSTM von Mises stress workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
+      <img src="/images/research/convlstm_stress_workflow_web.poster.webp" data-animation-src="/images/research/convlstm_stress_workflow_web.display-motion.avif" data-animation-fallback="/images/research/convlstm_stress_workflow_web.gif" alt="ConvLSTM von Mises stress workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
@@ -347,8 +347,8 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <div class="research-gallery research-gallery--three">
   <figure class="research-card">
-    <a href="/images/research/battery_concentration.gif" target="_self" rel="noopener noreferrer">
-      <img src="/images/research/battery_concentration.gif" alt="Animated concentration evolution from the COMSOL-based dataset." loading="lazy" decoding="async" width="640" height="480" style="background-image:url('data:image/webp;base64,UklGRjoCAABXRUJQVlA4IC4CAABwDgCdASp4AFoAPt1orU8opiSiK1eJCRAbiUAZ+ggq4+25cS30DKdYH6QJmsobkr21SsDb4YqSHqb/vr6e3eCt8qi6QhRpB2xbbZPjU4soM14FAH1o5p6jap9v2Da08YMEtCkuoTSmtvxYEIm1P5oiRcec+n7Z172m7twAAP71CPr4NLFhu+arQT+ct9NDPkmA/AiL1ByPHmzUm7X5suGOaB9Mbqb3TEJD1t4LhBtvf5P0FbBSFUP9uSFQ+J6W9T8/6MGoxcP+Cbl7XCUTfEbyth25gZ3wSYgKXK4/oLKWJ62/1TCwI93XspbcV5t+gDvY/j15ksZR5Q7mwckq6yPjabQPWfggJraeg4ZLqwPKiZj0RwjnBlE1fKwa6NLvPQKl0CqvNW7YF94TsrNTkleatV8tsNR4lpJGy8NLwlXrFucH0/f3MULhxki1OWYHZoSrQyEFo74r94ynPA///wzg/7ZoCaJo0SPDdPFHH93dt+QcS2VOFXaT73Q68FgFYFaYHNCrL7AhCbbOK9Gxn00VvOLSpqfH755r8vrmJkEw7foAa3QHwUyG16MrLOLpYyZXk2wUU3MQUbK8lmzPwzed9De3hn+3JcLpEdFNCzaYRJMNr9cr+PR+6fYbXFJRQTbuBXmy7YFA/44qZopD+73tu5Nl5WqJPUxKOPeA/FyT6z8PeflBBMWuA+GeyzVRneCubsrGZYtWwf0rYQPsDr5fUc2nl9P723074AAAAAA=');background-size:contain;background-position:center;background-repeat:no-repeat" />
+    <a href="/images/research/battery_concentration.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
+      <img src="/images/research/battery_concentration.poster.webp" data-animation-src="/images/research/battery_concentration.gif" alt="Animated concentration evolution from the COMSOL-based dataset." loading="lazy" decoding="async" width="640" height="480" />
     </a>
     <figcaption>
       <strong>Lithium Concentration Evolution</strong><br>
@@ -357,8 +357,8 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   </figure>
 
   <figure class="research-card">
-    <a href="/images/research/battery_von_mises.gif" target="_self" rel="noopener noreferrer">
-      <img src="/images/research/battery_von_mises.gif" alt="Animated von Mises stress evolution under the same microstructure and loading condition." loading="lazy" decoding="async" width="640" height="480" style="background-image:url('data:image/webp;base64,UklGRtQCAABXRUJQVlA4IMgCAADwEwCdASp4AFoAPt1sqlCopiOiqLTqSRAbiWk9xeBphMgadsEcNgI2fPZP/KZd4N3lBq6J5nv3/zn//KPXzKilogv+VP0qNI19NfNFdMeCgL0CfRyHZJdUr2Aoybo+rwZUFRcxFjbiMVBC0kdEopIsoZfA41dOusqITgnqH20ydD9Fb6n8B8V73EMwTd9dDng3Pi0UeV5E/Sz/T9IcRdz0bOQnJzTVgXAA/vZQkxOSk/EQXZMs0wVvwJxsOYQOJeDa6C0RzVK3c7pkwzI7VUi514ke+dDZjVPHuvlugVOBeNv8kZm1/HOX+725TjeacOvR3YCp86gsEbm+nMCq5pmoaTDustxknrQuXjaDnZ04CY4B55r84UZKE4slOr9WK89eHLSQvR68Xl8INxxoh36T9heHCppnKvPHJiQOGXmNiDLOOB9C8CqsnRv2rTJw8ZFgTEg3WEKsHaAlRoeEMH6zgCaEzxNrQpUXzbmtjQkm5BdSFv9dbU2xukwFlxPC+AaZMhVGYkbgj62eVwT1DVz4sA+EuhOZBTCKbezHo1PrEf9TEBUMvO/DQ/GtJthtj9CqqQqWT+9DJuh3rWrQ0G5kgTylKsWoJchqAo1XTiSfSHLsyL5/eIRPigy9xmrao+6cd+vZwmLUMwsDJWGThJfFWiU1LRwzZayJmXWcssw/AcfdnNXpP5s/aBZZARgGliMi7RytWYoxiYlkqQUqjYJ1vzB1c1gJX8vMrVhskg7Qmzx4Y9EOGqzJk/3q7rTrT16ycE78M9llIYAukfxFlFGOACRC6w/JLqC9YPrs8XpvzNaw72+5b/km+CNfkOXKPGJjWy97hPuSEsl0S7J/yCO1YMjX9+PiivqSwc4ftraZuyJAx/LYYMEWym4Bt2tExAcz7bsTdSfKp4IW2P6t9ugsbRYEc50Nk719n7sqIPuFZEYKEAAAAAAA');background-size:contain;background-position:center;background-repeat:no-repeat" />
+    <a href="/images/research/battery_von_mises.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
+      <img src="/images/research/battery_von_mises.poster.webp" data-animation-src="/images/research/battery_von_mises.gif" alt="Animated von Mises stress evolution under the same microstructure and loading condition." loading="lazy" decoding="async" width="640" height="480" />
     </a>
     <figcaption>
       <strong>von Mises Stress Evolution</strong><br>
@@ -455,8 +455,8 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   </figure>
 
   <figure class="research-card">
-    <a href="/images/research/burgers_shock_motion.gif" target="_self" rel="noopener noreferrer">
-      <img src="/images/research/burgers_shock_motion.gif" alt="Animation of the exact entropy solution of the inviscid Burgers equation, with left state 1, right state 0, and shock position x_s(t) = t/2." loading="lazy" decoding="async" width="960" height="900" style="background-image:url('data:image/webp;base64,UklGRkoCAABXRUJQVlA4ID4CAABwEACdASpgAFoAPt1qq1EopiOioqzZEBuJZwAu/99OsdY0U49AxcIv40qNMTwXqb6LZ9WZz2pZ1zG4SJZDgC5WOrUsLTvsWJu91MRocLPLysxvV/xfiwZJYIsftfgJXJpmkwZ/2X+xRWlzpMFZsB71hY6xqEgYlBdsIykQaV1o6BBca+SPtLyV5CBIAAD+9fvOg37e0p/SBK6etpwo22ELx3qdLENOhs3DRH/SCQtT84a6+IVa5VdswRygKx38wWT55XluYQx/MTyHj7F0CALYTPKVBOHty4KfKK2E7/8c+nR4ODhWfGOZHKMJu6xROfkc6XgoGHGl3JGGa1bfIqs4GITGepIei+YkyqCgE+ojJrM13rMMdYmQYSLaviU5bs5z27T0ul6rFd6bC4v9TH7CimQvU1HxatL+Zw7ernsgLN0XxdOVglhuvakJ62U0wscSV21397PWxiJnue7he6BZopEaxvOZadHgCx2t2peP3Ba95CLL8lS7+iiuaP/crzFB0GsFO4EHpZwPXuszcA1aqhuj++owlXnMi5ISoamY5rXifAO324EZW9SPjTEV56jqPB1NG2Xqw8ta4UYtwmRrON8yZ+tOOJ3cpG1ahKS4U0bYhCkklQwtr8H7TbNTCx4j1iexXGmct+dONZQa2mKav7HDCEgRtotmVO8ALSAFFnPxtDU8aAgMHmbAnZhAUwvWzAiDhOOeBUcmu5mjnrcPauMURp968wPyixOhP/Uu/jLZCuDibsaW9cCgsBwA');background-size:contain;background-position:center;background-repeat:no-repeat" />
+    <a href="/images/research/burgers_shock_motion.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
+      <img src="/images/research/burgers_shock_motion.poster.webp" data-animation-src="/images/research/burgers_shock_motion.gif" alt="Animation of the exact entropy solution of the inviscid Burgers equation, with left state 1, right state 0, and shock position x_s(t) = t/2." loading="lazy" decoding="async" width="960" height="900" />
     </a>
     <figcaption>
       <strong>Analytical Shock Evolution</strong><br>
@@ -465,8 +465,8 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   </figure>
 
   <figure class="research-card">
-    <a href="/images/research/burgers_shock_trajectory.gif" target="_self" rel="noopener noreferrer">
-      <img src="/images/research/burgers_shock_trajectory.gif" alt="Animation of the analytical Burgers shock trajectory x_s(t) = 0.5t in the space-time plane." loading="lazy" decoding="async" width="960" height="900" style="background-image:url('data:image/webp;base64,UklGRgICAABXRUJQVlA4IPYBAABwDQCdASpgAFoAPt1srFGopiQiocx5EBuJaQ3M4J+fUyNUzjUHTwN/kiVrO+o6DP8I92kTR8NyqbMLvLS3SnNO/u2CJ5n1t/3ze+HfqYBfm7pYlMcwb7vofVWAf4Bksb4D5oZObSCixhWS1gG7qrdeCJMtwAD+9W+GPjLk24nE4SzjrVAGr+nYjUHowmGy0jNsGYpByibNPa+CkKwc/+cU6gT3zn/pYLJ8IHU1ynBrypigd3+BdfZrPAquvYh7Q1/lo2FY+0LVmTIsXWZJrV6vac9zB5cozXm20McD+3jt1UMPqyEatvj4wubX2s+4TSOTveG1rOatiFx7qKxyOd6tAtU0nXhfJkmA0A14HwqYogt7mILgxvW65ebFpawr0wHtvo8m1tjnsM4Au2NcvaAnX5GMpQ8a46uOFUgZdF229UBoPhNJ6OffprTd/omG5Q7KSmqWr6X/LtQOaCEnWRalFjJqB796QTSGpUR5DxUDrPTATKx6ve+ISqeJtBTSKOcnWEA3BoU6errVWU6EetsrWIoH8iseSAmSZxBje0mCBCitYaOFWdSGwDQ3pVN57Q5VyvwD0a2I6a3fDfUW5JJ/J4SZus11d9rdniq6yduHxtaSJZ1FfTIiS88Q4ioBMmmbp/g0jlL5ZygOWmlksOMHVh0bkAAA');background-size:contain;background-position:center;background-repeat:no-repeat" />
+    <a href="/images/research/burgers_shock_trajectory.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
+      <img src="/images/research/burgers_shock_trajectory.poster.webp" data-animation-src="/images/research/burgers_shock_trajectory.gif" alt="Animation of the analytical Burgers shock trajectory x_s(t) = 0.5t in the space-time plane." loading="lazy" decoding="async" width="960" height="900" />
     </a>
     <figcaption>
       <strong>Analytical Shock Trajectory</strong><br>
@@ -476,8 +476,8 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
   <div class="pinn-prediction-comparison" id="pinn-prediction-comparison">
   <figure class="research-card">
-    <a href="/images/research/burgers_standard_pinn_prediction.gif" target="_self" rel="noopener noreferrer">
-      <img src="/images/research/burgers_standard_pinn_prediction.gif" alt="Vanilla PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" style="background-image:url('data:image/webp;base64,UklGRsoCAABXRUJQVlA4IL4CAADQDgCdASqgAFoAPpFAnEolo6KhpfdLQLASCWkvSjIZ0EgI1vpQ+ypXOab93YtzyBiHGna+354wbDDPqEZueDhuGMA/YLJSMmDFToWUY47YTXUYgTQDQRm4Nzfe5rJ4DFWVxsqxmZdFlbQf+L2UWRLxxNo/xOOMa+Q7pBsMpJGAAP764pL5ppJiaBJ9ydCYaaeA69muIyb2OgeZZTbBpE7Apywsn/lmjj7UdioUTsr+xQS/3v+e3LCx/Xqmr2HgtE9+stutiHSTeCUegKNUKCqaPX6bx9Drns9j3mC5/bl4CSnfvI/jQO6BlZ9nXApcdSfxx4fNCfId4G83BoBrlPnxAyH0/85+hTQ/Bzd46Tk1FcFrlmlmHf2nzPjECYBi7oaYfK4MdIUQS8e8nc96rihQCB2rWcZX9wulEtkajxMdqIU6Ay3a3BIMPEzsYzn28Fq97fA647/JkZZRXyZRbqupno7xw14+EJBtnz+ZWFvreIoK9TDp5i6EpHGQqr5JMsYA/GSLu0kIX0znYyF2+NcCsFe8ubsCI/sO+MmPFVou6G9bDOTP0LBl7rrJOfqjUd1QG0hI1N6/H11fmobcrumY8Inb9c9HZ6tUPl3NqKcBFQnhRPRv97ChDrg/L7E0jBYmwBZE0jkgAy4lndyBJquoqdSWyRcCKSXSA8e7N2wqhG71vlPR8OJcrGZlJLLRUXw46d6tQj6nhchDsUNpiUh2w0VE2wfNM8lxHUe0DB/6oYGlfQOYwtp/Qi9+Eni0zCaso7ZVlTMxq+OFLBR4N6D5GhY8OZRTkyjEx/lQcT+QzlDqy/QscRJm0ahY8F4DUWJ0WjcEeF/2P1Z5+dSscbHHFDJ/sS6ArSpmhq9pEO2l+yyAhGEGFEvNZ7/2Usygpd0HB92pdYFTEZ3enBrRRsNHuU0effL4SDYYAAAAAAA=');background-size:contain;background-position:center;background-repeat:no-repeat" />
+    <a href="/images/research/burgers_standard_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
+      <img src="/images/research/burgers_standard_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_standard_pinn_prediction.display-motion.webp" data-animation-fallback="/images/research/burgers_standard_pinn_prediction.gif" alt="Vanilla PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
     </a>
     <figcaption>
       <strong>Vanilla PINN Workflow</strong><br>
@@ -486,8 +486,8 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   </figure>
 
   <figure class="research-card">
-    <a href="/images/research/burgers_artificial_viscosity_pinn_prediction.gif" target="_self" rel="noopener noreferrer">
-      <img src="/images/research/burgers_artificial_viscosity_pinn_prediction.gif" alt="Artificial viscosity PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" style="background-image:url('data:image/webp;base64,UklGRhoDAABXRUJQVlA4IA4DAABwEACdASqgAFoAPpFEnEolpCKhpNcb6LASCWkzl99NcG6gQDO3ozIfYMpFzemvN0Tm9cforgf6+0WihaLCmHlXbIu/0r01sTCGzE6tBx8TS9QFKSEoqKRoJcWRVNa8jQ+iA9X1+KnZY2VMmljfUaF0l+8saLNhPSmfmPcfK88IVlIWCx46akM6ZQcusAD++uKpNz7jPZy7uJnsTzrZEgrPTZrRKvN3cTRormofmQnXwaPajnDzqgQy5AzskVotPzvCfg0Y6Nf1kpXSGjtDq9lDkn6oxxviiKt6NCF9hujU9EZJOGd9M2kj/Mq3l4uXC3JynR6OpPvrZSZV2PVR8Ux0PqIooYgqWB9yteNdI+5zOi40c2DJ+eKUlKXLrrSq+cq2PLzoO4IuFQUTa2TArmj1uenMD75uijGQsrn9kdDmTXyn1Otkiw36GJ8tvkKXhvnVUspeMqQUaTGk3Bz5rpB3WTtOz/PX5qUd+PEppGazjiB4xcl1RUKeMQIfaT6TGxDnH5H8ow2iD6kupIN+5lqoTq5BfeAhKObWy9+TGJK62q1Gao4HhKNBJ7LC1Y//nDDO00eUzcW7oMmUburZxb6/wMebVfk5Eao52vsbNTNRsDNN1lrjQRvFrDRxIBfl6yu790FpSvywdokNCZ6lG3fVN4kD+8JqG9G2+RTWodDDobRK9CxWf7xPU0baxNC1YCf4q2YuoLgmOk/hdszuj7YbTf0Q5+Ik8/nv9HCg9zAnVJ7P98tC/prhUCo4rGxgDvlvDFVqOo4YAK0FgoH5VtVjlmogZ58Qi1fkEsovyhahgpsPQjJpsTIZTZZfY1ty1yXuwJWHsfpShZYkZ2Rm1820TXST/iqc5wzJDaYBL2bF7FH6vT/qIQ011Qn6Lf8zP2mth1Zh0Zahn1o/v3vOlCgwZ2hpjLjykDy639qEQA6bIsu2xsQbSkd92nFG61yK3O2FHJ/sQrTjuioV8bNDAmTZpykkpijPM9VRZXkJMuoA/K4Bvns0vciOfGegODwLWatjswl7mqXympoAAAAAAA==');background-size:contain;background-position:center;background-repeat:no-repeat" />
+    <a href="/images/research/burgers_artificial_viscosity_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
+      <img src="/images/research/burgers_artificial_viscosity_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion.webp" data-animation-fallback="/images/research/burgers_artificial_viscosity_pinn_prediction.gif" alt="Artificial viscosity PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
     </a>
     <figcaption>
       <strong>Artificial Viscosity PINN Workflow</strong><br>
@@ -520,13 +520,14 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 {% assign mechanics_llm = site.data.projects | where: 'id', 'mechanics-llm' | first %}
 {% assign workflow_animation = mechanics_llm.preview | relative_url %}
 {% assign workflow_poster = mechanics_llm.preview_poster | relative_url %}
+{% assign workflow_original = mechanics_llm.preview_fallback | relative_url %}
 <details class="project-figures" id="mechanics-llm-figures">
   <summary aria-controls="mechanics-llm-figure-content" aria-describedby="mechanics-llm"><span class="project-figures__show">Show figures</span><span class="project-figures__hide">Hide figures</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="mechanics-llm-figure-content">
 <div class="research-gallery research-gallery--single">
   <figure class="research-card" id="mechanics-llm-workflow">
-    <a href="{{ workflow_animation }}" target="_self" rel="noopener noreferrer" aria-label="Open the instruction fine-tuning animation" data-no-prefetch>
-      <img src="{{ workflow_poster }}" data-animation-src="{{ workflow_animation }}" alt="Animated instruction dataset preparation, LoRA fine-tuning, model release, and worked mechanics examples." loading="lazy" decoding="async" width="{{ mechanics_llm.preview_width }}" height="{{ mechanics_llm.preview_height }}" />
+    <a href="{{ workflow_original }}" target="_self" rel="noopener noreferrer" aria-label="Open the instruction fine-tuning animation" data-no-prefetch>
+      <img src="{{ workflow_poster }}" data-animation-src="{{ workflow_animation }}" data-animation-fallback="{{ workflow_original }}" alt="Animated instruction dataset preparation, LoRA fine-tuning, model release, and worked mechanics examples." loading="lazy" decoding="async" width="{{ mechanics_llm.preview_width }}" height="{{ mechanics_llm.preview_height }}" />
     </a>
     <figcaption>
       <strong>Instruction Fine-Tuning Workflow Animation</strong><br>

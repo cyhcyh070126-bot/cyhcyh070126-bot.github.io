@@ -8,7 +8,8 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
   const idle = [], events = {}, decoded = [], cleared = [];
   const images = Array.from({ length: 6 }, (_, index) => ({
     index, loading: 'lazy', complete: false, naturalWidth: 0, listeners: {},
-    dataset: index === animationIndex ? { animationSrc: '/preview-cycle.webp' } : {},
+    src: index === animationIndex ? '/preview-poster.webp' : undefined,
+    dataset: index === animationIndex ? { animationSrc: '/preview-cycle.webp', animationFallback: '/original.gif' } : {},
     style: { removeProperty: () => cleared.push(index) },
     decode: () => { decoded.push(index); return Promise.resolve(); },
     addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); },
@@ -35,7 +36,8 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
       addEventListener: (name, fn) => { events[name] = fn; }
     }
   });
-  return { window, images, idle, events, decoded, cleared, observers, intersect: (indexes, observer = 0) => observers[observer](indexes.map(i => ({ target: images[i], isIntersecting: true }))) };
+  return { window, images, idle, events, decoded, cleared, observers,
+    intersect: (indexes, observer = 0, isIntersecting = true) => observers[observer](indexes.map(i => ({target: images[i], isIntersecting}))) };
 }
 test('background image preparation is bounded to two requests, seeded across projects', async () => {
   const app = setup();
@@ -90,7 +92,6 @@ test('nearby images load before distant background images and clear the preview'
 test('project animations follow their first frame and only start near the viewport', async () => {
   const app = setup(undefined, true, 3);
   const animation = app.images[3];
-  animation.src = '/preview-poster.webp';
   app.idle[0]();
   app.intersect([3]);
   assert.equal(animation.src, '/preview-poster.webp');
@@ -99,7 +100,23 @@ test('project animations follow their first frame and only start near the viewpo
   animation.finish();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(animation.src, '/preview-cycle.webp');
-  assert.equal(animation.fetchPriority, 'low');
+  assert.equal(animation.fetchPriority, 'auto');
+  app.intersect([3], 1, false);
+  assert.equal(animation.src, '/preview-poster.webp');
+  app.intersect([3], 1);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(animation.src, '/preview-cycle.webp');
+  animation.listeners.error.forEach(fn => fn());
+  assert.equal(animation.src, '/original.gif');
+});
+
+test('leaving the viewport while the poster loads cancels the animation start', async () => {
+  const app = setup(undefined, true, 3);
+  app.intersect([3], 1);
+  app.intersect([3], 1, false);
+  app.images[3].finish();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(app.images[3].src, '/preview-poster.webp');
 });
 
 test('video previews stream only when visible and play once before restoring the poster', () => {
