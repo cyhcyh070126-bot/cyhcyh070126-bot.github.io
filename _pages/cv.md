@@ -325,12 +325,12 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <div class="project-figures__body" id="convlstm-battery-figure-content">
 <div class="research-gallery research-gallery--workflow">
   <figure class="research-card" id="battery-concentration-workflow">
-    <a href="/images/research/convlstm_concentration_sampling_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_sampling_workflow.gif" data-no-prefetch>
-      <img src="/images/research/convlstm_concentration_sampling_workflow.gif" alt="ConvLSTM lithium concentration prediction, three scheduled sampling steps during training, and autoregressive inference." loading="lazy" decoding="async" width="1440" height="810" />
+    <a href="/images/research/convlstm_concentration_comsol_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_comsol_workflow.gif" data-no-prefetch>
+      <img src="/images/research/convlstm_concentration_comsol_workflow.gif" alt="ConvLSTM lithium concentration prediction, three scheduled sampling steps illustrated with COMSOL frames, and autoregressive inference." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
-      ConvLSTM predicts the next lithium concentration field from five consecutive 5C COMSOL frames, conditioned on grain orientation and C-rate. Scheduled sampling selects either the COMSOL frame or the prediction during training. At inference, each prediction feeds back into the sliding input window.
+      ConvLSTM predicts the next lithium concentration field from five consecutive 5C COMSOL frames, conditioned on grain orientation and C-rate. The training animation illustrates both scheduled-sampling choices with the same COMSOL frame at each step. At inference, each model prediction feeds back into the sliding input window.
     </figcaption>
   </figure>
 
