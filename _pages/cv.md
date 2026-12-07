@@ -330,17 +330,17 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
-      ConvLSTM predicts the next lithium concentration field from five consecutive 5C COMSOL frames, conditioned on grain orientation and C-rate. The training animation illustrates both scheduled-sampling choices with the same COMSOL frame at each step. At inference, each model prediction feeds back into the sliding input window.
+      ConvLSTM predicts the next lithium concentration field from five consecutive 5C COMSOL frames, conditioned on grain orientation and C-rate. The training animation illustrates both scheduled-sampling choices with the same COMSOL frame at each step. The inference example starts from a later window of the same simulation and feeds each model prediction back into the next input.
     </figcaption>
   </figure>
 
   <figure class="research-card" id="battery-stress-workflow">
     <a href="/images/research/convlstm_stress_workflow_web.gif" target="_self" rel="noopener noreferrer" aria-label="Open the von Mises stress animation" data-no-prefetch>
-      <img src="/images/research/convlstm_stress_workflow_web.gif" alt="A sliding window holds five von Mises stress frames, with the next prediction feeding back into the window." loading="lazy" decoding="async" width="1152" height="648" />
+      <img src="/images/research/convlstm_stress_workflow_web.gif" alt="Three scheduled-sampling steps and autoregressive window updates illustrated with 5C COMSOL von Mises stress frames." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
-      A separately trained ConvLSTM predicts the next von Mises stress field from five consecutive stress frames. At each autoregressive step, the oldest frame is removed and the predicted frame is appended to the input window. COMSOL snapshots illustrate these window updates.
+      A separately trained ConvLSTM predicts the next von Mises stress field from five consecutive frames, conditioned on grain orientation and C-rate. The animation uses snapshots from an independently selected 5C COMSOL case to illustrate scheduled sampling and autoregressive window updates.
     </figcaption>
   </figure>
 </div>
