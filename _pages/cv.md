@@ -522,8 +522,8 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <div class="project-figures__body" id="mechanics-llm-figure-content">
 <div class="research-gallery research-gallery--single">
   <figure class="research-card" id="mechanics-llm-workflow">
-    <a href="/images/research/llm_finetuning_workflow_hd.mp4" target="_self" rel="noopener noreferrer" aria-label="Open the instruction fine-tuning animation" data-reader-image="/images/research/llm_finetuning_workflow_poster.webp" data-no-prefetch>
-      <video muted playsinline preload="none" poster="/images/research/llm_finetuning_workflow_poster.webp" data-animation-video="/images/research/llm_finetuning_workflow_hd.mp4" aria-label="Animated instruction dataset preparation, LoRA fine-tuning, model release, and worked mechanics examples." width="1920" height="1080"></video>
+    <a href="/images/research/llm_finetuning_workflow_aligned.mp4" target="_self" rel="noopener noreferrer" aria-label="Open the instruction fine-tuning animation" data-reader-image="/images/research/llm_finetuning_workflow_aligned_poster.webp" data-no-prefetch>
+      <video muted playsinline preload="none" poster="/images/research/llm_finetuning_workflow_aligned_poster.webp" data-animation-video="/images/research/llm_finetuning_workflow_aligned.mp4" aria-label="Animated instruction dataset preparation, LoRA fine-tuning, model release, and worked mechanics examples." width="1920" height="1080"></video>
     </a>
     <figcaption>
       <strong>Instruction Fine-Tuning Workflow Animation</strong><br>
