@@ -524,7 +524,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <details class="project-figures" id="mechanics-llm-figures">
   <summary aria-controls="mechanics-llm-figure-content" aria-describedby="mechanics-llm"><span class="project-figures__show">Show figures</span><span class="project-figures__hide">Hide figures</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="mechanics-llm-figure-content">
-<div class="research-gallery research-gallery--single">
+<div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="mechanics-llm-workflow">
     <a href="{{ workflow_original }}" target="_self" rel="noopener noreferrer" aria-label="Open the instruction fine-tuning animation" data-no-prefetch>
       <img src="{{ workflow_poster }}" data-animation-src="{{ workflow_animation }}" data-animation-fallback="{{ workflow_original }}" alt="Animated instruction dataset preparation, LoRA fine-tuning, model release, and worked mechanics examples." loading="lazy" decoding="async" width="{{ mechanics_llm.preview_width }}" height="{{ mechanics_llm.preview_height }}" />

@@ -1225,7 +1225,7 @@ ul + .cv-project {
 
 @media (min-width: 901px) {
   .research-gallery--workflow {
-    width: min(100%, 1100px);
+    width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
