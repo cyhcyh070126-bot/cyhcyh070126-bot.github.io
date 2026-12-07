@@ -456,7 +456,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
   <figure class="research-card">
     <a href="/images/research/burgers_shock_motion.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
-      <img src="/images/research/burgers_shock_motion.poster.webp" data-animation-src="/images/research/burgers_shock_motion.gif" alt="Animation of the exact entropy solution of the inviscid Burgers equation, with left state 1, right state 0, and shock position x_s(t) = t/2." loading="lazy" decoding="async" width="960" height="900" />
+      <img src="/images/research/burgers_shock_motion.poster.webp" data-animation-src="/images/research/burgers_shock_motion.display-motion.webp" data-animation-fallback="/images/research/burgers_shock_motion.gif" alt="Animation of the exact entropy solution of the inviscid Burgers equation, with left state 1, right state 0, and shock position x_s(t) = t/2." loading="lazy" decoding="async" width="960" height="900" />
     </a>
     <figcaption>
       <strong>Analytical Shock Evolution</strong><br>
@@ -466,7 +466,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
   <figure class="research-card">
     <a href="/images/research/burgers_shock_trajectory.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
-      <img src="/images/research/burgers_shock_trajectory.poster.webp" data-animation-src="/images/research/burgers_shock_trajectory.gif" alt="Animation of the analytical Burgers shock trajectory x_s(t) = 0.5t in the space-time plane." loading="lazy" decoding="async" width="960" height="900" />
+      <img src="/images/research/burgers_shock_trajectory.poster.webp" data-animation-src="/images/research/burgers_shock_trajectory.display-motion.webp" data-animation-fallback="/images/research/burgers_shock_trajectory.gif" alt="Animation of the analytical Burgers shock trajectory x_s(t) = 0.5t in the space-time plane." loading="lazy" decoding="async" width="960" height="900" />
     </a>
     <figcaption>
       <strong>Analytical Shock Trajectory</strong><br>
@@ -478,7 +478,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--single" id="pinn-prediction-comparison">
   <figure class="research-card">
     <a href="/images/research/burgers_standard_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
-      <img src="/images/research/burgers_standard_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_standard_pinn_prediction.display-motion.webp" data-animation-fallback="/images/research/burgers_standard_pinn_prediction.gif" alt="Vanilla PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
+      <img src="/images/research/burgers_standard_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_standard_pinn_prediction.display-motion-50fps.avif" data-animation-fallback="/images/research/burgers_standard_pinn_prediction.display-motion.webp" alt="Vanilla PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
     </a>
     <figcaption>
       <strong>Vanilla PINN Workflow</strong><br>
@@ -488,7 +488,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
   <figure class="research-card">
     <a href="/images/research/burgers_artificial_viscosity_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
-      <img src="/images/research/burgers_artificial_viscosity_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion.webp" data-animation-fallback="/images/research/burgers_artificial_viscosity_pinn_prediction.gif" alt="Artificial viscosity PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
+      <img src="/images/research/burgers_artificial_viscosity_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion-50fps.avif" data-animation-fallback="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion.webp" alt="Artificial viscosity PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
     </a>
     <figcaption>
       <strong>Artificial Viscosity PINN Workflow</strong><br>
