@@ -54,9 +54,10 @@
 - id: mechanics-llm
   title: Instruction Fine-Tuning for Mechanics of Materials
   short_title: LLM Fine-Tuning
-  preview: /images/research/llm_finetuning_workflow_v2.png
-  preview_alt: Mechanics dataset preparation, LoRA fine-tuning, and model release workflow.
-  preview_caption: Fine-tuning and release workflow
+  preview_video: /images/research/llm_finetuning_workflow_hd.mp4
+  preview_poster: /images/research/llm_finetuning_workflow_poster.webp
+  preview_alt: Animated workflow from instruction dataset preparation and LoRA fine-tuning to model release and worked mechanics examples.
+  preview_caption: Dataset preparation, LoRA fine-tuning, and mechanics Q&A
   description: >-
     Adapts Qwen2.5-7B for ques­tion answer­ing and con­cept expla­na­tion in mechan­ics
     of mate­ri­als through LoRA fine-tuning on Google Colab. Uses curated

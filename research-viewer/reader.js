@@ -23,7 +23,7 @@ function documentReturnUrl(){
  return '/cv/';
 }
 let pdfApiPromise, pdfWorkerPromise, viewerPromise, viewer, linkService;
-let task=null,pdfFetch=null,revision=0,index=0,items=[];
+let task=null,pdfFetch=null,video=null,revision=0,index=0,items=[];
 let pdfFitScale=null,pdfPan=null;
 const figureCopy=createFigureCopyMenu({container,imageContainer,getState:()=>({
  entry:items[index],revision,pdfDocument:viewer?.pdfDocument,image:readyImage(),
@@ -141,7 +141,19 @@ async function show(nextIndex) {
  const previousTask=task;task=null;viewer?.setDocument(null);linkService?.setDocument(null);
  if(pdfFetch){pdfFetch.abort();pdfFetch=null;}
  if(previousTask)previousTask.destroy().catch(()=>{});
+ if(video){video.pause();video.removeAttribute('src');video.load();video=null;}
  imageContainer.replaceChildren();imageContainer.classList.remove('enlarged');imageContainer.scrollTo(0,0);
+ if(/\.mp4$/i.test(entry.file)){
+  container.hidden=true;imageContainer.hidden=false;
+  video=document.createElement('video');
+  video.controls=true;video.playsInline=true;video.muted=true;video.preload='metadata';
+  video.autoplay=!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  video.setAttribute('aria-label', entry.title);
+  if(entry.image)video.poster=entry.image;
+  video.onloadedmetadata=()=>{if(generation===revision){message.hidden=true;document.body.dataset.ready='true';}};
+  video.onerror=()=>fail(entry,generation);
+  video.src=entry.file;imageContainer.append(video);return;
+ }
  if(!/\.pdf(?:[?#]|$)/i.test(entry.file)){
   container.hidden=true;imageContainer.hidden=false;
   const image=new Image();image.alt=entry.title;image.fetchPriority='high';
@@ -191,6 +203,7 @@ document.addEventListener('keydown',event=>{
  }
  if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+  if(event.target?.closest?.('video'))return;
   event.preventDefault();show(index+(event.key==='ArrowRight'?1:-1));
  }
 });
@@ -251,7 +264,7 @@ function readContext(){
   if(!context||context.project!==params.get('project')||context.version!==(params.get('v')||''))return null;
   if(!Array.isArray(context.items)||!context.items.length||context.items.length>250)return null;
   if(!context.items.every(entry=>entry&&typeof entry.file==='string'&&
-    /^\/(files|images)\/research\/[^/?#%\\]+\.(pdf|png|webp|gif|jpe?g|svg)$/i.test(entry.file)&&
+    /^\/(files|images)\/research\/[^/?#%\\]+\.(pdf|png|webp|gif|jpe?g|svg|mp4)$/i.test(entry.file)&&
     (entry.image===undefined||(typeof entry.image==='string'&&/^\/images\/research\/[^/?#%\\]+\.(png|webp|gif|jpe?g|svg)$/i.test(entry.image)))&&
     typeof entry.title==='string'&&typeof entry.anchor==='string'&&/^[\w-]+$/.test(entry.anchor)))return null;
   if(!context.items.some(entry=>entry.file===params.get('file')))return null;
@@ -281,6 +294,6 @@ try{
 }catch(error){
  console.error(error);
  const file=params.get('file')||'';
- if(/^\/(files|images)\/research\/[^/?#]+\.(pdf|png|webp|gif|jpe?g|svg)$/i.test(file))fail({file},revision);
+ if(/^\/(files|images)\/research\/[^/?#]+\.(pdf|png|webp|gif|jpe?g|svg|mp4)$/i.test(file))fail({file},revision);
  else{message.dataset.state='error';message.textContent='Unable to load research index.';}
 }

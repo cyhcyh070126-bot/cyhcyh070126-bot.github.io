@@ -9,9 +9,10 @@ const source=fs.readFileSync(path.join(root,'research-viewer/reader.js'),'utf8')
   .replace(/\bimport\.meta\.url/g,JSON.stringify('https://example.com/research-viewer/reader.js?v=build-456'))
   .replace(/\bimport\(/g,'loadModule(');
 const gif='/images/research/first.gif',pdf='/files/research/second.pdf',png='/images/research/third.png';
+const mp4='/images/research/workflow.mp4',poster='/images/research/workflow.webp';
 function deferred(){let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};}
 const flush=()=>new Promise(r=>setImmediate(r));
-function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRender=false,holdApi=false,holdBytes=false,holdWorker=false,failWorkers=0,bytesOk=true,indexOk=true,stored=null,blockedStorage=false}={}){
+function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRender=false,holdApi=false,holdBytes=false,holdWorker=false,failWorkers=0,bytesOk=true,indexOk=true,stored=null,blockedStorage=false,reducedMotion=false}={}){
   const imports=[],styles=[],images=[],tasks=[],viewers=[],events={},downloads=[],workers=[],copyMenus=[];
   const indexGate=deferred(),pdfGate=deferred(),apiGate=deferred(),bytesGate=deferred(),workerGate=deferred(),byteRequests=[];
   function element(){const classes=new Set();return {hidden:false,children:[],textContent:'',events:{},eventOptions:{},dataset:{},clientWidth:800,clientHeight:600,scrollWidth:1400,scrollHeight:1800,scrollLeft:0,scrollTop:0,
@@ -23,9 +24,19 @@ function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRende
     click(){downloads.push(this);}};}
   const nodes=Object.fromEntries(['document-container','image-container','loading','pdf-pages','reader-back'].map(id=>[id,element()]));
   const document={body:{dataset:{}},title:'',head:{append(link){styles.push(link);queueMicrotask(()=>link.onload());}},
-    getElementById:id=>nodes[id],createElement:()=>element(),createTextNode:text=>({textContent:text}),
+    getElementById:id=>nodes[id],createElement(tag){
+      const node=element();
+      if(tag==='video')Object.assign(node,{
+        setAttribute(name,value){this[name]=value;},
+        removeAttribute(name){delete this[name];},
+        pause(){this.paused=true;},
+        load(){this.reloaded=true;},
+        closest(selector){return selector==='video'?this:null;}
+      });
+      return node;
+    },createTextNode:text=>({textContent:text}),
     addEventListener(name,fn){events[name]=fn;}};
-  const window={addEventListener(name,fn){events[name]=fn;}};
+  const window={addEventListener(name,fn){events[name]=fn;},matchMedia:()=>({matches:reducedMotion})};
   const location={href:'https://example.com/research-viewer/?project=p&file='+encodeURIComponent(file)+'&v=abc'+(documentName?'&document='+documentName+'&return=%2Fcv%2F%23research-projects':'')};
   location.origin=new URL(location.href).origin;
   location.search=new URL(location.href).search;
@@ -97,6 +108,31 @@ test('application PDFs keep the versioned original, skip the figure index and sa
   }
 });
 const storedContext=overrides=>JSON.stringify({project:'p',version:'abc',items:cachedItems,...overrides});
+test('workflow video plays once with native controls and remains part of the ordered gallery',async()=>{
+  const items=[{file:mp4,image:poster,title:'Workflow animation',anchor:'animation'},cachedItems[2]];
+  const settings={file:mp4,stored:storedContext({items}),holdIndex:true};
+  const app=setup(settings);await app.ready;
+  const video=app.nodes['image-container'].children[0];
+  assert.equal(video.src,mp4);
+  assert.equal(video.poster,poster);
+  assert.equal(video.controls,true);
+  assert.equal(video.muted,true);
+  assert.equal(video.autoplay,true);
+  assert.equal(video.loop,undefined);
+  assert.deepEqual(app.requests,[]);
+  video.onloadedmetadata();
+  assert.equal(app.document.body.dataset.ready,'true');
+  assert.equal(app.key('ArrowRight',{target:video}).prevented,undefined);
+  app.key('ArrowRight');await flush();
+  assert.equal(app.images[0].src,png);
+  assert.equal(video.paused,true);
+  assert.equal(video.src,undefined);
+  video.onloadedmetadata();
+  assert.equal(app.document.body.dataset.ready,'false');
+  const reduced=setup({...settings,reducedMotion:true});await reduced.ready;
+  assert.equal(reduced.nodes['image-container'].children[0].autoplay,false);
+});
+
 test('CV clicks show the original file without waiting for or requesting the index',async()=>{
   for(const file of [gif,pdf,png]){
     const app=setup({file,stored:storedContext(),holdIndex:true});await app.ready;

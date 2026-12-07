@@ -2,10 +2,10 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../assets/js/research-files.js'),'utf8').replace('export function','function');
-function setup({blockedStorage=false,nested=false}={}){
-  const files=nested?Array.from({length:13},(_,i)=>'/files/research/figure-'+i+'.pdf'):['/images/research/first.gif','/files/research/second.pdf'];
+function setup({blockedStorage=false,nested=false,motion=false}={}){
+  const files=nested?Array.from({length:13},(_,i)=>'/files/research/figure-'+i+'.pdf'):[motion?'/images/research/first.mp4':'/images/research/first.gif','/files/research/second.pdf'];
   const outer={open:false,matches:()=>true},groups=[{open:false,matches:()=>true},{open:false,matches:()=>true},{open:false,matches:()=>true}];
-  const links=files.map((file,i)=>({getAttribute:()=>file,querySelector:()=>({alt:'Original image',currentSrc:'/images/research/thumbnail.webp',getAttribute:name=>name==='src'?file.replace('/files/','/images/').replace(/\.pdf$/,'.png'):null}),closest(){
+  const links=files.map((file,i)=>({getAttribute:()=>file,querySelector:()=>({alt:'Original image',currentSrc:'/images/research/thumbnail.webp',getAttribute:name=>name==='poster'&&motion&&i===0?'/images/research/poster.webp':name==='src'?file.replace('/files/','/images/').replace(/\.pdf$/,'.png'):null}),closest(){
     if(!nested)return null;
     const group=groups[i<7?0:i<10?1:2];return !group.open?group:!outer.open?outer:null;
   }}));
@@ -34,6 +34,13 @@ test('normal figure clicks reuse the current tab and preserve ordered metadata',
   assert(context.items.every(x=>!('link' in x)));
   assert.equal(new URL(app.navigations[0].url).searchParams.get('file'),app.files[0]);
   assert.equal(new URL(app.navigations[0].url).searchParams.get('from'),'cv');
+});
+test('an animation is the first research item and carries its static poster to the reader',()=>{
+  const app=setup({motion:true});
+  assert.equal(app.click().prevented,true);
+  assert.deepEqual(app.writes[0][1].items.map(item=>item.file),app.files);
+  assert.equal(app.writes[0][1].items[0].image,'/images/research/poster.webp');
+  assert.equal(new URL(app.navigations[0].url).searchParams.get('file'),app.files[0]);
 });
 test('intent prepares the exact reader URL without navigation or extra context writes',()=>{
   const app=setup();for(const name of ['pointerover','pointerdown','focusin'])app.events[name]({target:{closest:()=>app.links[0]}});

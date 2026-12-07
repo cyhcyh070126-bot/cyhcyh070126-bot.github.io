@@ -85,6 +85,35 @@
       animatedPreviews.forEach(startAnimation);
     }
   }
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (window.IntersectionObserver && !limited() && !reducedMotion) {
+    var videos = document.querySelectorAll("video[data-animation-video]");
+    if (videos.length) {
+      var visibleVideos = new window.IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          var video = entry.target;
+          if (!video.dataset.animationVideo) return;
+          if (!entry.isIntersecting || folded(video)) {
+            video.pause();
+            return;
+          }
+          if (!video.hasAttribute("src")) video.src = video.dataset.animationVideo;
+          if (!video.ended) video.play().catch(function () {});
+        });
+      }, { threshold: 0.1 });
+      videos.forEach(function (video) {
+        function restorePoster() {
+          visibleVideos.unobserve(video);
+          delete video.dataset.animationVideo;
+          video.removeAttribute("src");
+          video.load();
+        }
+        video.addEventListener("ended", restorePoster, { once: true });
+        video.addEventListener("error", restorePoster, { once: true });
+        visibleVideos.observe(video);
+      });
+    }
+  }
   window.sitePrepareSection = function (href, urgent) {
     if (urgent && window.siteRevealFigure) window.siteRevealFigure(href);
     if (!urgent && limited()) return;

@@ -9,11 +9,11 @@ export function collectResearchFiles(root) {
       return;
     }
     const link = node.querySelector(':scope > a[href]');
-    const image = link?.querySelector('img');
+    const image = link?.querySelector('img, video');
     if (!project || !link || !image) return;
     const file = link.getAttribute('href');
-    if (!/^\/(files|images)\/research\/[^?#]+\.(pdf|png|webp|gif|jpe?g|svg)$/i.test(file)) return;
-    groups[project].push({file, image:link.dataset?.readerImage || image.getAttribute('src'), title:node.querySelector('strong')?.textContent || image.alt,
+    if (!/^\/(files|images)\/research\/[^?#]+\.(pdf|png|webp|gif|jpe?g|svg|mp4)$/i.test(file)) return;
+    groups[project].push({file, image:link.dataset?.readerImage || image.getAttribute('poster') || image.getAttribute('src'), title:node.querySelector('strong')?.textContent || image.alt,
       anchor:node.id || project, link});
   });
   return groups;

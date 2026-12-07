@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../assets/js/section-images.js'), 'utf8');
-function setup(connection, observe = false, animationIndex = -1) {
+function setup(connection, observe = false, animationIndex = -1, videos = [], reducedMotion = false) {
   const idle = [], events = {}, decoded = [], cleared = [];
   const images = Array.from({ length: 6 }, (_, index) => ({
     index, loading: 'lazy', complete: false, naturalWidth: 0, listeners: {},
@@ -18,7 +18,7 @@ function setup(connection, observe = false, animationIndex = -1) {
     index, closest() { return this; }, contains() { return false; },
     compareDocumentPosition(img) { return img.index >= index ? 4 : 2; }
   }));
-  const window = { requestIdleCallback: fn => idle.push(fn) };
+  const window = { requestIdleCallback: fn => idle.push(fn), matchMedia: () => ({ matches: reducedMotion }) };
   const observers = [];
   if (observe) window.IntersectionObserver = class {
     constructor(fn) { observers.push(fn); }
@@ -30,12 +30,12 @@ function setup(connection, observe = false, animationIndex = -1) {
     location: { href: 'https://example.com/cv/', origin: 'https://example.com', pathname: '/cv/' },
     document: {
       visibilityState: 'visible',
-      querySelectorAll: selector => selector.includes('img') ? images : targets,
+      querySelectorAll: selector => selector.includes('img') ? images : selector.startsWith('video') ? videos : targets,
       getElementById: id => id === 'second' ? targets[1] : null,
       addEventListener: (name, fn) => { events[name] = fn; }
     }
   });
-  return { window, images, idle, events, decoded, cleared, intersect: (indexes, observer = 0) => observers[observer](indexes.map(i => ({ target: images[i], isIntersecting: true }))) };
+  return { window, images, idle, events, decoded, cleared, observers, intersect: (indexes, observer = 0) => observers[observer](indexes.map(i => ({ target: images[i], isIntersecting: true }))) };
 }
 test('background image preparation is bounded to two requests, seeded across projects', async () => {
   const app = setup();
@@ -100,6 +100,40 @@ test('project animations follow their first frame and only start near the viewpo
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(animation.src, '/preview-cycle.webp');
   assert.equal(animation.fetchPriority, 'low');
+});
+
+test('video previews stream only when visible and play once before restoring the poster', () => {
+  const handlers = {};
+  const video = {
+    dataset: { animationVideo: '/workflow.mp4' }, hiddenInDisclosure: true,
+    plays: 0, pauses: 0, resets: 0,
+    closest() { return this.hiddenInDisclosure ? {} : null; },
+    hasAttribute(name) { return Boolean(this[name]); },
+    removeAttribute(name) { delete this[name]; },
+    addEventListener(name, handler) { handlers[name] = handler; },
+    play() { this.plays++; return Promise.resolve(); },
+    pause() { this.pauses++; },
+    load() { this.resets++; }
+  };
+  const app = setup(undefined, true, -1, [video]);
+  const intersect = isIntersecting => app.observers[1]([{ target: video, isIntersecting }]);
+  intersect(true);
+  assert.equal(video.src, undefined);
+  video.hiddenInDisclosure = false;
+  intersect(true);
+  assert.equal(video.src, '/workflow.mp4');
+  assert.equal(video.plays, 1);
+  intersect(false);
+  assert.equal(video.pauses, 2);
+  intersect(true);
+  assert.equal(video.plays, 2);
+  handlers.ended();
+  assert.equal(video.src, undefined);
+  assert.equal(video.resets, 1);
+  intersect(true);
+  assert.equal(video.plays, 2, 'The preview stays on its poster after completion');
+  assert.equal(setup(undefined, true, -1, [video], true).observers.length, 1);
+  assert.equal(setup({ saveData: true }, true, -1, [video]).observers.length, 1);
 });
 
 test('collapsed images stay lazy and open panels can advance past them in the queue', () => {
