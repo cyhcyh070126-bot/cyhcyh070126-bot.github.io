@@ -89,7 +89,8 @@
   window.siteWarmLink = warm;
   function intent(event) {
     var link = event.target.closest && event.target.closest("a[href]");
-    if (link && !(link.closest && link.closest("details.project-figures:not([open])")) && !link.hasAttribute("download")) warm(link.href);
+    if (link && !(link.closest && link.closest("details.project-figures:not([open])")) &&
+        !link.hasAttribute("download") && !link.hasAttribute("data-no-prefetch")) warm(link.href);
   }
   document.addEventListener("pointerover", intent, { passive: true });
   document.addEventListener("pointerdown", intent, { passive: true });

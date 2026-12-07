@@ -325,9 +325,9 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <div class="project-figures__body" id="convlstm-battery-figure-content">
 <div class="research-gallery research-gallery--workflow">
   <figure class="research-card" id="battery-concentration-workflow">
-    <div class="research-animation">
-      <img src="/images/research/convlstm_concentration_workflow_web.gif?v=1152" alt="Five lithium concentration frames enter the ConvLSTM to predict the next frame." loading="lazy" decoding="async" width="1152" height="648" />
-    </div>
+    <a class="research-animation" href="/images/research/convlstm_concentration_workflow_4k.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_workflow_4k.gif" data-no-prefetch>
+      <img src="/images/research/convlstm_workflow_pair.gif" alt="Five lithium concentration frames enter the ConvLSTM to predict the next frame." loading="lazy" decoding="async" width="2304" height="648" />
+    </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
       The ConvLSTM takes five lithium concentration frames, each stacked with the same grain orientation and C-rate maps. The model feeds each predicted frame back into the sliding input window for the next step.
@@ -335,9 +335,9 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   </figure>
 
   <figure class="research-card" id="battery-stress-workflow">
-    <div class="research-animation">
-      <img src="/images/research/convlstm_stress_workflow_web.gif?v=1152" alt="A sliding window holds five von Mises stress frames, with the next prediction feeding back into the window." loading="lazy" decoding="async" width="1152" height="648" />
-    </div>
+    <a class="research-animation research-animation--right" href="/images/research/convlstm_stress_workflow_4k.gif" target="_self" rel="noopener noreferrer" aria-label="Open the von Mises stress animation" data-reader-image="/images/research/convlstm_stress_workflow_4k.gif" data-no-prefetch>
+      <img src="/images/research/convlstm_workflow_pair.gif" alt="A sliding window holds five von Mises stress frames, with the next prediction feeding back into the window." loading="lazy" decoding="async" width="2304" height="648" />
+    </a>
     <figcaption>
       <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
       Uses COMSOL snapshots to illustrate autoregressive prediction with a separately trained stress model. The sliding input window drops the oldest frame and adds the latest prediction.

@@ -13,7 +13,7 @@ export function collectResearchFiles(root) {
     if (!project || !link || !image) return;
     const file = link.getAttribute('href');
     if (!/^\/(files|images)\/research\/[^?#]+\.(pdf|png|webp|gif|jpe?g|svg)$/i.test(file)) return;
-    groups[project].push({file, image:image.getAttribute('src'), title:node.querySelector('strong')?.textContent || image.alt,
+    groups[project].push({file, image:link.dataset?.readerImage || image.getAttribute('src'), title:node.querySelector('strong')?.textContent || image.alt,
       anchor:node.id || project, link});
   });
   return groups;
@@ -46,7 +46,10 @@ if (Object.keys(groups).length) {
     const link=Array.from(panel.querySelectorAll('.research-card > a[href]'))
       .find(candidate=>!candidate.closest('details.project-figures:not([open])'));
     const entry=entries.get(link);
-    if(entry){window.siteWarmLink(entry.file);window.siteWarmLink(readerUrl(entry));}
+    if(entry){
+      if(!link.hasAttribute?.('data-no-prefetch'))window.siteWarmLink(entry.file);
+      window.siteWarmLink(readerUrl(entry));
+    }
   },true);
   document.addEventListener('click', event => {
     const link = event.target.closest?.('.research-card > a[href]');

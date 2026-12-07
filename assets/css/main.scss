@@ -1225,6 +1225,7 @@ ul + .cv-project {
 }
 
 .research-animation {
+  display: block;
   width: 100%;
   position: relative;
   aspect-ratio: 16 / 9;
@@ -1236,14 +1237,21 @@ ul + .cv-project {
 
 .research-gallery--workflow .research-card .research-animation > img {
   position: absolute;
-  inset: 0;
-  width: 100% !important;
+  top: 0;
+  left: 0;
+  width: 200% !important;
+  max-width: none;
   height: 100% !important;
   margin: 0;
   border: 0;
   border-radius: 0;
-  object-fit: contain;
+  object-fit: fill;
   transform: none;
+}
+
+.research-gallery--workflow .research-card .research-animation--right > img {
+  right: 0;
+  left: auto;
 }
 
 .research-gallery--pinn {
