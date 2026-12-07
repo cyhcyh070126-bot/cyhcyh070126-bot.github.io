@@ -1189,6 +1189,7 @@ ul + .cv-project {
   margin: 1.75rem auto 2rem;
 }
 
+.research-gallery[id],
 .research-card[id] {
   scroll-margin-top: var(--site-scroll-offset, 90px);
 }
@@ -1246,21 +1247,6 @@ ul + .cv-project {
 
 .research-gallery--pinn .research-card--pinn-overview {
   grid-column: 1 / -1;
-}
-
-.pinn-prediction-comparison {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-column: 1 / -1;
-  gap: 1rem;
-  min-width: 0;
-  scroll-margin-top: var(--site-scroll-offset, 90px);
-}
-
-@media (max-width: 600px) {
-  .pinn-prediction-comparison {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .research-gallery--pinn .research-card a {

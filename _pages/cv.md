@@ -473,8 +473,9 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
       Tracked the analytical shock position along x<sub>s</sub>(t) = 0.5t in the space–time plane.
     </figcaption>
   </figure>
+</div>
 
-  <div class="pinn-prediction-comparison" id="pinn-prediction-comparison">
+<div class="research-gallery research-gallery--single" id="pinn-prediction-comparison">
   <figure class="research-card">
     <a href="/images/research/burgers_standard_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
       <img src="/images/research/burgers_standard_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_standard_pinn_prediction.display-motion.webp" data-animation-fallback="/images/research/burgers_standard_pinn_prediction.gif" alt="Vanilla PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
@@ -494,7 +495,6 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
       Added a fixed artificial-viscosity term to the PDE residual and compared the predicted shock profile with the analytical inviscid solution.
     </figcaption>
   </figure>
-  </div>
 </div>
 
   <button class="project-figures__collapse" type="button" hidden>Hide figures</button>
