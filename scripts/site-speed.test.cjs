@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { destination } = require('../assets/js/site-speed.js');
+const { destination, imageDestination } = require('../assets/js/site-speed.js');
 const origin = 'https://example.com';
 
 test('prefetch keeps document routes and file URLs while excluding external and current-page links', () => {
@@ -11,6 +11,14 @@ test('prefetch keeps document routes and file URLs while excluding external and 
   assert.equal(destination('/files/CV.pdf?v=2', origin + '/').url, origin + '/files/CV.pdf?v=2');
   for (const url of ['#news', '/', 'https://elsewhere.com/cv/', 'mailto:a@example.com', '/logout', 'javascript:alert(1)']) {
     assert.equal(destination(url, origin + '/'), null, url);
+  }
+});
+
+test('navigation image warming uses posters and skips animations', () => {
+  const poster = '/images/research/workflow.poster.webp';
+  assert.equal(imageDestination({src:poster}, origin + '/').src, origin + poster);
+  for (const file of ['workflow.gif', 'workflow.display-motion.webp', 'workflow.display-motion.avif']) {
+    assert.equal(imageDestination({src:'/images/research/' + file}, origin + '/'), null);
   }
 });
 

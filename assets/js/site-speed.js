@@ -22,6 +22,7 @@
       var url = new URL(item.src, here);
       if (url.origin !== here.origin || !/^https?:$/.test(url.protocol) ||
           !/^\/(?:images|assets\/icons)\//.test(url.pathname)) return null;
+      if (/\.gif$|\.display-motion\.(?:avif|webp)$/i.test(url.pathname)) return null;
       return { src: url.href, srcset: item.srcset || "", sizes: item.sizes || "" };
     } catch (_) { return null; }
   }
