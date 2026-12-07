@@ -325,7 +325,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <div class="project-figures__body" id="convlstm-battery-figure-content">
 <div class="research-gallery research-gallery--workflow">
   <figure class="research-card" id="battery-concentration-workflow">
-    <a class="research-animation" href="/images/research/convlstm_concentration_workflow_4k.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_workflow_4k.gif" data-no-prefetch>
+    <a class="research-animation" href="/images/research/convlstm_concentration_workflow_web.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_workflow_web.gif" data-no-prefetch>
       <img src="/images/research/convlstm_workflow_pair.gif" alt="Five lithium concentration frames enter the ConvLSTM to predict the next frame." loading="lazy" decoding="async" width="2304" height="648" />
     </a>
     <figcaption>
@@ -335,7 +335,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   </figure>
 
   <figure class="research-card" id="battery-stress-workflow">
-    <a class="research-animation research-animation--right" href="/images/research/convlstm_stress_workflow_4k.gif" target="_self" rel="noopener noreferrer" aria-label="Open the von Mises stress animation" data-reader-image="/images/research/convlstm_stress_workflow_4k.gif" data-no-prefetch>
+    <a class="research-animation research-animation--right" href="/images/research/convlstm_stress_workflow_web.gif" target="_self" rel="noopener noreferrer" aria-label="Open the von Mises stress animation" data-reader-image="/images/research/convlstm_stress_workflow_web.gif" data-no-prefetch>
       <img src="/images/research/convlstm_workflow_pair.gif" alt="A sliding window holds five von Mises stress frames, with the next prediction feeding back into the window." loading="lazy" decoding="async" width="2304" height="648" />
     </a>
     <figcaption>
