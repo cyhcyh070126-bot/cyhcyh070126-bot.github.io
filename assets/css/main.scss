@@ -1230,34 +1230,9 @@ ul + .cv-project {
   }
 }
 
-.research-animation {
-  display: block;
-  width: 100%;
-  position: relative;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border: 1px solid var(--global-border-color);
+.research-gallery--workflow .research-card img {
+  height: auto;
   border-radius: 10px;
-  background: #fff;
-}
-
-.research-gallery--workflow .research-card .research-animation > img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 200% !important;
-  max-width: none;
-  height: 100% !important;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  object-fit: fill;
-  transform: none;
-}
-
-.research-gallery--workflow .research-card .research-animation--right > img {
-  right: 0;
-  left: auto;
 }
 
 .research-gallery--pinn {
@@ -1390,7 +1365,7 @@ ul + .cv-project {
   border-radius: 8px;
 }
 
-#main .research-card :is(img:not(.research-animation > img), video, .research-animation) {
+#main .research-card :is(img, video) {
   transform-origin: center;
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
 }
@@ -1414,7 +1389,7 @@ ul + .cv-project {
     box-shadow: var(--research-card-hover-shadow);
   }
 
-  #main .research-card:is(:hover, :has(a:focus-visible)) :is(img:not(.research-animation > img), video, .research-animation) {
+  #main .research-card:is(:hover, :has(a:focus-visible)) :is(img, video) {
     transform: translateY(-3px) scale(1.02);
     border-color: var(--research-card-hover-border);
     box-shadow: var(--research-image-hover-shadow);
@@ -1431,11 +1406,11 @@ ul + .cv-project {
   }
 
   .research-card,
-  #main .research-card :is(img:not(.research-animation > img), video, .research-animation) {
+  #main .research-card :is(img, video) {
     transition: none;
   }
 
-  #main .research-card:is(:hover, :has(a:focus-visible)) :is(img:not(.research-animation > img), video, .research-animation) {
+  #main .research-card:is(:hover, :has(a:focus-visible)) :is(img, video) {
     transform: none;
   }
 }

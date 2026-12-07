@@ -325,18 +325,18 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <div class="project-figures__body" id="convlstm-battery-figure-content">
 <div class="research-gallery research-gallery--workflow">
   <figure class="research-card" id="battery-concentration-workflow">
-    <a class="research-animation" href="/images/research/convlstm_concentration_workflow_web.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_workflow_web.gif" data-no-prefetch>
-      <img src="/images/research/convlstm_workflow_pair.gif?v=loop" alt="Five lithium concentration frames enter the ConvLSTM to predict the next frame." loading="lazy" decoding="async" width="2304" height="648" />
+    <a href="/images/research/convlstm_concentration_scheduled_sampling.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_scheduled_sampling.gif" data-no-prefetch>
+      <img src="/images/research/convlstm_concentration_scheduled_sampling.gif" alt="ConvLSTM lithium concentration prediction, scheduled sampling during training, and autoregressive inference." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
-      A conditional ConvLSTM predicts the next lithium concentration field from five consecutive frames. Each frame is concatenated channel-wise with the same grain orientation and C-rate maps. COMSOL snapshots illustrate the input and prediction sequence.
+      ConvLSTM predicts the next lithium concentration field from five consecutive 5C COMSOL frames, conditioned on grain orientation and C-rate. Scheduled sampling selects either the COMSOL frame or the prediction during training. At inference, each prediction feeds back into the sliding input window.
     </figcaption>
   </figure>
 
   <figure class="research-card" id="battery-stress-workflow">
-    <a class="research-animation research-animation--right" href="/images/research/convlstm_stress_workflow_web.gif" target="_self" rel="noopener noreferrer" aria-label="Open the von Mises stress animation" data-reader-image="/images/research/convlstm_stress_workflow_web.gif" data-no-prefetch>
-      <img src="/images/research/convlstm_workflow_pair.gif?v=loop" alt="A sliding window holds five von Mises stress frames, with the next prediction feeding back into the window." loading="lazy" decoding="async" width="2304" height="648" />
+    <a href="/images/research/convlstm_stress_workflow_web.gif" target="_self" rel="noopener noreferrer" aria-label="Open the von Mises stress animation" data-no-prefetch>
+      <img src="/images/research/convlstm_stress_workflow_web.gif" alt="A sliding window holds five von Mises stress frames, with the next prediction feeding back into the window." loading="lazy" decoding="async" width="1152" height="648" />
     </a>
     <figcaption>
       <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
