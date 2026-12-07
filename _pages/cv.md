@@ -348,7 +348,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--three">
   <figure class="research-card">
     <a href="/images/research/battery_concentration.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
-      <img src="/images/research/battery_concentration.poster.webp" data-animation-src="/images/research/battery_concentration.gif" alt="Animated concentration evolution from the COMSOL-based dataset." loading="lazy" decoding="async" width="640" height="480" />
+      <img src="/images/research/battery_concentration.poster.webp" data-animation-src="/images/research/battery_concentration.display-motion.webp" data-animation-fallback="/images/research/battery_concentration.gif" alt="Animated concentration evolution from the COMSOL-based dataset." loading="lazy" decoding="async" width="640" height="480" />
     </a>
     <figcaption>
       <strong>Lithium Concentration Evolution</strong><br>
@@ -358,7 +358,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
   <figure class="research-card">
     <a href="/images/research/battery_von_mises.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
-      <img src="/images/research/battery_von_mises.poster.webp" data-animation-src="/images/research/battery_von_mises.gif" alt="Animated von Mises stress evolution under the same microstructure and loading condition." loading="lazy" decoding="async" width="640" height="480" />
+      <img src="/images/research/battery_von_mises.poster.webp" data-animation-src="/images/research/battery_von_mises.display-motion.webp" data-animation-fallback="/images/research/battery_von_mises.gif" alt="Animated von Mises stress evolution under the same microstructure and loading condition." loading="lazy" decoding="async" width="640" height="480" />
     </a>
     <figcaption>
       <strong>von Mises Stress Evolution</strong><br>

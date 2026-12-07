@@ -20,8 +20,9 @@
 - id: convlstm-battery
   title: ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials
   short_title: ConvLSTM
-  preview: /images/research/battery_convlstm_comsol_workflows.display-motion.webp
+  preview: /images/research/battery_convlstm_comsol_workflows.display-motion.avif
   preview_poster: /images/research/battery_convlstm_sampling_poster.webp
+  preview_fallback: /images/research/battery_convlstm_comsol_workflows.display-motion.webp
   preview_alt: The ConvLSTM prediction workflow for lithium concentration, followed by the corresponding workflow for von Mises stress.
   preview_caption: Lithium concentration → von Mises stress
   description: >-
@@ -57,7 +58,7 @@
 - id: mechanics-llm
   title: Instruction Fine-Tuning for Mechanics of Materials
   short_title: LLM Fine-Tuning
-  preview: /images/research/llm_finetuning_workflow.display-motion.avif
+  preview: /images/research/llm_finetuning_workflow.display-motion-v2.avif
   preview_poster: /images/research/llm_finetuning_cover_poster.webp
   preview_fallback: /images/research/llm_finetuning_workflow.gif
   preview_width: 1728
