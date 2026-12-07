@@ -325,8 +325,8 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <div class="project-figures__body" id="convlstm-battery-figure-content">
 <div class="research-gallery research-gallery--workflow">
   <figure class="research-card" id="battery-concentration-workflow">
-    <a href="/images/research/convlstm_concentration_scheduled_sampling_three_rounds.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_scheduled_sampling_three_rounds.gif" data-no-prefetch>
-      <img src="/images/research/convlstm_concentration_scheduled_sampling_three_rounds.gif" alt="ConvLSTM lithium concentration prediction, three scheduled sampling steps during training, and autoregressive inference." loading="lazy" decoding="async" width="1440" height="810" />
+    <a href="/images/research/convlstm_concentration_sampling_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_sampling_workflow.gif" data-no-prefetch>
+      <img src="/images/research/convlstm_concentration_sampling_workflow.gif" alt="ConvLSTM lithium concentration prediction, three scheduled sampling steps during training, and autoregressive inference." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
