@@ -1335,6 +1335,12 @@ ul + .cv-project {
   margin-inline: auto;
 }
 
+.research-gallery--pinn .research-card--pinn-overview,
+.research-gallery--pinn-comparison {
+  width: min(100%, 880px);
+  margin-inline: auto;
+}
+
 .research-card a {
   display: block;
   cursor: zoom-in;
