@@ -326,21 +326,21 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--workflow">
   <figure class="research-card" id="battery-concentration-workflow">
     <a href="/images/research/convlstm_concentration_comsol_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_comsol_workflow.gif" data-no-prefetch>
-      <img src="/images/research/convlstm_concentration_comsol_workflow.gif" alt="ConvLSTM lithium concentration prediction, three scheduled sampling steps illustrated with COMSOL frames, and autoregressive inference." loading="lazy" decoding="async" width="1440" height="810" />
+      <img src="/images/research/convlstm_concentration_comsol_workflow.gif" alt="ConvLSTM lithium concentration workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
-      The opening snapshots span the 5C COMSOL simulation. ConvLSTM predicts the next lithium concentration field from five consecutive frames, conditioned on grain orientation and C-rate. The training animation shows both scheduled-sampling choices with the same COMSOL frame at each step. The inference example starts from a later window and feeds each prediction back into the next input.
+      Shows how ConvLSTM stacks five lithium concentration frames with grain orientation and C-rate maps to predict the next frame. Scheduled sampling selects the next training input, and autoregressive prediction feeds each output back into the sliding window.
     </figcaption>
   </figure>
 
   <figure class="research-card" id="battery-stress-workflow">
     <a href="/images/research/convlstm_stress_workflow_web.gif" target="_self" rel="noopener noreferrer" aria-label="Open the von Mises stress animation" data-no-prefetch>
-      <img src="/images/research/convlstm_stress_workflow_web.gif" alt="Three scheduled-sampling steps and autoregressive window updates illustrated with 5C COMSOL von Mises stress frames." loading="lazy" decoding="async" width="1440" height="810" />
+      <img src="/images/research/convlstm_stress_workflow_web.gif" alt="ConvLSTM von Mises stress workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
-      A separately trained ConvLSTM predicts the next von Mises stress field from five consecutive frames, conditioned on grain orientation and C-rate. The animation uses snapshots from an independently selected 5C COMSOL case to illustrate scheduled sampling and autoregressive window updates.
+      Shows how ConvLSTM stacks five von Mises stress frames with grain orientation and C-rate maps to predict the next frame. Scheduled sampling selects the next training input, and autoregressive prediction feeds each output back into the sliding window.
     </figcaption>
   </figure>
 </div>
