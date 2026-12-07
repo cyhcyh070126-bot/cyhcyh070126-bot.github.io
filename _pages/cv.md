@@ -330,7 +330,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
-      ConvLSTM predicts the next lithium concentration field from five consecutive 5C COMSOL frames, conditioned on grain orientation and C-rate. The training animation illustrates both scheduled-sampling choices with the same COMSOL frame at each step. The inference example starts from a later window of the same simulation and feeds each model prediction back into the next input.
+      The opening snapshots span the 5C COMSOL simulation. ConvLSTM predicts the next lithium concentration field from five consecutive frames, conditioned on grain orientation and C-rate. The training animation shows both scheduled-sampling choices with the same COMSOL frame at each step. The inference example starts from a later window and feeds each prediction back into the next input.
     </figcaption>
   </figure>
 
