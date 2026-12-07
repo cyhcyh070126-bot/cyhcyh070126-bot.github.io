@@ -1246,6 +1246,8 @@ ul + .cv-project {
 
 .research-gallery--pinn .research-card--pinn-overview {
   grid-column: 1 / -1;
+  width: min(100%, 880px);
+  margin-inline: auto;
 }
 
 .research-gallery--pinn .research-card a {
@@ -1261,7 +1263,8 @@ ul + .cv-project {
   object-fit: contain;
 }
 
-.research-gallery--pinn .research-card--pinn-overview img {
+.research-gallery--pinn .research-card--pinn-overview img,
+.research-gallery--pinn-comparison .research-card img {
   width: 100%;
   height: auto;
   max-height: none;
@@ -1332,12 +1335,6 @@ ul + .cv-project {
 
 .research-gallery--overview {
   width: min(100%, 1000px);
-  margin-inline: auto;
-}
-
-.research-gallery--pinn .research-card--pinn-overview,
-.research-gallery--pinn-comparison {
-  width: min(100%, 880px);
   margin-inline: auto;
 }
 
