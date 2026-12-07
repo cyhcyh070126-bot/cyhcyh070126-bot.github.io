@@ -1,10 +1,12 @@
-const copyVersion=new URL(import.meta.url).searchParams.get('v');
-const {createFigureCopyMenu}=await import('./figure-copy.js'+(copyVersion?'?v='+encodeURIComponent(copyVersion):''));
+const buildVersion=new URL(import.meta.url).searchParams.get('v');
+const {createFigureCopyMenu}=await import('./figure-copy.js'+(buildVersion?'?v='+encodeURIComponent(buildVersion):''));
 
 const container = document.getElementById('document-container');
 const imageContainer = document.getElementById('image-container');
 const message = document.getElementById('loading');
 const params = new URLSearchParams(location.search);
+const galleryVersion=buildVersion||params.get('v')||'';
+const galleryVersionQuery=galleryVersion?'?v='+encodeURIComponent(galleryVersion):'';
 const documentFiles = {cv:'/files/Yanghao_Chen_CV.pdf',rs:'/files/Yanghao_Chen_Research_Statement.pdf',ps:'/files/Yanghao_Chen_Personal_Statement.pdf'};
 const documentFile = documentFiles[params.get('document')];
 let documentEntry=null;
@@ -261,7 +263,7 @@ window.addEventListener('resize',()=>{if(viewer?.pdfDocument)viewer.currentScale
 function readContext(){
  try{
   const context=JSON.parse(sessionStorage.getItem('research-reader-context'));
-  if(!context||context.project!==params.get('project')||context.version!==(params.get('v')||''))return null;
+  if(!context||context.project!==params.get('project')||context.version!==galleryVersion)return null;
   if(!Array.isArray(context.items)||!context.items.length||context.items.length>250)return null;
   if(!context.items.every(entry=>entry&&typeof entry.file==='string'&&
     /^\/(files|images)\/research\/[^/?#%\\]+\.(pdf|png|webp|gif|jpe?g|svg|mp4)$/i.test(entry.file)&&
@@ -272,8 +274,8 @@ function readContext(){
  }catch(_){return null;}
 }
 const contextItems=documentEntry?[documentEntry]:readContext();
-const indexRequest=contextItems?null:fetch('/search-index.json'+(params.get('v')?'?v='+encodeURIComponent(params.get('v')):''));
-const collectorRequest=contextItems?null:import('/assets/js/research-files.js'+(params.get('v')?'?v='+encodeURIComponent(params.get('v')):''));
+const indexRequest=contextItems?null:fetch('/search-index.json'+galleryVersionQuery);
+const collectorRequest=contextItems?null:import('/assets/js/research-files.js'+galleryVersionQuery);
 if(documentEntry||/^\/files\/research\/[^/?#]+\.pdf$/i.test(params.get('file')||'')) {
  loadPdfViewer().catch(()=>{}); // Actual display reports errors with the original-file fallback.
 }

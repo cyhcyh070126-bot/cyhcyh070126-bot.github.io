@@ -12,7 +12,7 @@ const gif='/images/research/first.gif',pdf='/files/research/second.pdf',png='/im
 const mp4='/images/research/workflow.mp4',poster='/images/research/workflow.webp';
 function deferred(){let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};}
 const flush=()=>new Promise(r=>setImmediate(r));
-function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRender=false,holdApi=false,holdBytes=false,holdWorker=false,failWorkers=0,bytesOk=true,indexOk=true,stored=null,blockedStorage=false,reducedMotion=false}={}){
+function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRender=false,holdApi=false,holdBytes=false,holdWorker=false,failWorkers=0,bytesOk=true,indexOk=true,stored=null,blockedStorage=false,reducedMotion=false,version='build-456'}={}){
   const imports=[],styles=[],images=[],tasks=[],viewers=[],events={},downloads=[],workers=[],copyMenus=[];
   const indexGate=deferred(),pdfGate=deferred(),apiGate=deferred(),bytesGate=deferred(),workerGate=deferred(),byteRequests=[];
   function element(){const classes=new Set();return {hidden:false,children:[],textContent:'',events:{},eventOptions:{},dataset:{},clientWidth:800,clientHeight:600,scrollWidth:1400,scrollHeight:1800,scrollLeft:0,scrollTop:0,
@@ -37,7 +37,7 @@ function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRende
     },createTextNode:text=>({textContent:text}),
     addEventListener(name,fn){events[name]=fn;}};
   const window={addEventListener(name,fn){events[name]=fn;},matchMedia:()=>({matches:reducedMotion})};
-  const location={href:'https://example.com/research-viewer/?project=p&file='+encodeURIComponent(file)+'&v=abc'+(documentName?'&document='+documentName+'&return=%2Fcv%2F%23research-projects':'')};
+  const location={href:'https://example.com/research-viewer/?project=p&file='+encodeURIComponent(file)+'&v='+encodeURIComponent(version)+(documentName?'&document='+documentName+'&return=%2Fcv%2F%23research-projects':'')};
   location.origin=new URL(location.href).origin;
   location.search=new URL(location.href).search;
   const history={replaceState(_a,_b,url){location.href=String(url);}};
@@ -107,7 +107,7 @@ test('application PDFs keep the versioned original, skip the figure index and sa
     app.key('ArrowRight');await flush();assert.equal(app.tasks.length,1);
   }
 });
-const storedContext=overrides=>JSON.stringify({project:'p',version:'abc',items:cachedItems,...overrides});
+const storedContext=overrides=>JSON.stringify({project:'p',version:'build-456',items:cachedItems,...overrides});
 test('workflow video plays once with native controls and remains part of the ordered gallery',async()=>{
   const items=[{file:mp4,image:poster,title:'Workflow animation',anchor:'animation'},cachedItems[2]];
   const settings={file:mp4,stored:storedContext({items}),holdIndex:true};
@@ -168,14 +168,22 @@ test('direct links and stale, blocked or invalid context safely use the normal i
     {stored:storedContext({items:[{...cachedItems[0],anchor:'bad#anchor'}]})}
   ]){
     const app=setup(settings);await app.ready;
-    assert.deepEqual(app.requests,['/search-index.json?v=abc']);
+    assert.deepEqual(app.requests,['/search-index.json?v=build-456']);
     assert.equal(app.images[0].src,gif);
   }
 });
 
+test('an old video link and matching old session use the current GIF gallery',async()=>{
+  const items=[{file:mp4,image:poster,title:'Old workflow',anchor:'anchor-0'}];
+  const app=setup({file:mp4,version:'old',stored:storedContext({version:'old',items})});
+  await app.ready;
+  assert.deepEqual(app.requests,['/search-index.json?v=build-456']);
+  assert.equal(app.images[0].src,gif);
+});
+
 test('PDF engine starts alongside the existing index instead of waiting for it',async()=>{
   const app=setup({file:pdf,holdIndex:true});await flush();
-  assert.deepEqual(app.requests,['/search-index.json?v=abc']);
+  assert.deepEqual(app.requests,['/search-index.json?v=build-456']);
   assert.equal(app.imports.filter(url=>url.includes('/pdfjs-')).length,2);assert.equal(app.styles.length,1);assert.equal(app.tasks.length,0);
   app.indexGate.resolve({ok:true,json:async()=>({cv:{html:'fixture'}})});await app.ready;
   assert.equal(new URL(app.tasks[0].options.docBaseUrl).pathname,pdf);

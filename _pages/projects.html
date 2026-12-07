@@ -34,17 +34,13 @@ description: "Research projects in computational mechanics and scientific machin
 <div class="project-list">
   {% for project in section_projects %}
   <article class="project-list__item" aria-labelledby="{{ project.id }}" id="project-{{ project.id }}">
-    <figure class="project-list__preview">
+    <figure class="project-list__preview"{% if project.preview_width and project.preview_height %} style="--project-preview-ratio: {{ project.preview_width }} / {{ project.preview_height }}"{% endif %}>
       <a href="{{ project.research_url | relative_url }}" aria-label="View {{ project.title | escape }} research details">
-        {% if project.preview_video %}
-        <video muted playsinline preload="none" poster="{{ project.preview_poster | relative_url }}" data-animation-video="{{ project.preview_video | relative_url }}" aria-label="{{ project.preview_alt | escape }}" width="{{ project.preview_width | default: 1920 }}" height="{{ project.preview_height | default: 1080 }}"></video>
-        {% else %}
         <picture>
           {% assign preview_variant = site.data.image_variants[project.preview] %}
           {% if preview_variant %}<source type="image/webp" srcset="{{ preview_variant.srcset }}" sizes="(max-width: 699px) min(360px, calc(100vw - 48px)), 340px" />{% endif %}
-          <img src="{{ project.preview_poster | default: project.preview | relative_url }}"{% if project.preview_poster %} data-animation-src="{{ project.preview | relative_url }}"{% endif %} alt="{{ project.preview_alt | escape }}" {% if section_id == 'current-project' and forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async" width="320" height="240" {% if site.data.image_previews[project.preview] %}style="background-image:url('{{ site.data.image_previews[project.preview] }}');background-size:contain;background-position:center;background-repeat:no-repeat"{% endif %} />
+          <img src="{{ project.preview_poster | default: project.preview | relative_url }}"{% if project.preview_poster %} data-animation-src="{{ project.preview | relative_url }}"{% endif %} alt="{{ project.preview_alt | escape }}" {% if section_id == 'current-project' and forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async" width="{{ project.preview_width | default: 320 }}" height="{{ project.preview_height | default: 240 }}" {% if site.data.image_previews[project.preview] %}style="background-image:url('{{ site.data.image_previews[project.preview] }}');background-size:contain;background-position:center;background-repeat:no-repeat"{% endif %} />
         </picture>
-        {% endif %}
       </a>
       <figcaption>{{ project.preview_caption }}</figcaption>
     </figure>

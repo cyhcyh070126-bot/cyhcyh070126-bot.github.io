@@ -518,15 +518,15 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 - **Public Release:** Published two instruction–response datasets, [Material-mechanics](https://huggingface.co/datasets/CYHcyh66/Material-mechanics) and [Material-mechanics-merge](https://huggingface.co/datasets/CYHcyh66/Material-mechanics-merge), together with the [fine-tuned model](https://huggingface.co/CYHcyh66/AI_Material_mechanics_assistant) and its [merged version](https://huggingface.co/CYHcyh66/AI_Material_mechanics_assistant_merged) on Hugging Face.
 
 {% assign mechanics_llm = site.data.projects | where: 'id', 'mechanics-llm' | first %}
-{% assign workflow_video = mechanics_llm.preview_video | relative_url %}
+{% assign workflow_animation = mechanics_llm.preview | relative_url %}
 {% assign workflow_poster = mechanics_llm.preview_poster | relative_url %}
 <details class="project-figures" id="mechanics-llm-figures">
   <summary aria-controls="mechanics-llm-figure-content" aria-describedby="mechanics-llm"><span class="project-figures__show">Show figures</span><span class="project-figures__hide">Hide figures</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="mechanics-llm-figure-content">
 <div class="research-gallery research-gallery--single">
   <figure class="research-card" id="mechanics-llm-workflow">
-    <a href="{{ workflow_video }}" target="_self" rel="noopener noreferrer" aria-label="Open the instruction fine-tuning animation" data-reader-image="{{ workflow_poster }}" data-no-prefetch>
-      <video muted playsinline preload="none" poster="{{ workflow_poster }}" data-animation-video="{{ workflow_video }}" aria-label="Animated instruction dataset preparation, LoRA fine-tuning, model release, and worked mechanics examples." width="{{ mechanics_llm.preview_width }}" height="{{ mechanics_llm.preview_height }}"></video>
+    <a href="{{ workflow_animation }}" target="_self" rel="noopener noreferrer" aria-label="Open the instruction fine-tuning animation" data-no-prefetch>
+      <img src="{{ workflow_poster }}" data-animation-src="{{ workflow_animation }}" alt="Animated instruction dataset preparation, LoRA fine-tuning, model release, and worked mechanics examples." loading="lazy" decoding="async" width="{{ mechanics_llm.preview_width }}" height="{{ mechanics_llm.preview_height }}" />
     </a>
     <figcaption>
       <strong>Instruction Fine-Tuning Workflow Animation</strong><br>
