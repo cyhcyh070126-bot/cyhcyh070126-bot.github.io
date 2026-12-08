@@ -325,8 +325,8 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <div class="project-figures__body" id="convlstm-battery-figure-content">
 <div class="research-gallery research-gallery--workflow">
   <figure class="research-card" id="battery-concentration-workflow">
-    <a href="/images/research/convlstm_concentration_comsol_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_comsol_workflow.gif" data-no-prefetch>
-      <img src="/images/research/convlstm_concentration_comsol_workflow.poster.webp" data-animation-src="/images/research/convlstm_concentration_comsol_workflow.display-motion-v2.avif" data-animation-fallback="/images/research/convlstm_concentration_comsol_workflow.gif" alt="ConvLSTM lithium concentration workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
+    <a class="research-card__media-frame" href="/images/research/convlstm_concentration_comsol_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-reader-image="/images/research/convlstm_concentration_comsol_workflow.gif" data-no-prefetch>
+      <img src="/images/research/convlstm_concentration_comsol_workflow.opening.webp" data-animation-src="/images/research/convlstm_concentration_comsol_workflow.display-motion-v2.avif" data-animation-fallback="/images/research/convlstm_concentration_comsol_workflow.gif" alt="ConvLSTM lithium concentration workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
@@ -335,8 +335,8 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   </figure>
 
   <figure class="research-card" id="battery-stress-workflow">
-    <a href="/images/research/convlstm_stress_workflow_web.gif" target="_self" rel="noopener noreferrer" aria-label="Open the von Mises stress animation" data-no-prefetch>
-      <img src="/images/research/convlstm_stress_workflow_web.poster.webp" data-animation-src="/images/research/convlstm_stress_workflow_web.display-motion-v2.avif" data-animation-fallback="/images/research/convlstm_stress_workflow_web.gif" alt="ConvLSTM von Mises stress workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
+    <a class="research-card__media-frame" href="/images/research/convlstm_stress_workflow_web.gif" target="_self" rel="noopener noreferrer" aria-label="Open the von Mises stress animation" data-no-prefetch>
+      <img src="/images/research/convlstm_stress_workflow_web.opening.webp" data-animation-src="/images/research/convlstm_stress_workflow_web.display-motion-v2.avif" data-animation-fallback="/images/research/convlstm_stress_workflow_web.gif" alt="ConvLSTM von Mises stress workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
@@ -348,7 +348,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--three">
   <figure class="research-card">
     <a href="/images/research/battery_concentration.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
-      <img src="/images/research/battery_concentration.poster.webp" data-animation-src="/images/research/battery_concentration.display-motion.webp" data-animation-fallback="/images/research/battery_concentration.gif" alt="Animated concentration evolution from the COMSOL-based dataset." loading="lazy" decoding="async" width="640" height="480" />
+      <img src="/images/research/battery_concentration.opening.webp" data-animation-src="/images/research/battery_concentration.display-motion.webp" data-animation-fallback="/images/research/battery_concentration.gif" alt="Animated concentration evolution from the COMSOL-based dataset." loading="lazy" decoding="async" width="640" height="480" />
     </a>
     <figcaption>
       <strong>Lithium Concentration Evolution</strong><br>
@@ -358,7 +358,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
   <figure class="research-card">
     <a href="/images/research/battery_von_mises.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
-      <img src="/images/research/battery_von_mises.poster.webp" data-animation-src="/images/research/battery_von_mises.display-motion.webp" data-animation-fallback="/images/research/battery_von_mises.gif" alt="Animated von Mises stress evolution under the same microstructure and loading condition." loading="lazy" decoding="async" width="640" height="480" />
+      <img src="/images/research/battery_von_mises.opening.webp" data-animation-src="/images/research/battery_von_mises.display-motion.webp" data-animation-fallback="/images/research/battery_von_mises.gif" alt="Animated von Mises stress evolution under the same microstructure and loading condition." loading="lazy" decoding="async" width="640" height="480" />
     </a>
     <figcaption>
       <strong>von Mises Stress Evolution</strong><br>
