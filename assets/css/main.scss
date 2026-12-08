@@ -1261,6 +1261,7 @@ ul + .cv-project {
 .research-gallery--pinn .research-card {
   padding: 0.75rem;
   min-width: 0;
+  align-content: flex-start;
 }
 
 .research-gallery--pinn .research-card--pinn-overview {
@@ -1388,6 +1389,13 @@ ul + .cv-project {
 
 .research-card__media-frame {
   overflow: clip;
+}
+
+#main img[data-animation-src] {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-origin: content-box;
 }
 
 #main .research-card :is(img, video, :where(.research-card__media-frame)):not(:where(.research-card__media-frame img)) {

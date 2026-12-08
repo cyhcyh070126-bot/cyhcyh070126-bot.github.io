@@ -10,7 +10,12 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     index, loading: 'lazy', complete: false, naturalWidth: 0, listeners: {},
     src: index === animationIndex ? '/preview-poster.webp' : undefined,
     dataset: index === animationIndex ? { animationSrc: '/preview-cycle.webp', animationFallback: '/original.gif' } : {},
-    style: { removeProperty: () => cleared.push(index) },
+    style: {
+      removeProperty(name) {
+        if (name === 'background-image') delete this.backgroundImage;
+        cleared.push(index);
+      }
+    },
     decode: () => { decoded.push(index); return Promise.resolve(); },
     closest(selector) { return projectCover && selector === '.project-list__preview' ? this : null; },
     addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); },
@@ -144,6 +149,25 @@ test('leaving the viewport while the poster loads cancels the animation start', 
   app.images[3].finish();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(app.images[3].src, '/preview-poster.webp');
+});
+
+test('the decoded poster stays visible until the animation has decoded', async () => {
+  const app = setup(undefined, true, 3);
+  const animation = app.images[3];
+  app.intersect([3], 1);
+  animation.finish();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(animation.src, '/preview-cycle.webp');
+  const posterBackground = 'url("/preview-poster.webp")';
+  assert.equal(animation.style.backgroundImage, posterBackground);
+
+  let finishDecode;
+  animation.decode = () => new Promise(resolve => { finishDecode = resolve; });
+  animation.finish();
+  assert.equal(animation.style.backgroundImage, posterBackground);
+  finishDecode();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(animation.style.backgroundImage, undefined);
 });
 
 test('video previews stream only when visible and play once before restoring the poster', () => {

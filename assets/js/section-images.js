@@ -16,11 +16,14 @@
   var previewStates = new Map();
   function reveal(img) {
     if (!img.naturalWidth) return;
+    var source = img.src;
     var ready = img.decode ? img.decode() : Promise.resolve();
-    ready.then(function () { img.style.removeProperty("background-image"); }).catch(function () {});
+    ready.then(function () {
+      if (img.src === source) img.style.removeProperty("background-image");
+    }).catch(function () {});
   }
   images.forEach(function (img) {
-    img.addEventListener("load", function () { reveal(img); }, { once: true });
+    img.addEventListener("load", function () { reveal(img); }, { once: !img.dataset.animationSrc });
     if (img.complete) reveal(img);
   });
   var connection = navigator.connection;
@@ -77,6 +80,8 @@
     }
     prepare(img, "high").then(function () {
       if (state.active && img.src === state.poster) {
+        // Keep the decoded poster visible while the animated source is pending.
+        img.style.backgroundImage = "url(" + JSON.stringify(state.poster) + ")";
         img.fetchPriority = "auto";
         img.src = state.source;
       }
