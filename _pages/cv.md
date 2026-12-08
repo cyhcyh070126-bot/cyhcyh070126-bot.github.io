@@ -477,7 +477,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <div class="research-gallery research-gallery--pinn research-gallery--pinn-comparison" id="pinn-prediction-comparison">
   <figure class="research-card">
-    <a href="/images/research/burgers_standard_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
+    <a class="research-card__media-frame" href="/images/research/burgers_standard_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
       <img src="/images/research/burgers_standard_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_standard_pinn_prediction.display-motion-50fps.avif" data-animation-fallback="/images/research/burgers_standard_pinn_prediction.display-motion.webp" alt="Vanilla PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
     </a>
     <figcaption>
@@ -487,7 +487,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   </figure>
 
   <figure class="research-card">
-    <a href="/images/research/burgers_artificial_viscosity_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
+    <a class="research-card__media-frame" href="/images/research/burgers_artificial_viscosity_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
       <img src="/images/research/burgers_artificial_viscosity_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion-50fps.avif" data-animation-fallback="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion.webp" alt="Artificial viscosity PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
     </a>
     <figcaption>
