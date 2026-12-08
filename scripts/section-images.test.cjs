@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../assets/js/section-images.js'), 'utf8');
 function setup(connection, observe = false, animationIndex = -1, videos = [], reducedMotion = false, projectCover = false) {
   const idle = [], events = {}, decoded = [], cleared = [];
-  const requests = [], hosts = [];
+  const requests = [], hosts = [], hints = [];
   function makeImage(index, attrs = {}) {
     const attributes = new Map(Object.entries(attrs));
     const dataset = {};
@@ -49,10 +49,14 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     };
   }
   const images = Array.from({length: 6}, (_, index) => {
-    const host = {closed: false, closest(selector) {
-      return this.closed && selector === 'details.project-figures:not([open])' ? this : null;
-    }};
-    const img = index === animationIndex ? makeImage(index, {
+    const host = {
+      closed: false, top: 900,
+      getBoundingClientRect() { return {top: this.top}; },
+      closest(selector) {
+        return this.closed && selector === 'details.project-figures:not([open])' ? this : null;
+      }
+    };
+    const img = [animationIndex].flat().includes(index) ? makeImage(index, {
       src: '/preview-poster.webp', 'data-animation-src': '/preview-cycle.webp',
       'data-animation-fallback': '/original.gif', alt: 'Workflow', width: '1280', height: '720',
       srcset: '/poster-640.webp 640w', sizes: '50vw', loading: 'lazy', fetchpriority: 'low'
@@ -66,7 +70,10 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     index, closest() { return this; }, contains() { return false; },
     compareDocumentPosition(img) { return img.index >= index ? 4 : 2; }
   }));
-  const window = { requestIdleCallback: fn => idle.push(fn), matchMedia: () => ({ matches: reducedMotion }) };
+  const window = {
+    innerHeight: 800, requestIdleCallback: fn => idle.push(fn),
+    matchMedia: () => ({ matches: reducedMotion })
+  };
   const observers = [];
   if (observe) window.IntersectionObserver = class {
     constructor(fn) { observers.push(fn); }
@@ -75,7 +82,12 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
   };
   const document = {
     visibilityState: 'visible',
-    createElement(name) { assert.equal(name, 'img'); return makeImage('motion'); },
+    head: { appendChild(link) { hints.push(link); } },
+    createElement(name) {
+      if (name === 'link') return {remove() { this.removed = true; }};
+      assert.equal(name, 'img');
+      return makeImage('motion');
+    },
     querySelectorAll: selector => selector.includes('img') ? images : selector.startsWith('video') ? videos : targets,
     getElementById: id => id === 'second' ? targets[1] : null,
     addEventListener: (name, fn) => { events[name] = fn; }
@@ -85,7 +97,7 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     URL, Promise, WeakMap, navigator: { connection }, window, document,
     location: { href: 'https://example.com' + pathname, origin: 'https://example.com', pathname }
   });
-  return { window, images, hosts, requests, idle, events, decoded, cleared, observers,
+  return { window, images, hosts, requests, hints, idle, events, decoded, cleared, observers,
     setVisibility(state) { document.visibilityState = state; events.visibilitychange(); },
     intersect: (indexes, observer = 0, isIntersecting = true) =>
       observers[observer](indexes.map(i => ({target: observer === 0 ? images[i] : hosts[i], isIntersecting}))) };
@@ -164,6 +176,43 @@ test('leaving the viewport restores the CV poster and detaches the pending reque
   app.intersect([3], 1);
   assert.notEqual(app.hosts[3].child, pending);
   assert.equal(app.hosts[3].child.src, '/preview-cycle.webp');
+});
+
+test('the closest upcoming animation preloads once at low priority and keeps its poster', () => {
+  const app = setup(undefined, true, [2, 3]);
+  app.hosts[2].top = 1060;
+  app.hosts[3].top = 920;
+  app.intersect([2, 3], 2);
+  assert.equal(app.hints.length, 1);
+  const [hint] = app.hints;
+  assert.equal(hint.rel, 'preload');
+  assert.equal(hint.as, 'image');
+  assert.equal(hint.fetchPriority, 'low');
+  assert.equal(hint.href, '/preview-cycle.webp');
+  assert.equal(app.hosts[3].child, app.images[3]);
+  assert.equal(app.requests.length, 0);
+
+  app.intersect([3], 1);
+  assert.equal(app.hosts[3].child.src, hint.href);
+  hint.onload();
+  app.intersect([2], 2);
+  assert.equal(app.hints.length, 1, 'The visible animation gets the bandwidth first');
+  assert.equal(hint.removed, true);
+  app.hosts[3].child.finish();
+  assert.equal(app.hints.length, 2);
+});
+
+test('preloading skips closed and hidden galleries as well as data saver', () => {
+  for (const connection of [{saveData: true}, {effectiveType: '2g'}, undefined]) {
+    const app = setup(connection, true, 3);
+    if (!connection) app.hosts[3].closed = true;
+    app.intersect([3], 2);
+    assert.equal(app.hints.length, 0);
+  }
+  const hidden = setup(undefined, true, 3);
+  hidden.setVisibility('hidden');
+  hidden.intersect([3], 2);
+  assert.equal(hidden.hints.length, 0);
 });
 
 test('the CV tab and disclosure must both be visible for the animation to run', () => {

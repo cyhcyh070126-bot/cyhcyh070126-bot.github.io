@@ -14,6 +14,7 @@
   if (!images.length) return;
   var animatedPreviews = images.filter(function (img) { return img.dataset.animationSrc; });
   var previewStates = new Map();
+  var preloading = false;
   function reveal(img) {
     if (!img.naturalWidth) return;
     var source = img.src;
@@ -37,6 +38,36 @@
     if (folded(img)) return;
     img.fetchPriority = priority;
     img.loading = "eager";
+  }
+  function preloadNearby() {
+    if (preloading || limited() || document.visibilityState === "hidden") return;
+
+    var next = null;
+    var nearest = Infinity;
+    for (var state of previewStates.values()) {
+      if (state.nearby && state.motion && !state.motion.complete) return;
+      if (!state.approaching || state.nearby || state.requested || folded(state.host)) continue;
+      var top = state.host.getBoundingClientRect().top;
+      if (top >= window.innerHeight && top < nearest) {
+        next = state;
+        nearest = top;
+      }
+    }
+    if (!next) return;
+
+    // Start receiving the next image without starting its animation off screen.
+    var hint = document.createElement("link");
+    hint.rel = "preload";
+    hint.as = "image";
+    hint.fetchPriority = "low";
+    hint.href = next.source;
+    hint.onload = hint.onerror = function () {
+      preloading = false;
+      hint.remove();
+    };
+    next.requested = true;
+    preloading = true;
+    document.head.appendChild(hint);
   }
   // Scrolling deserves the same priority as an explicit section jump.
   // Keep the existing responsive source and full-resolution PDF/image link.
@@ -77,8 +108,12 @@
     motion.dataset.animationPoster = poster.getAttribute("src");
     motion.style.backgroundImage = "url(" + JSON.stringify(poster.currentSrc || poster.src) + ")";
     motion.fetchPriority = "high";
+    state.requested = true;
     state.motion = motion;
-    motion.onload = function () { motion.style.removeProperty("background-image"); };
+    motion.onload = function () {
+      motion.style.removeProperty("background-image");
+      preloadNearby();
+    };
     motion.onerror = function () {
       if (state.fallback && motion.getAttribute("src") !== state.fallback) {
         state.source = state.fallback;
@@ -96,7 +131,7 @@
       var state = { host: img.parentElement, poster: img, motion: null,
         source: img.dataset.animationSrc, fallback: img.dataset.animationFallback,
         keepPlaying: img.closest(".project-list__preview") !== null,
-        nearby: false, failed: false };
+        nearby: false, approaching: false, requested: false, failed: false };
       previewStates.set(state.host, state);
     });
     if (window.IntersectionObserver) {
@@ -106,8 +141,16 @@
           state.nearby = entry.isIntersecting;
           updateAnimation(state);
         });
+        preloadNearby();
       });
+      var preloadObserver = new window.IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          previewStates.get(entry.target).approaching = entry.isIntersecting;
+        });
+        preloadNearby();
+      }, { rootMargin: "0px 0px 320px" });
       previewStates.forEach(function (state) { approachingPreview.observe(state.host); });
+      previewStates.forEach(function (state) { preloadObserver.observe(state.host); });
     } else {
       previewStates.forEach(function (state) {
         state.nearby = true;
