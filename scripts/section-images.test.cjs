@@ -6,21 +6,62 @@ const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../assets/js/section-images.js'), 'utf8');
 function setup(connection, observe = false, animationIndex = -1, videos = [], reducedMotion = false, projectCover = false) {
   const idle = [], events = {}, decoded = [], cleared = [];
-  const images = Array.from({ length: 6 }, (_, index) => ({
-    index, loading: 'lazy', complete: false, naturalWidth: 0, listeners: {},
-    src: index === animationIndex ? '/preview-poster.webp' : undefined,
-    dataset: index === animationIndex ? { animationSrc: '/preview-cycle.webp', animationFallback: '/original.gif' } : {},
-    style: {
-      removeProperty(name) {
-        if (name === 'background-image') delete this.backgroundImage;
-        cleared.push(index);
+  const requests = [], hosts = [];
+  function makeImage(index, attrs = {}) {
+    const attributes = new Map(Object.entries(attrs));
+    const dataset = {};
+    for (const [name, value] of attributes) {
+      if (name.startsWith('data-')) dataset[name.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = value;
+    }
+    return {
+      index, dataset, loading: 'lazy', complete: false, naturalWidth: 0, listeners: {},
+      get attributes() { return Array.from(attributes, ([name, value]) => ({name, value})); },
+      get src() { return attributes.get('src') || ''; },
+      set src(value) { attributes.set('src', value); requests.push({img: this, src: value}); },
+      getAttribute(name) { return attributes.get(name) || null; },
+      setAttribute(name, value) { attributes.set(name, value); },
+      removeAttribute(name) { attributes.delete(name); },
+      style: {
+        removeProperty(name) {
+          if (name === 'background-image') delete this.backgroundImage;
+          cleared.push(index);
+        }
+      },
+      closest(selector) {
+        if (selector === '.project-list__preview') return projectCover ? this.parentElement : null;
+        return this.parentElement?.closest(selector) || null;
+      },
+      replaceWith(other) {
+        const host = this.parentElement;
+        assert.equal(host.child, this);
+        host.child = other;
+        other.parentElement = host;
+        this.parentElement = null;
+      },
+      decode() { decoded.push(index); return Promise.resolve(); },
+      addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); },
+      finish() {
+        this.complete = true;
+        this.naturalWidth = 100;
+        this.onload?.();
+        (this.listeners.load || []).forEach(fn => fn());
       }
-    },
-    decode: () => { decoded.push(index); return Promise.resolve(); },
-    closest(selector) { return projectCover && selector === '.project-list__preview' ? this : null; },
-    addEventListener(name, fn) { (this.listeners[name] ||= []).push(fn); },
-    finish() { this.complete = true; this.naturalWidth = 100; (this.listeners.load || []).forEach(fn => fn()); }
-  }));
+    };
+  }
+  const images = Array.from({length: 6}, (_, index) => {
+    const host = {closed: false, closest(selector) {
+      return this.closed && selector === 'details.project-figures:not([open])' ? this : null;
+    }};
+    const img = index === animationIndex ? makeImage(index, {
+      src: '/preview-poster.webp', 'data-animation-src': '/preview-cycle.webp',
+      'data-animation-fallback': '/original.gif', alt: 'Workflow', width: '1280', height: '720',
+      srcset: '/poster-640.webp 640w', sizes: '50vw', loading: 'lazy', fetchpriority: 'low'
+    }) : makeImage(index, {src: '/image-' + index + '.webp'});
+    img.parentElement = host;
+    host.child = img;
+    hosts.push(host);
+    return img;
+  });
   const targets = [0, 3].map(index => ({
     index, closest() { return this; }, contains() { return false; },
     compareDocumentPosition(img) { return img.index >= index ? 4 : 2; }
@@ -34,6 +75,7 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
   };
   const document = {
     visibilityState: 'visible',
+    createElement(name) { assert.equal(name, 'img'); return makeImage('motion'); },
     querySelectorAll: selector => selector.includes('img') ? images : selector.startsWith('video') ? videos : targets,
     getElementById: id => id === 'second' ? targets[1] : null,
     addEventListener: (name, fn) => { events[name] = fn; }
@@ -43,37 +85,41 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     URL, Promise, WeakMap, navigator: { connection }, window, document,
     location: { href: 'https://example.com' + pathname, origin: 'https://example.com', pathname }
   });
-  return { window, images, idle, events, decoded, cleared, observers,
+  return { window, images, hosts, requests, idle, events, decoded, cleared, observers,
     setVisibility(state) { document.visibilityState = state; events.visibilitychange(); },
-    intersect: (indexes, observer = 0, isIntersecting = true) => observers[observer](indexes.map(i => ({target: images[i], isIntersecting}))) };
+    intersect: (indexes, observer = 0, isIntersecting = true) =>
+      observers[observer](indexes.map(i => ({target: observer === 0 ? images[i] : hosts[i], isIntersecting}))) };
 }
-test('background image preparation is bounded to two requests, seeded across projects', async () => {
-  const app = setup();
-  assert.ok(app.images.every(img => img.loading === 'lazy'));
-  app.idle[0]();
-  assert.deepEqual(app.images.filter(img => img.loading === 'eager').map(img => img.index), [0, 3]);
+test('no idle task fetches distant figures after the visible image decodes', async () => {
+  const app = setup(undefined, true);
+  assert.equal(app.idle.length, 0);
+  app.intersect([0]);
   app.images[0].finish();
   await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(app.images.filter(img => img.loading === 'eager' && !img.complete).map(img => img.index), [1, 3]);
-  assert.ok(app.decoded.includes(0));
-  assert.ok(app.cleared.includes(0), 'Preview is removed once the real image is decoded');
+  assert.ok(app.decoded.includes(0) && app.cleared.includes(0));
+  assert.ok(app.images.slice(1).every(img => img.loading === 'lazy'));
 });
-test('target section overtakes the background queue without warming earlier images', () => {
+
+test('section navigation prepares the next three images without warming earlier figures', () => {
   const app = setup();
   app.window.sitePrepareSection('#second', true);
   assert.deepEqual(app.images.filter(img => img.fetchPriority === 'high').map(img => img.index), [3, 4, 5]);
   assert.ok(app.images.slice(0, 3).every(img => img.loading === 'lazy'));
-  app.idle[0]();
-  assert.equal(app.images[3].fetchPriority, 'high', 'Background work cannot downgrade a requested image');
 });
-test('data saver skips speculative image loading but explicit navigation still prepares the target', () => {
-  const app = setup({ saveData: true });
-  app.idle[0]();
-  app.window.sitePrepareSection('#second', false);
-  assert.ok(app.images.every(img => img.loading === 'lazy'));
-  app.window.sitePrepareSection('#second', true);
-  assert.equal(app.images[3].loading, 'eager');
+
+test('data saver skips speculative section jumps; explicit navigation and visible animations still work', () => {
+  for (const connection of [{saveData: true}, {effectiveType: '2g'}]) {
+    const app = setup(connection, true, 3);
+    app.window.sitePrepareSection('#second', false);
+    assert.ok(app.images.every(img => img.loading === 'lazy'));
+    app.window.sitePrepareSection('#second', true);
+    assert.equal(app.images[3].loading, 'eager');
+    assert.equal(app.requests.length, 0);
+    app.intersect([3], 1);
+    assert.equal(app.hosts[3].child.src, '/preview-cycle.webp');
+  }
 });
+
 test('external, other-page and malformed anchors leave this gallery untouched', () => {
   const app = setup();
   for (const href of ['https://elsewhere.com/cv/#second', '/projects/#second', '#%invalid', '#missing']) {
@@ -82,92 +128,93 @@ test('external, other-page and malformed anchors leave this gallery untouched', 
   assert.ok(app.images.every(img => img.loading === 'lazy'));
 });
 
-test('nearby images load before distant background images and clear the preview', async () => {
-  const app = setup(undefined, true);
-  app.intersect([4, 5]);
-  app.idle[0]();
-  assert.deepEqual(app.images.filter(img => img.loading === 'eager').map(img => img.index), [4, 5]);
-  assert.ok(app.images[4].fetchPriority === 'high');
-  app.images[4].finish();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.ok(app.images.slice(0, 4).every(img => img.loading === 'lazy'));
-  app.images[5].finish();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.ok(app.cleared.includes(4) && app.cleared.includes(5));
-  assert.equal(app.images[0].loading, 'eager');
-});
-
-test('CV gallery animations follow their first frame and only run near the viewport', async () => {
+test('a visible preview streams on a fresh image with the correct first source and poster background', () => {
   const app = setup(undefined, true, 3);
-  const animation = app.images[3];
-  app.idle[0]();
+  const poster = app.images[3];
+  poster.currentSrc = '/poster-640.webp';
   app.intersect([3]);
-  assert.equal(animation.src, '/preview-poster.webp');
+  assert.equal(app.requests.length, 0);
+  assert.equal(poster.loading, 'eager');
   app.intersect([3], 1);
-  assert.equal(animation.src, '/preview-poster.webp');
-  animation.finish();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(animation.src, '/preview-cycle.webp');
-  assert.equal(animation.fetchPriority, 'auto');
-  app.intersect([3], 1, false);
-  assert.equal(animation.src, '/preview-poster.webp');
-  app.intersect([3], 1);
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(animation.src, '/preview-cycle.webp');
-  animation.listeners.error.forEach(fn => fn());
-  assert.equal(animation.src, '/original.gif');
+  const motion = app.hosts[3].child;
+  assert.notEqual(motion, poster);
+  assert.equal(poster.complete, false, 'Animation starts while the poster is still loading');
+  assert.deepEqual(app.requests, [{img: motion, src: '/preview-cycle.webp'}]);
+  assert.equal(motion.dataset.animationPoster, '/preview-poster.webp');
+  assert.equal(motion.fetchPriority, 'high');
+  assert.equal(motion.getAttribute('alt'), 'Workflow');
+  assert.equal(motion.getAttribute('width'), '1280');
+  assert.equal(motion.getAttribute('height'), '720');
+  assert.equal(motion.getAttribute('srcset'), null);
+  assert.equal(motion.getAttribute('sizes'), null);
+  assert.equal(motion.style.backgroundImage, 'url("/poster-640.webp")');
+  motion.finish();
+  assert.equal(motion.style.backgroundImage, undefined);
 });
 
-test('Projects covers keep their animation source across scroll and tab visibility changes', async () => {
-  const app = setup(undefined, true, 3, [], false, true);
-  const cover = app.images[3];
-  assert.equal(cover.src, '/preview-poster.webp');
+test('leaving the viewport restores the CV poster and detaches the pending request', () => {
+  const app = setup(undefined, true, 3);
   app.intersect([3], 1);
-  cover.finish();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(cover.src, '/preview-cycle.webp');
-
+  const pending = app.hosts[3].child;
   app.intersect([3], 1, false);
+  assert.equal(app.hosts[3].child, app.images[3]);
+  assert.equal(pending.getAttribute('src'), null);
+  assert.equal(pending.onload, null);
+  assert.equal(pending.onerror, null);
+  app.intersect([3], 1);
+  assert.notEqual(app.hosts[3].child, pending);
+  assert.equal(app.hosts[3].child.src, '/preview-cycle.webp');
+});
+
+test('the CV tab and disclosure must both be visible for the animation to run', () => {
+  const app = setup(undefined, true, 3);
+  const host = app.hosts[3];
+  function toggle(open) {
+    host.closed = !open;
+    app.events.toggle({target: {open, matches: () => true, querySelectorAll: () => [host.child]}});
+  }
+  toggle(false);
+  app.intersect([3]);
+  app.intersect([3], 1);
+  assert.equal(app.requests.length, 0);
+  assert.equal(app.images[3].loading, 'lazy');
+  toggle(true);
+  assert.equal(host.child.src, '/preview-cycle.webp');
+  app.setVisibility('hidden');
+  assert.equal(host.child, app.images[3]);
+  app.setVisibility('visible');
+  assert.equal(host.child.src, '/preview-cycle.webp');
+  toggle(false);
+  assert.equal(host.child, app.images[3]);
+});
+
+test('Projects retains the same animation element through visibility and scroll changes', () => {
+  const app = setup(undefined, true, 3, [], false, true);
+  app.intersect([3], 1);
+  const cover = app.hosts[3].child;
+  app.intersect([3], 1, false);
+  assert.equal(cover.fetchPriority, 'low');
   app.setVisibility('hidden');
   app.setVisibility('visible');
   app.intersect([3], 1);
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(cover.src, '/preview-cycle.webp');
-
-  cover.listeners.error.forEach(fn => fn());
-  assert.equal(cover.src, '/original.gif');
-  app.intersect([3], 1, false);
-  assert.equal(cover.src, '/original.gif');
-  cover.listeners.error.forEach(fn => fn());
-  assert.equal(cover.src, '/preview-poster.webp');
+  assert.equal(app.hosts[3].child, cover);
+  assert.equal(cover.fetchPriority, 'high');
+  assert.equal(app.requests.length, 1);
 });
 
-test('leaving the viewport while the poster loads cancels the animation start', async () => {
+test('failed motion falls back once, then restores its poster without a retry loop', () => {
   const app = setup(undefined, true, 3);
   app.intersect([3], 1);
+  const motion = app.hosts[3].child;
+  motion.onerror();
+  assert.equal(motion.src, '/original.gif');
+  assert.equal(motion.style.backgroundImage, 'url("/preview-poster.webp")');
+  motion.onerror();
+  assert.equal(app.hosts[3].child, app.images[3]);
   app.intersect([3], 1, false);
-  app.images[3].finish();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(app.images[3].src, '/preview-poster.webp');
-});
-
-test('the decoded poster stays visible until the animation has decoded', async () => {
-  const app = setup(undefined, true, 3);
-  const animation = app.images[3];
   app.intersect([3], 1);
-  animation.finish();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(animation.src, '/preview-cycle.webp');
-  const posterBackground = 'url("/preview-poster.webp")';
-  assert.equal(animation.style.backgroundImage, posterBackground);
-
-  let finishDecode;
-  animation.decode = () => new Promise(resolve => { finishDecode = resolve; });
-  animation.finish();
-  assert.equal(animation.style.backgroundImage, posterBackground);
-  finishDecode();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(animation.style.backgroundImage, undefined);
+  assert.equal(app.hosts[3].child, app.images[3]);
+  assert.deepEqual(app.requests.map(x => x.src), ['/preview-cycle.webp', '/original.gif']);
 });
 
 test('video previews stream only when visible and play once before restoring the poster', () => {
@@ -204,13 +251,15 @@ test('video previews stream only when visible and play once before restoring the
   assert.equal(setup({ saveData: true }, true, -1, [video]).observers.length, 1);
 });
 
-test('collapsed images stay lazy and open panels can advance past them in the queue', () => {
-  const app=setup(undefined,true);let open=false;
-  app.images.slice(0,3).forEach(img=>{img.closest=()=>open?null:{};});
-  app.intersect([0,1]);app.idle[0]();
-  assert.ok(app.images.slice(0,3).every(img=>img.loading==='lazy'));
+test('collapsed figures stay lazy while the adjacent visible figure is made eager', () => {
+  const app=setup(undefined,true);
+  app.hosts.slice(0,3).forEach(host => { host.closed = true; });
+  app.intersect([0,1,3]);
+  assert.ok(app.images.slice(0,3).every(img => img.loading === 'lazy'));
   assert.equal(app.images[3].loading,'eager');
-  open=true;app.events.toggle({target:{open:true,matches:()=>true,querySelectorAll:()=>app.images.slice(0,3)}});
+  assert.equal(app.images[4].loading,'lazy');
+  app.hosts.slice(0,3).forEach(host => { host.closed = false; });
+  app.events.toggle({target:{open:true,matches:()=>true,querySelectorAll:()=>app.images.slice(0,3)}});
   assert.ok(app.images.slice(0,3).every(img=>img.loading==='eager'&&img.fetchPriority==='high'));
 });
 

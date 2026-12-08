@@ -33,7 +33,9 @@ const figureCopy=createFigureCopyMenu({container,imageContainer,getState:()=>({
 })});
 
 function readyImage(){
- return !imageContainer.hidden&&document.body.dataset.ready==='true'?imageContainer.querySelector('img'):null;
+ if(imageContainer.hidden)return null;
+ const image=imageContainer.querySelector('img');
+ return document.body.dataset.ready==='true'||(imageContainer.classList.contains('streaming')&&image?.naturalWidth)?image:null;
 }
 function resetImageZoom(){
  const image=readyImage();if(!image)return;
@@ -127,9 +129,12 @@ function loadPdfViewer() {
  return viewerPromise;
 }
 
+let firstFrameObserver;
 async function show(nextIndex) {
  if(nextIndex<0||nextIndex>=items.length)return;
  index=nextIndex;const entry=items[index],generation=++revision;
+ firstFrameObserver?.disconnect();
+ imageContainer.classList.toggle('streaming',/\.gif$/i.test(entry.file));
  figureCopy.reset();
  endPdfPan();
  pdfFitScale=null;
@@ -159,7 +164,7 @@ async function show(nextIndex) {
  if(!/\.pdf(?:[?#]|$)/i.test(entry.file)){
   container.hidden=true;imageContainer.hidden=false;
   const image=new Image();image.alt=entry.title;image.fetchPriority='high';
-  image.onload=()=>{if(generation===revision){message.hidden=true;document.body.dataset.ready='true';}};
+  image.onload=()=>{if(generation===revision){firstFrameObserver?.disconnect();message.hidden=true;document.body.dataset.ready='true';}};
   let animation=entry.animation;
   image.onerror=()=>{
    if(generation!==revision)return;
@@ -167,7 +172,15 @@ async function show(nextIndex) {
    else fail(entry,generation);
   };
   image.onclick=()=>{if(imageContainer.classList.contains('enlarged'))resetImageZoom();else setImageZoom(1);};
-  image.src=animation||entry.file;imageContainer.append(image);return;
+  image.src=animation||entry.file;imageContainer.append(image);
+  if(imageContainer.classList.contains('streaming') && window.ResizeObserver){
+   // The first frames can paint long before the load event of a looping image.
+   firstFrameObserver=new window.ResizeObserver(()=>{
+    if(generation===revision && image.naturalWidth){message.hidden=true;firstFrameObserver.disconnect();}
+   });
+   firstFrameObserver.observe(image);
+  }
+  return;
  }
  container.hidden=false;imageContainer.hidden=true;
  const controller=new AbortController();pdfFetch=controller;
@@ -188,7 +201,9 @@ async function show(nextIndex) {
  finally{if(pdfFetch===controller)pdfFetch=null;}
 }
 function fail(entry,generation){
- if(generation!==revision)return;document.body.dataset.ready='false';message.hidden=false;message.dataset.state='error';message.replaceChildren(document.createTextNode('Unable to load. '));
+ if(generation!==revision)return;
+ firstFrameObserver?.disconnect();imageContainer.classList.remove('streaming');
+ document.body.dataset.ready='false';message.hidden=false;message.dataset.state='error';message.replaceChildren(document.createTextNode('Unable to load. '));
  const link=document.createElement('a');link.href=entry.file;link.textContent='Open original file';message.append(link);
 }
 document.addEventListener('keydown',event=>{

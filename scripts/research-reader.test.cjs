@@ -103,6 +103,9 @@ test('the optimized animation is displayed and the original GIF remains availabl
     const image=app.images[0];
     assert.equal(image.src,motion);
     assert.equal(app.document.body.dataset.file,gif);
+    assert.equal(app.document.body.dataset.ready,'false');
+    image.onclick();
+    assert.ok(app.nodes['image-container'].classList.contains('enlarged'), 'A partially received image can be enlarged');
     app.key('s',{ctrlKey:true});
     assert.equal(app.downloads[0].href,gif);
     image.onerror();
@@ -389,7 +392,7 @@ test('the reader shell keeps its Escape fallback and no render-blocking PDF styl
   assert.match(html,/window\.close\(\)/);assert.match(html,/dataset\.returnUrl\|\|'\/cv\/'/);
   assert.match(html,/image-container\.enlarged img\{max-width:none;max-height:none/);
   assert.match(html,/<body data-ready="false">/);
-  assert.match(html,/body:not\(\[data-ready="true"\]\) #pdf-pages,body:not\(\[data-ready="true"\]\) #image-container img\{visibility:hidden;opacity:0\}/);
+  assert.match(html,/body:not\(\[data-ready="true"\]\) #pdf-pages,body:not\(\[data-ready="true"\]\) #image-container:not\(\.streaming\) img\{visibility:hidden;opacity:0\}/);
   assert.match(html,/#loading\[data-state="loading"\]\{color:transparent\}/);
   assert.match(html,/@media\(prefers-reduced-motion:reduce\)/);
 });

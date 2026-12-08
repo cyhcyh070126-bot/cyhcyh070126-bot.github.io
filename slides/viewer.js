@@ -112,17 +112,23 @@ function loadBackground(slide, priority) {
 }
 function setAnimations(slide, enabled) {
  for (const image of slide.querySelectorAll('.animation img')) {
-  if (enabled && !image.hasAttribute('src')) {
-   image.src = image.dataset.src;
-  } else if (!enabled) {
+  if (!enabled || document.hidden) {
+   image.hidden = true;
    image.removeAttribute('src');
-   image.parentElement.classList.remove('ready');
+  } else if (!image.hasAttribute('src')) {
+   image.hidden = false;
+   image.src = image.dataset.src;
   }
  }
 }
 for (const image of document.querySelectorAll('.animation img')) {
- image.addEventListener('load', () => image.parentElement.classList.add('ready'));
+ image.addEventListener('error', () => {
+  if (image.hasAttribute('src') && image.complete && !image.naturalWidth) image.hidden = true;
+ });
 }
+document.addEventListener('visibilitychange', () => {
+ setAnimations(visibleSlide, playing && visibleSlide.classList.contains('loaded'));
+});
 function show(n, update = true) {
  n = Math.max(1, Math.min(slides.length, Number(n) || 1));
  if (n !== current) direction = Math.sign(n - current);

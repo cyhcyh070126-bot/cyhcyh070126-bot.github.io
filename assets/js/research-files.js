@@ -14,7 +14,7 @@ export function collectResearchFiles(root) {
     const file = link.getAttribute('href');
     if (!/^\/(files|images)\/research\/[^?#]+\.(pdf|png|webp|gif|jpe?g|svg|mp4)$/i.test(file)) return;
     const animation = image.getAttribute('data-animation-src');
-    groups[project].push({file, image:link.dataset?.readerImage || image.getAttribute('poster') || image.getAttribute('src'),
+    groups[project].push({file, image:link.dataset?.readerImage || image.getAttribute('data-animation-poster') || image.getAttribute('poster') || image.getAttribute('src'),
       animation:/\.gif$/i.test(file) && /^\/images\/research\/[^/?#%\\]+\.(?:webp|avif)$/i.test(animation || '') ? animation : undefined,
       title:node.querySelector('strong')?.textContent || image.alt, anchor:node.id || project, link});
   });
