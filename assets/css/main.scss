@@ -1284,7 +1284,8 @@ ul + .cv-project {
   max-height: none;
 }
 
-.research-gallery--pinn-comparison .research-card__media-frame img {
+#main .research-gallery--pinn-comparison .research-card__media-frame img {
+  margin-block: 0;
   border: 0;
   border-radius: 0;
   translate: 0 0.6%;
