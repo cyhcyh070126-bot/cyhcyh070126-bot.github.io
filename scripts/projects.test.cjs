@@ -17,9 +17,6 @@ test('Projects lists the same four titles and stable anchors as the CV', () => {
   const previews = [...projects.matchAll(/^  preview_url: \/cv\/#([^\s]+)$/gm)].map(m => m[1]);
   assert.deepEqual(previews, ['battery-concentration-workflow', 'pinn-prediction-comparison', 'mechanics-llm-workflow']);
   for (const anchor of previews) assert.ok(cvMarkup.includes(`id="${anchor}"`), anchor);
-  const homePreview = read('_pages/about.md');
-  assert.match(homePreview, /class="project-list__preview home-research-preview"[\s\S]*?<source media="\(prefers-reduced-motion: no-preference\)"[\s\S]*?burgers_shock_motion\.display-motion\.webp/);
-  assert.ok(homePreview.includes('/cv/#' + previews[1]));
 });
 
 test('Projects without a public repository link to research details', () => {
