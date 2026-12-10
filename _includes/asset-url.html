@@ -1,0 +1,2 @@
+{%- assign asset_version = site.data.asset_versions[include.path] | default: site_release_version | strip -%}
+{{- include.path | relative_url -}}?v={{- asset_version -}}

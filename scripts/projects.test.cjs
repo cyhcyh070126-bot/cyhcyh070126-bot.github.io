@@ -58,9 +58,19 @@ test('Projects has a page route, navigation entry and optional search entry', ()
   assert.match(read('_layouts/archive.html'), /if page\.projects_page.*projects-page/);
 });
 
-test('Search script, stylesheet and index share the deployment cache version', () => {
-  assert.match(read('_includes/head.html'), /capture main_css_version/);
-  for (const file of ['_includes/scripts.html', '_includes/head/custom.html', '_includes/command-palette.html']) {
-    assert.match(read(file), /\?v=\{\{ main_css_version \| strip \}\}/, file);
+test('Static scripts and styles use source versions; generated search data keeps the deployment version', () => {
+  const { assetVersions } = require('./version-assets.cjs');
+  const manifest = JSON.parse(read('_data/asset_versions.json'));
+  assert.deepEqual(manifest, assetVersions(), 'Regenerate stale static asset versions with npm run version:assets');
+
+  const includes = ['head.html', 'head/custom.html', 'scripts.html', 'priority-assets.html'].map(file => read('_includes/' + file));
+  const assetPaths = [...new Set(includes.flatMap(source => Array.from(source.matchAll(/include asset-url\.html path='([^']+)'/g), match => match[1])))].sort();
+  assert.deepEqual(assetPaths, Object.keys(manifest).sort());
+  assert.match(read('_includes/asset-url.html'), /site\.data\.asset_versions\[include\.path\].*default: site_release_version/);
+  for (const script of ['project-figures.js', 'section-images.js']) {
+    const versionedPath = `include asset-url.html path='/assets/js/${script}'`;
+    assert.ok(includes[2].includes(versionedPath) && includes[3].includes(versionedPath));
   }
+  assert.match(read('_includes/command-palette.html'), /search-index\.json[^\n]+\?v=\{\{ site_release_version \| strip \}\}/);
+  assert.match(read('_includes/scripts.html'), /research-files\.js[^\n]+\?v=\{\{ site_release_version \| strip \}\}/);
 });

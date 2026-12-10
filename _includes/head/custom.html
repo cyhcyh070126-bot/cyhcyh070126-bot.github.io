@@ -4,7 +4,7 @@
 
 <!-- Support for Academicons -->
 <link rel="stylesheet" href="{{ base_path }}/assets/css/academicons.css"/>
-<link rel="stylesheet" href="{{ '/assets/css/command-palette.css' | relative_url }}?v={{ main_css_version | strip }}"/>
+<link rel="stylesheet" href="{% include asset-url.html path='/assets/css/command-palette.css' %}"/>
 {% if page.home_page or page.cv_page or page.projects_page %}{% include site-entry.html %}{% endif %}
 
 <!-- favicon from https://commons.wikimedia.org/wiki/File:OOjs_UI_icon_academic-progressive.svg -->

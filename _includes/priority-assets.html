@@ -2,9 +2,9 @@
 {% assign navigation_logos = site.data.navigation_images | where_exp: 'image', "image.src contains '/images/schools/'" %}
 <script type="application/json" id="site-navigation-images">{{ navigation_logos | jsonify }}</script>
 {% endif %}
-{% if page.cv_page %}<link rel="preload" as="script" href="{{ '/assets/js/project-figures.js' | relative_url }}?v={{ main_css_version | strip }}">{% endif %}
+{% if page.cv_page %}<link rel="preload" as="script" href="{% include asset-url.html path='/assets/js/project-figures.js' %}">{% endif %}
 {% if page.cv_page or page.projects_page %}
-<link rel="preload" as="script" href="{{ '/assets/js/section-images.js' | relative_url }}?v={{ main_css_version | strip }}">
+<link rel="preload" as="script" href="{% include asset-url.html path='/assets/js/section-images.js' %}">
 {% endif %}
 {% if page.author_profile %}
   {% if page.author and site.data.authors[page.author] %}{% assign priority_author = site.data.authors[page.author] %}{% else %}{% assign priority_author = site.author %}{% endif %}

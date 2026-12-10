@@ -36,6 +36,7 @@
   "scripts": {
     "uglify": "node scripts/build-js.cjs",
     "watch:js": "onchange \"assets/js/**/*.js\" -e \"assets/js/main.min.js\" -- npm run build:js",
-    "build:js": "npm run uglify"
+    "build:js": "npm run uglify && npm run version:assets",
+    "version:assets": "node scripts/version-assets.cjs"
   }
 }

@@ -42,6 +42,29 @@
     "vendor/font-awesome/brands"
 ;
 
+// Prefer smaller files for site icons. The imported faces cover other glyphs.
+@font-face {
+  font-family: "Font Awesome 6 Free";
+  font-style: normal;
+  font-weight: 900;
+  font-display: block;
+  src: url("../webfonts/fa-solid-site.ef58d865eb42.woff2") format("woff2");
+  unicode-range: U+F017, U+F02C, U+F07C, U+F084, U+F095, U+F0AC, U+F0C1, U+F0E0,
+    U+F110, U+F133, U+F143, U+F15C, U+F185, U+F186, U+F19C, U+F3C5;
+}
+
+@font-face {
+  font-family: "Font Awesome 6 Brands";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../webfonts/fa-brands-site.59b96fb83fdc.woff2") format("woff2");
+  unicode-range: U+E61B, U+E671, U+F08C, U+F09A, U+F09B, U+F0D2, U+F0D5, U+F167,
+    U+F168, U+F16C, U+F16D, U+F16E, U+F171, U+F173, U+F17D, U+F180,
+    U+F18A, U+F1B6, U+F1BE, U+F1CA, U+F1CB, U+F202, U+F23A, U+F266,
+    U+F2C6, U+F39E, U+F3A8, U+F4F6, U+F4F8, U+F5FA, U+F63F, U+F77A;
+}
+
 .cv-project {
   margin: 0.35rem 0 1rem;
 }

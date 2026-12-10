@@ -14,6 +14,6 @@
 </script>
 
 <!-- For all browsers -->
-{% capture main_css_version %}{% if site.github.build_revision %}{{ site.github.build_revision }}{% else %}{{ site.time | date: '%s' }}{% endif %}{% endcapture %}
+{% capture site_release_version %}{% if site.github.build_revision %}{{ site.github.build_revision }}{% else %}{{ site.time | date: '%s' }}{% endif %}{% endcapture %}
 {% include priority-assets.html %}
-<link rel="stylesheet" href="{{ base_path }}/assets/css/main.css?v={{ main_css_version | strip }}">
+<link rel="stylesheet" href="{% include asset-url.html path='/assets/css/main.css' %}">
