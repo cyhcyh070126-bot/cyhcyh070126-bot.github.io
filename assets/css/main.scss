@@ -353,6 +353,24 @@ html[data-theme="dark"] .research-card figcaption strong {
   color: var(--global-text-color);
 }
 
+.home-research-preview {
+  float: inline-end;
+  width: min(32%, 14rem);
+  margin: 0 0 1rem 1.35rem;
+}
+
+#main .home-research-preview a img {
+  aspect-ratio: auto;
+}
+
+@media (max-width: 599px) {
+  .home-research-preview {
+    float: none;
+    width: min(62%, 12rem);
+    margin: 0 auto 1rem;
+  }
+}
+
 .project-list__body {
   min-width: 0;
 }

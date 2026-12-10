@@ -13,9 +13,13 @@ export function collectResearchFiles(root) {
     if (!project || !link || !image) return;
     const file = link.getAttribute('href');
     if (!/^\/(files|images)\/research\/[^?#]+\.(pdf|png|webp|gif|jpe?g|svg|mp4)$/i.test(file)) return;
-    const animation = image.getAttribute('data-animation-src');
-    groups[project].push({file, image:link.dataset?.readerImage || image.getAttribute('data-animation-poster') || image.getAttribute('poster') || image.getAttribute('src'),
-      animation:/\.gif$/i.test(file) && /^\/images\/research\/[^/?#%\\]+\.(?:webp|avif)$/i.test(animation || '') ? animation : undefined,
+    const source = image.getAttribute('data-animation-src');
+    const animation = /\.gif$/i.test(file) && /^\/images\/research\/[^/?#%\\]+\.(?:webp|avif)$/i.test(source || '') ? source : undefined;
+    const originalPoster = image.getAttribute('data-animation-poster');
+    const opening = originalPoster || image.getAttribute('src');
+    const poster = animation && /^\/images\/research\/[^/?#%\\]+\.(?:png|webp|jpe?g)$/i.test(opening || '') ? opening : undefined;
+    groups[project].push({file, image:link.dataset?.readerImage || originalPoster || image.getAttribute('poster') || image.getAttribute('src'),
+      animation, poster,
       title:node.querySelector('strong')?.textContent || image.alt, anchor:node.id || project, link});
   });
   return groups;
@@ -60,7 +64,7 @@ if (Object.keys(groups).length) {
     // Reuse this tab's ordered metadata; no image/PDF bytes are duplicated.
     try {
       sessionStorage.setItem('research-reader-context', JSON.stringify({project:entry.project,
-        version:version || '', items:groups[entry.project].map(({file,image,animation,title,anchor}) => ({file,image,animation,title,anchor})),
+        version:version || '', items:groups[entry.project].map(({file,image,animation,poster,title,anchor}) => ({file,image,animation,poster,title,anchor})),
         returnPosition:{url:location.href,x:window.scrollX || 0,y:window.scrollY || 0}}));
     } catch (_) {} // Storage restrictions must never block the original link.
     // Avoid the host browser's new-tab start screen on ordinary figure clicks.

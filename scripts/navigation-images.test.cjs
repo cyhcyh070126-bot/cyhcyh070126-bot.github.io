@@ -129,6 +129,11 @@ test('display copies exist, materially reduce downloads, and preserve original l
   for (const file of ['_pages/cv.md','_pages/projects.html','_includes/author-profile.html']) {
     const before=execFileSync('git',['show','HEAD:'+file],{cwd:root,encoding:'utf8'});
     const expected = links(before);
+    if (file === '_pages/projects.html') {
+      const headingLink = '{{ project.research_url | relative_url }}';
+      const coverLink = '{{ project.preview_url | default: project.research_url | relative_url }}';
+      if (!expected.includes(coverLink)) expected[expected.indexOf(headingLink)] = coverLink;
+    }
     if (file === '_pages/cv.md') {
       for(let i=0;i<expected.length;i++)if(expected[i]==='/files/research/fiber100_workflow_overview_v2.pdf')expected[i]='/files/research/fiber100_workflow_overview_v3.pdf';
       for(let i=expected.length-1;i>=0;i--)if(expected[i]==='/files/research/domain_decomposition_preview.pdf')expected.splice(i,1);

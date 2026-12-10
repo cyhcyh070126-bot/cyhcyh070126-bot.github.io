@@ -15,6 +15,7 @@
   var animatedPreviews = images.filter(function (img) { return img.dataset.animationSrc; });
   var previewStates = new Map();
   var preloading = false;
+  var hasScrolled = false;
   function reveal(img) {
     if (!img.naturalWidth) return;
     var source = img.src;
@@ -40,17 +41,20 @@
     img.loading = "eager";
   }
   function preloadNearby() {
-    if (preloading || limited() || document.visibilityState === "hidden") return;
+    if (!hasScrolled || preloading || limited() || document.visibilityState === "hidden") return;
 
     var next = null;
     var nearest = Infinity;
     for (var state of previewStates.values()) {
-      if (state.nearby && state.motion && !state.motion.complete) return;
-      if (!state.approaching || state.nearby || state.requested || folded(state.host)) continue;
-      var top = state.host.getBoundingClientRect().top;
-      if (top >= window.innerHeight && top < nearest) {
+      if (state.failed || folded(state.host)) continue;
+      var bounds = state.host.getBoundingClientRect();
+      // Proximity and visibility callbacks can arrive in either order. Give the
+      // animation already on screen the connection before warming the next one.
+      if (bounds.bottom > 0 && bounds.top < window.innerHeight && (!state.motion || !state.motion.complete)) return;
+      if (!state.approaching || state.nearby || state.requested) continue;
+      if (bounds.top >= window.innerHeight && bounds.top < nearest) {
         next = state;
-        nearest = top;
+        nearest = bounds.top;
       }
     }
     if (!next) return;
@@ -135,6 +139,10 @@
       previewStates.set(state.host, state);
     });
     if (window.IntersectionObserver) {
+      window.addEventListener("scroll", function () {
+        hasScrolled = true;
+        preloadNearby();
+      }, { once: true, passive: true });
       var approachingPreview = new window.IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           var state = previewStates.get(entry.target);

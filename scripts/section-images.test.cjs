@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../assets/js/section-images.js'), 'utf8');
 function setup(connection, observe = false, animationIndex = -1, videos = [], reducedMotion = false, projectCover = false) {
-  const idle = [], events = {}, decoded = [], cleared = [];
+  const idle = [], events = {}, windowEvents = {}, decoded = [], cleared = [];
   const requests = [], hosts = [], hints = [];
   function makeImage(index, attrs = {}) {
     const attributes = new Map(Object.entries(attrs));
@@ -51,7 +51,7 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
   const images = Array.from({length: 6}, (_, index) => {
     const host = {
       closed: false, top: 900,
-      getBoundingClientRect() { return {top: this.top}; },
+      getBoundingClientRect() { return {top: this.top, bottom: this.top + 200}; },
       closest(selector) {
         return this.closed && selector === 'details.project-figures:not([open])' ? this : null;
       }
@@ -72,6 +72,7 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
   }));
   const window = {
     innerHeight: 800, requestIdleCallback: fn => idle.push(fn),
+    addEventListener: (name, fn) => { windowEvents[name] = fn; },
     matchMedia: () => ({ matches: reducedMotion })
   };
   const observers = [];
@@ -98,6 +99,7 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     location: { href: 'https://example.com' + pathname, origin: 'https://example.com', pathname }
   });
   return { window, images, hosts, requests, hints, idle, events, decoded, cleared, observers,
+    scroll() { windowEvents.scroll(); },
     setVisibility(state) { document.visibilityState = state; events.visibilitychange(); },
     intersect: (indexes, observer = 0, isIntersecting = true) =>
       observers[observer](indexes.map(i => ({target: observer === 0 ? images[i] : hosts[i], isIntersecting}))) };
@@ -178,11 +180,13 @@ test('leaving the viewport restores the CV poster and detaches the pending reque
   assert.equal(app.hosts[3].child.src, '/preview-cycle.webp');
 });
 
-test('the closest upcoming animation preloads once at low priority and keeps its poster', () => {
+test('scrolling lets the closest upcoming animation preload once at low priority', () => {
   const app = setup(undefined, true, [2, 3]);
   app.hosts[2].top = 1060;
   app.hosts[3].top = 920;
   app.intersect([2, 3], 2);
+  assert.equal(app.hints.length, 0, 'No speculative animation competes with the initial page');
+  app.scroll();
   assert.equal(app.hints.length, 1);
   const [hint] = app.hints;
   assert.equal(hint.rel, 'preload');
@@ -193,6 +197,7 @@ test('the closest upcoming animation preloads once at low priority and keeps its
   assert.equal(app.requests.length, 0);
 
   app.intersect([3], 1);
+  app.hosts[3].top = 700;
   assert.equal(app.hosts[3].child.src, hint.href);
   hint.onload();
   app.intersect([2], 2);
@@ -202,15 +207,29 @@ test('the closest upcoming animation preloads once at low priority and keeps its
   assert.equal(app.hints.length, 2);
 });
 
+test('a visible animation gets priority even if the preload observer runs first', () => {
+  const app = setup(undefined, true, [2, 3]);
+  app.hosts[2].top = 760;
+  app.scroll();
+  app.intersect([2, 3], 2);
+  assert.equal(app.hints.length, 0);
+  app.intersect([2], 1);
+  assert.equal(app.hints.length, 0);
+  app.hosts[2].child.finish();
+  assert.equal(app.hints.length, 1);
+});
+
 test('preloading skips closed and hidden galleries as well as data saver', () => {
   for (const connection of [{saveData: true}, {effectiveType: '2g'}, undefined]) {
     const app = setup(connection, true, 3);
     if (!connection) app.hosts[3].closed = true;
+    app.scroll();
     app.intersect([3], 2);
     assert.equal(app.hints.length, 0);
   }
   const hidden = setup(undefined, true, 3);
   hidden.setVisibility('hidden');
+  hidden.scroll();
   hidden.intersect([3], 2);
   assert.equal(hidden.hints.length, 0);
 });

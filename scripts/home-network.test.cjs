@@ -184,10 +184,14 @@ test('reduced motion starts static and drawing follows refresh callbacks with bo
   const app = setup(true);
   app.visible(true);
   assert.equal(app.callbacks.size, 0);
-  assert.equal(app.canvas.width, 1920);
+  assert.equal(app.canvas.width, 2560);
+  assert.equal(app.canvas.height, 1312);
   assert.equal(app.canvas.style.height, '656px');
   assert.equal(app.canvas.style.width, '1280px');
   assert.equal(app.canvas.style.top, '64px');
+  app.window.devicePixelRatio = 1;
+  app.events.resize();
+  assert.equal(app.canvas.width, 1280, 'Recreate the backing canvas when display density changes at the same viewport size');
   app.media.matches = false;
   app.events.motion();
   app.frame(100);
@@ -303,6 +307,7 @@ test('particle count uses the requested 36–80 range without changing dot radii
     assert.equal(app.positions().length, expected);
     assert(app.radii().every(r => r >= 0.9 && r <= 2));
   }
+  assert.equal(app.canvas.width, 2880, 'Keep the 1.5x scale for large canvases');
 });
 
 test('primary mouse click pushes nearby points outward without teleporting, resizing or starting another loop', () => {
@@ -429,4 +434,16 @@ test('circles clear on pause, page exit and resize instead of lingering or repla
     assert.equal(app.rings().length, 0);
     assert(app.callbacks.size <= 1);
   }
+});
+
+test('resizing the background clears interaction and redraws just once', () => {
+  const app = setup(false, seededRandom()); app.visible(true); app.frame(100);
+  app.events.click(clickNearPoint(app).event); app.frame(200);
+  assert.equal(app.rings().length, 1);
+  const draws = app.draws();
+  app.window.innerHeight += 80;
+  app.events.resize();
+  assert.equal(app.rings().length, 0);
+  assert.equal(app.draws(), draws + 1);
+  assert.equal(app.callbacks.size, 1);
 });

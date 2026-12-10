@@ -27,6 +27,7 @@ function documentReturnUrl(){
 let pdfApiPromise, pdfWorkerPromise, viewerPromise, viewer, linkService;
 let task=null,pdfFetch=null,video=null,revision=0,index=0,items=[];
 let pdfFitScale=null,pdfPan=null;
+let removeOpening;
 const figureCopy=createFigureCopyMenu({container,imageContainer,getState:()=>({
  entry:items[index],revision,pdfDocument:viewer?.pdfDocument,image:readyImage(),
  ready:document.body.dataset.ready==='true',documentMode:!!documentEntry
@@ -43,6 +44,7 @@ function resetImageZoom(){
 }
 function setImageZoom(scale,origin){
  const image=readyImage();if(!image||!image.naturalWidth||!Number.isFinite(scale))return;
+ removeOpening?.();
  const bounds=imageContainer.getBoundingClientRect(),before=image.getBoundingClientRect();
  const fit=Math.min(1,imageContainer.clientWidth/image.naturalWidth,imageContainer.clientHeight/image.naturalHeight);
  scale=Math.max(fit*.1,Math.min(8,scale));
@@ -134,6 +136,7 @@ async function show(nextIndex) {
  if(nextIndex<0||nextIndex>=items.length)return;
  index=nextIndex;const entry=items[index],generation=++revision;
  firstFrameObserver?.disconnect();
+ removeOpening?.();
  imageContainer.classList.toggle('streaming',/\.gif$/i.test(entry.file));
  figureCopy.reset();
  endPdfPan();
@@ -164,15 +167,37 @@ async function show(nextIndex) {
  if(!/\.pdf(?:[?#]|$)/i.test(entry.file)){
   container.hidden=true;imageContainer.hidden=false;
   const image=new Image();image.alt=entry.title;image.fetchPriority='high';
-  image.onload=()=>{if(generation===revision){firstFrameObserver?.disconnect();message.hidden=true;document.body.dataset.ready='true';}};
+  image.onload=()=>{
+   if(generation!==revision)return;
+   removeOpening?.();
+   firstFrameObserver?.disconnect();message.hidden=true;document.body.dataset.ready='true';
+  };
   let animation=entry.animation;
   image.onerror=()=>{
    if(generation!==revision)return;
    if(animation){animation=null;image.src=entry.file;}
-   else fail(entry,generation);
+   else {removeOpening?.();fail(entry,generation);}
   };
   image.onclick=()=>{if(imageContainer.classList.contains('enlarged'))resetImageZoom();else setImageZoom(1);};
   image.src=animation||entry.file;imageContainer.append(image);
+  if(animation&&entry.poster){
+   // The CV already shows this small opening frame. Keep it behind the
+   // incoming frames while retaining the animated image for zoom and export.
+   const opening=new Image();
+   opening.alt='';opening.decoding='async';opening.style.pointerEvents='none';
+   opening.style.gridArea=image.style.gridArea='1 / 1';
+   image.style.zIndex='1';
+   removeOpening=()=>{
+    opening.onload=opening.onerror=null;
+    opening.remove();
+    image.style.gridArea=image.style.zIndex='';
+    removeOpening=undefined;
+   };
+   opening.onload=()=>{if(generation===revision)message.hidden=true;};
+   opening.onerror=()=>{if(generation===revision)removeOpening?.();};
+   opening.src=entry.poster;
+   imageContainer.append(opening);
+  }
   if(imageContainer.classList.contains('streaming') && window.ResizeObserver){
    // The first frames can paint long before the load event of a looping image.
    firstFrameObserver=new window.ResizeObserver(()=>{
@@ -289,6 +314,7 @@ function readContext(){
     /^\/(files|images)\/research\/[^/?#%\\]+\.(pdf|png|webp|gif|jpe?g|svg|mp4)$/i.test(entry.file)&&
     (entry.image===undefined||(typeof entry.image==='string'&&/^\/images\/research\/[^/?#%\\]+\.(png|webp|gif|jpe?g|svg)$/i.test(entry.image)))&&
     (entry.animation===undefined||(typeof entry.animation==='string'&&/^\/images\/research\/[^/?#%\\]+\.(?:webp|avif)$/i.test(entry.animation)))&&
+    (entry.poster===undefined||(typeof entry.poster==='string'&&/^\/images\/research\/[^/?#%\\]+\.(?:png|webp|jpe?g)$/i.test(entry.poster)))&&
     typeof entry.title==='string'&&typeof entry.anchor==='string'&&/^[\w-]+$/.test(entry.anchor)))return null;
   if(!context.items.some(entry=>entry.file===params.get('file')))return null;
   return context.items;

@@ -33,6 +33,7 @@
     mod­els for each field use past field images, grain-orientation maps, and
     C-rate inputs, with MATLAB–COMSOL sim­u­la­tion data and a com­bined MSE and SSIM loss.
   research_url: /cv/#convlstm-battery
+  preview_url: /cv/#battery-concentration-workflow
   repository: https://github.com/cyhcyh070126-bot/convlstm-battery-field-prediction#readme
   slides_url: /slides/previous-research/?project=convlstm-battery
   slides_cover: /slides/previous-research/assets/slide-04-original.svg
@@ -53,6 +54,7 @@
     with and without a fixed artificial-viscosity coefficient against the analytical
     inviscid solution.
   research_url: /cv/#burgers-pinn
+  preview_url: /cv/#pinn-prediction-comparison
   repository: https://github.com/cyhcyh070126-bot/burgers-pinn#readme
   slides_url: /slides/previous-research/?project=burgers-pinn
   slides_cover: /slides/previous-research/assets/slide-07-v2.svg
@@ -73,6 +75,7 @@
     instruction–response exam­ples from text­books and tech­ni­cal lit­er­a­ture,
     with datasets and fine-tuned mod­els released on Hugging Face.
   research_url: /cv/#mechanics-llm
+  preview_url: /cv/#mechanics-llm-workflow
   repository: https://huggingface.co/CYHcyh66
   repository_label: Hugging Face
   slides_url: /slides/previous-research/?project=mechanics-llm

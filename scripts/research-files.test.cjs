@@ -2,10 +2,20 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../assets/js/research-files.js'),'utf8').replace('export function','function');
-function setup({blockedStorage=false,nested=false,motion=false}={}){
+function setup({blockedStorage=false,nested=false,motion=false,animatedImage=false}={}){
   const files=nested?Array.from({length:13},(_,i)=>'/files/research/figure-'+i+'.pdf'):[motion?'/images/research/first.mp4':'/images/research/first.gif','/files/research/second.pdf'];
   const outer={open:false,matches:()=>true},groups=[{open:false,matches:()=>true},{open:false,matches:()=>true},{open:false,matches:()=>true}];
-  const links=files.map((file,i)=>({getAttribute:()=>file,querySelector:()=>({alt:'Original image',currentSrc:'/images/research/thumbnail.webp',getAttribute:name=>name==='poster'&&motion&&i===0?'/images/research/poster.webp':name==='src'?file.replace('/files/','/images/').replace(/\.pdf$/,'.png'):null}),closest(){
+  const links=files.map((file,i)=>({getAttribute:()=>file,querySelector:()=>({
+    alt:'Original image',currentSrc:'/images/research/thumbnail.webp',
+    getAttribute(name){
+      if(animatedImage&&i===0){
+        if(name==='data-animation-poster')return '/images/research/first.opening.webp';
+        if(name==='data-animation-src'||name==='src')return '/images/research/first.display-motion.avif';
+      }
+      if(name==='poster'&&motion&&i===0)return '/images/research/poster.webp';
+      return name==='src'?file.replace('/files/','/images/').replace(/\.pdf$/,'.png'):null;
+    }
+  }),dataset: animatedImage&&i===0?{readerImage:file}:undefined,closest(){
     if(!nested)return null;
     const group=groups[i<7?0:i<10?1:2];return !group.open?group:!outer.open?outer:null;
   }}));
@@ -41,6 +51,15 @@ test('an animation is the first research item and carries its static poster to t
   assert.deepEqual(app.writes[0][1].items.map(item=>item.file),app.files);
   assert.equal(app.writes[0][1].items[0].image,'/images/research/poster.webp');
   assert.equal(new URL(app.navigations[0].url).searchParams.get('file'),app.files[0]);
+});
+test('animated images carry their opening frame separately from the original copy source',()=>{
+  const app=setup({animatedImage:true});
+  app.click();
+  const items=app.writes[0][1].items;
+  assert.equal(items[0].image,app.files[0]);
+  assert.equal(items[0].animation,'/images/research/first.display-motion.avif');
+  assert.equal(items[0].poster,'/images/research/first.opening.webp');
+  assert.equal(items[1].poster,undefined);
 });
 test('intent prepares the exact reader URL without navigation or extra context writes',()=>{
   const app=setup();for(const name of ['pointerover','pointerdown','focusin'])app.events[name]({target:{closest:()=>app.links[0]}});
