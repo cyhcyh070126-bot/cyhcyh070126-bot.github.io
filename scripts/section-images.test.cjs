@@ -75,9 +75,9 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     addEventListener: (name, fn) => { windowEvents[name] = fn; },
     matchMedia: () => ({ matches: reducedMotion })
   };
-  const observers = [];
+  const observers = [], observerOptions = [];
   if (observe) window.IntersectionObserver = class {
-    constructor(fn) { observers.push(fn); }
+    constructor(fn, options) { observers.push(fn); observerOptions.push(options); }
     observe() {}
     unobserve() {}
   };
@@ -98,7 +98,7 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     URL, Promise, WeakMap, navigator: { connection }, window, document,
     location: { href: 'https://example.com' + pathname, origin: 'https://example.com', pathname }
   });
-  return { window, images, hosts, requests, hints, idle, events, decoded, cleared, observers,
+  return { window, images, hosts, requests, hints, idle, events, decoded, cleared, observers, observerOptions,
     scroll() { windowEvents.scroll(); },
     setVisibility(state) { document.visibilityState = state; events.visibilitychange(); },
     intersect: (indexes, observer = 0, isIntersecting = true) =>
@@ -114,11 +114,15 @@ test('no idle task fetches distant figures after the visible image decodes', asy
   assert.ok(app.images.slice(1).every(img => img.loading === 'lazy'));
 });
 
-test('section navigation prepares the next three images without warming earlier figures', () => {
-  const app = setup();
+test('section navigation gives only the first target poster immediate priority', () => {
+  const app = setup(undefined, true);
+  app.window.sitePrepareSection('#second', false);
+  assert.equal(app.images[3].fetchPriority, 'low');
   app.window.sitePrepareSection('#second', true);
-  assert.deepEqual(app.images.filter(img => img.fetchPriority === 'high').map(img => img.index), [3, 4, 5]);
-  assert.ok(app.images.slice(0, 3).every(img => img.loading === 'lazy'));
+  assert.equal(app.images[3].fetchPriority, 'high');
+  app.window.sitePrepareSection('#second', false);
+  assert.equal(app.images[3].fetchPriority, 'high');
+  assert.ok(app.images.filter(img => img.index !== 3).every(img => img.loading === 'lazy'));
 });
 
 test('data saver skips speculative section jumps; explicit navigation and visible animations still work', () => {
@@ -319,8 +323,9 @@ test('video previews stream only when visible and play once before restoring the
   assert.equal(setup({ saveData: true }, true, -1, [video]).observers.length, 1);
 });
 
-test('collapsed figures stay lazy while the adjacent visible figure is made eager', () => {
+test('opening a figure gallery only prioritizes posters actually in the viewport', () => {
   const app=setup(undefined,true);
+  assert.equal(app.observerOptions[0]?.rootMargin, undefined);
   app.hosts.slice(0,3).forEach(host => { host.closed = true; });
   app.intersect([0,1,3]);
   assert.ok(app.images.slice(0,3).every(img => img.loading === 'lazy'));
@@ -328,7 +333,10 @@ test('collapsed figures stay lazy while the adjacent visible figure is made eage
   assert.equal(app.images[4].loading,'lazy');
   app.hosts.slice(0,3).forEach(host => { host.closed = false; });
   app.events.toggle({target:{open:true,matches:()=>true,querySelectorAll:()=>app.images.slice(0,3)}});
-  assert.ok(app.images.slice(0,3).every(img=>img.loading==='eager'&&img.fetchPriority==='high'));
+  assert.ok(app.images.slice(0,3).every(img => img.loading === 'lazy'));
+  app.intersect([0,1]);
+  assert.ok(app.images.slice(0,2).every(img => img.loading === 'eager' && img.fetchPriority === 'high'));
+  assert.equal(app.images[2].loading, 'lazy');
 });
 
 test('explicit figure navigation reveals the fold before preparing images; hover does not', () => {
@@ -338,5 +346,6 @@ test('explicit figure navigation reveals the fold before preparing images; hover
   app.window.sitePrepareSection('#second',false);assert.equal(calls,0);
   assert.ok(app.images.slice(3).every(img=>img.loading==='lazy'));
   app.window.sitePrepareSection('#second',true);assert.equal(calls,1);
-  assert.ok(app.images.slice(3).every(img=>img.loading==='eager'));
+  assert.equal(app.images[3].loading, 'eager');
+  assert.ok(app.images.slice(4).every(img=>img.loading==='lazy'));
 });

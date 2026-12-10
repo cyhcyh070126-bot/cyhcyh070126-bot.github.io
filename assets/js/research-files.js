@@ -43,7 +43,7 @@ if (Object.keys(groups).length) {
     const link=event.target.closest?.('.research-card > a[href]');
     if(link?.closest('details.project-figures:not([open])'))return;
     const entry=entries.get(link);
-    if(entry&&window.siteWarmLink)window.siteWarmLink(readerUrl(entry));
+    if(entry&&window.siteWarmLink)window.siteWarmLink(readerUrl(entry),event);
   }
   ['pointerover','pointerdown','focusin'].forEach(name=>document.addEventListener(name,prepareReader,{passive:true}));
   document.addEventListener('toggle',event=>{
@@ -53,8 +53,9 @@ if (Object.keys(groups).length) {
       .find(candidate=>!candidate.closest('details.project-figures:not([open])'));
     const entry=entries.get(link);
     if(entry){
-      if(!link.hasAttribute?.('data-no-prefetch'))window.siteWarmLink(entry.file);
-      window.siteWarmLink(readerUrl(entry));
+      const pdf=/\.pdf$/i.test(entry.file);
+      if(!pdf&&!link.hasAttribute?.('data-no-prefetch'))window.siteWarmLink(entry.file);
+      window.siteWarmLink(readerUrl(entry),{shellOnly:pdf});
     }
   },true);
   document.addEventListener('click', event => {
@@ -70,6 +71,8 @@ if (Object.keys(groups).length) {
     // Avoid the host browser's new-tab start screen on ordinary figure clicks.
     // Modified clicks and native context-menu actions still use the original href.
     event.preventDefault();
-    location.assign(readerUrl(entry));
+    const reader=readerUrl(entry);
+    if(/\.pdf$/i.test(entry.file))window.siteWarmLink?.(reader,event);
+    location.assign(reader);
   });
 }

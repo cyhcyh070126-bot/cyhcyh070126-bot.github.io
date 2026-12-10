@@ -37,7 +37,7 @@
   }
   function prepare(img, priority) {
     if (folded(img)) return;
-    img.fetchPriority = priority;
+    if (img.fetchPriority !== "high") img.fetchPriority = priority;
     img.loading = "eager";
   }
   function preloadNearby() {
@@ -73,15 +73,14 @@
     preloading = true;
     document.head.appendChild(hint);
   }
-  // Scrolling deserves the same priority as an explicit section jump.
-  // Keep the existing responsive source and full-resolution PDF/image link.
+  // Visible images can jump the queue. Leave other posters to native lazy loading.
   if (window.IntersectionObserver) {
-    var nearby = new window.IntersectionObserver(function (entries) {
+    var visibleImages = new window.IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) prepare(entry.target, "high");
       });
-    }, { rootMargin: "400px 0px" });
-    images.forEach(function (img) { nearby.observe(img); });
+    });
+    images.forEach(function (img) { visibleImages.observe(img); });
   }
   function updateAnimation(state) {
     var visible = state.nearby && document.visibilityState !== "hidden";
@@ -202,7 +201,7 @@
       var url = new URL(href, location.href);
       if (url.origin !== location.origin || url.pathname !== location.pathname || !url.hash) return;
       var target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
-      if (target) followingImages(target, images, 3).forEach(function (img) { prepare(img, "high"); });
+      if (target) followingImages(target, images, 1).forEach(function (img) { prepare(img, urgent ? "high" : "low"); });
     } catch (_) { /* Invalid or external anchors are handled by native navigation. */ }
   };
   // Prepare the current deep link immediately, before any background work.
@@ -213,7 +212,5 @@
   document.addEventListener("toggle", function (event) {
     if (!event.target.matches || !event.target.matches("details.project-figures")) return;
     previewStates.forEach(updateAnimation);
-    if (!event.target.open) return;
-    Array.from(event.target.querySelectorAll(selector)).slice(0, 3).forEach(function (img) { prepare(img, "high"); });
   }, true);
 })();

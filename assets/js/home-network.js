@@ -301,12 +301,10 @@
       point.vy += dy / distance * strength;
     }
   }
-  function resize() {
+  function resize(clearOnUnchanged = false) {
     // One viewport-sized canvas follows the whole page without allocating
     // a canvas as tall as the document. The fixed masthead remains clear.
     const top = masthead.getBoundingClientRect().height;
-    canvasTop = top;
-    const redraw = clearInteraction();
     const nextWidth = document.documentElement.clientWidth;
     const nextHeight = Math.max(0, Math.round(window.innerHeight - top));
     const viewportArea = Math.max(1, nextWidth * nextHeight);
@@ -315,8 +313,15 @@
     const ratio = Math.min(window.devicePixelRatio || 1, Math.max(1.5, Math.min(2, budgetedRatio)));
     const pixelWidth = Math.round(nextWidth * ratio);
     const pixelHeight = Math.round(nextHeight * ratio);
-    canvas.style.top = `${top}px`;
-    if (nextWidth === width && nextHeight === height && canvas.width === pixelWidth && canvas.height === pixelHeight) {
+    const dimensionsChanged = nextWidth !== width || nextHeight !== height || canvas.width !== pixelWidth || canvas.height !== pixelHeight;
+    const moved = top !== canvasTop;
+    if (moved) {
+      canvasTop = top;
+      canvas.style.top = `${top}px`;
+    }
+    // An expanding section can resize the document without changing this fixed canvas.
+    const redraw = (dimensionsChanged || moved || clearOnUnchanged) && clearInteraction();
+    if (!dimensionsChanged) {
       if (redraw) paint();
       return;
     }
@@ -338,7 +343,7 @@
   }
   reducedMotion.addEventListener('change', () => { paused = reducedMotion.matches; sync(); });
   document.addEventListener('visibilitychange', sync);
-  window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('resize', () => resize(true), { passive: true });
   // Listen on the window: the decorative canvas must never intercept links or images.
   window.addEventListener('pointermove', trackPointer, { passive: true });
   window.addEventListener('click', repelFromClick, { passive: true });
@@ -351,7 +356,7 @@
     visible = rect.bottom > 0 && rect.top < window.innerHeight;
     sync();
   });
-  const sizeObserver = new ResizeObserver(resize);
+  const sizeObserver = new ResizeObserver(() => resize());
   sizeObserver.observe(host);
   sizeObserver.observe(masthead);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(canvas);

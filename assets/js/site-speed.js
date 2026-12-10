@@ -36,6 +36,8 @@
   var connected = new Set();
   var assetCount = 0;
   var readerCount = 0;
+  var pdfHovers = new Map();
+  var pdfHoverDelay = 180;
   function connect(href) {
     if (constrained()) return;
     try {
@@ -48,13 +50,49 @@
       document.head.appendChild(hint);
     } catch (_) { /* Native navigation still handles invalid links. */ }
   }
-  function warm(href) {
+  function hoverPdf(href, event) {
+    var link = event.target.closest && event.target.closest("a[href]");
+    if (!link) return;
+    var pending = pdfHovers.get(link);
+    if (!pending) {
+      if (event.relatedTarget && link.contains(event.relatedTarget)) return;
+      pending = { urls: new Set() };
+      pending.timer = window.setTimeout(function () {
+        pdfHovers.delete(link);
+        if (link.isConnected === false || document.visibilityState === "hidden" ||
+            link.closest("details.project-figures:not([open])")) return;
+        pending.urls.forEach(function (url) { warm(url); });
+      }, pdfHoverDelay);
+      pdfHovers.set(link, pending);
+    }
+    pending.urls.add(href);
+  }
+  function cancelPdfHover(event) {
+    var link = event.target.closest && event.target.closest("a[href]");
+    if (!link || (event.type === "pointerout" && event.relatedTarget && link.contains(event.relatedTarget))) return;
+    var pending = pdfHovers.get(link);
+    if (!pending) return;
+    window.clearTimeout(pending.timer);
+    pdfHovers.delete(link);
+  }
+  function warm(href, intent) {
     if (window.sitePrepareSection) window.sitePrepareSection(href, false);
     if (constrained()) return;
     var item = destination(href, location.href);
     if (!item) { connect(href); return; }
     var readerFile = item.type === "reader" && new URL(new URL(item.url).searchParams.get("file") || "", location.href);
-    if (readerFile && readerFile.origin === new URL(location.href).origin && /^\/files\/(?:research\/[^/]+|Yanghao_Chen_(?:CV|Research_Statement|Personal_Statement))\.pdf$/i.test(readerFile.pathname)) {
+    var pdfReader = readerFile && readerFile.origin === new URL(location.href).origin && /^\/files\/(?:research\/[^/]+|Yanghao_Chen_(?:CV|Research_Statement|Personal_Statement))\.pdf$/i.test(readerFile.pathname);
+    var pdfAsset = item.type === "asset" && /\.pdf$/i.test(new URL(item.url).pathname);
+    if (intent?.shellOnly && pdfAsset) return;
+    if (pdfReader || pdfAsset) {
+      // A cursor crossing a PDF link is not a request for its bytes or viewer.
+      if (intent?.type === "pointerover") {
+        hoverPdf(item.url, intent);
+        return;
+      }
+      if (intent?.target) cancelPdfHover(intent);
+    }
+    if (pdfReader && !intent?.shellOnly) {
       // Only a PDF intent warms the PDF engine; GIF/PNG readers never pay this cost.
       ["pdf.min.mjs", "pdf.worker.min.mjs", "pdf_viewer.mjs", "pdf_viewer.css"].forEach(function (file) {
         var asset = new URL("/assets/vendor/pdfjs-5.6.205/" + file, location.href).href;
@@ -88,14 +126,16 @@
     document.head.appendChild(hint);
   }
   window.siteWarmLink = warm;
-  function intent(event) {
+  function linkIntent(event) {
     var link = event.target.closest && event.target.closest("a[href]");
     if (link && !(link.closest && link.closest("details.project-figures:not([open])")) &&
-        !link.hasAttribute("download") && !link.hasAttribute("data-no-prefetch")) warm(link.href);
+        !link.hasAttribute("download") && !link.hasAttribute("data-no-prefetch")) warm(link.href, event);
   }
-  document.addEventListener("pointerover", intent, { passive: true });
-  document.addEventListener("pointerdown", intent, { passive: true });
-  document.addEventListener("focusin", intent);
+  document.addEventListener("pointerover", linkIntent, { passive: true });
+  document.addEventListener("pointerout", cancelPdfHover, { passive: true });
+  document.addEventListener("pointercancel", cancelPdfHover, { passive: true });
+  document.addEventListener("pointerdown", linkIntent, { passive: true });
+  document.addEventListener("focusin", linkIntent);
   function warmPages() {
     if (document.visibilityState === "hidden") return;
     ["/", "/cv/", "/projects/"].forEach(warm);

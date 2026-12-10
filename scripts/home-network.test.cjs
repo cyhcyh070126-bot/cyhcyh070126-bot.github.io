@@ -40,7 +40,7 @@ function setup(reduce = false, random = Math.random) {
     Math: Object.assign(Object.create(Math), { random }),
     document,
     window,
-    ResizeObserver: class { observe() {} },
+    ResizeObserver: class { constructor(cb) { events.observedResize = cb; } observe() {} },
     IntersectionObserver: class { constructor(cb) { intersect = cb; } observe() {} },
     requestAnimationFrame: cb => { callbacks.set(++id, cb); return id; },
     cancelAnimationFrame: n => callbacks.delete(n)
@@ -445,5 +445,30 @@ test('resizing the background clears interaction and redraws just once', () => {
   app.events.resize();
   assert.equal(app.rings().length, 0);
   assert.equal(app.draws(), draws + 1);
+  assert.equal(app.callbacks.size, 1);
+});
+
+test('a document-only resize keeps the fixed background interaction intact', () => {
+  const app = setup(false, seededRandom()); app.visible(true); app.frame(100);
+  const { event } = clickNearPoint(app);
+  app.events.pointermove(event);
+  app.events.click(event); app.frame(200);
+  const pointer = [event.clientX, event.clientY - 64];
+  assert.ok(linksTo(app, pointer).length > 0);
+  assert.equal(app.rings().length, 1);
+  const draws = app.draws();
+
+  app.events.observedResize();
+  assert.equal(app.draws(), draws);
+  assert.equal(app.callbacks.size, 1);
+  app.frame(216);
+  assert.ok(linksTo(app, pointer).length > 0);
+  assert.equal(app.rings().length, 1);
+
+  app.window.innerHeight += 80;
+  app.events.observedResize();
+  assert.equal(app.draws(), draws + 2);
+  assert.equal(linksTo(app, pointer).length, 0);
+  assert.equal(app.rings().length, 0);
   assert.equal(app.callbacks.size, 1);
 });

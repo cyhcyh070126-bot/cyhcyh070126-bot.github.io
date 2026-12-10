@@ -24,14 +24,14 @@ function setup({blockedStorage=false,nested=false,motion=false,animatedImage=fal
   const nodes=[{classList:{contains:()=>true},querySelector:()=>({id:'project'})},...links.map((link,i)=>({
     id:'figure-'+i,classList:{contains:()=>false},querySelector:s=>s==='strong'?{textContent:'Figure '+i}:link
   }))];
-  const events={},writes=[],navigations=[],warm=[];
+  const events={},writes=[],navigations=[],warm=[],warmIntents=[];
   vm.runInNewContext(source,{URL,Map,document:{querySelectorAll:()=>nodes,
     scripts:[{src:'https://example.com/assets/js/research-files.js?v=abc'}],addEventListener:(name,fn)=>events[name]=fn},
     location:{origin:'https://example.com',assign(url){navigations.push({url,writesBeforeNavigation:writes.length});}},
     sessionStorage:{setItem(k,v){if(blockedStorage)throw new Error('blocked');writes.push([k,JSON.parse(v)]);}},
-    window:{siteWarmLink:url=>warm.push(url),open(){throw new Error('Normal figure clicks must never create a tab');}}});
+    window:{siteWarmLink(url,intent){warm.push(url);warmIntents.push(intent);},open(){throw new Error('Normal figure clicks must never create a tab');}}});
   const click=extra=>{const event={target:{closest:()=>links[0]},button:0,preventDefault(){this.prevented=true;},...extra};events.click(event);return event;};
-  return {click,writes,navigations,files,events,links,warm,outer,groups};
+  return {click,writes,navigations,files,events,links,warm,warmIntents,outer,groups};
 }
 test('normal figure clicks reuse the current tab and preserve ordered metadata',()=>{
   const app=setup(),event=app.click();
@@ -62,8 +62,9 @@ test('animated images carry their opening frame separately from the original cop
   assert.equal(items[1].poster,undefined);
 });
 test('intent prepares the exact reader URL without navigation or extra context writes',()=>{
-  const app=setup();for(const name of ['pointerover','pointerdown','focusin'])app.events[name]({target:{closest:()=>app.links[0]}});
+  const app=setup();for(const name of ['pointerover','pointerdown','focusin'])app.events[name]({type:name,target:{closest:()=>app.links[0]}});
   assert.equal(app.warm.length,3);assert.equal(app.writes.length,0);assert.equal(app.navigations.length,0);
+  assert.deepEqual(app.warmIntents.map(intent=>intent.type),['pointerover','pointerdown','focusin']);
   app.click();assert(app.warm.every(url=>url===app.navigations[0].url));
 });
 test('expanding a project prepares only its first original and reader, never the entire gallery',()=>{
@@ -78,11 +79,13 @@ test('nested toggles warm only a visible group and parent visibility is required
   const app=setup({nested:true});app.outer.open=true;app.events.toggle({target:app.outer});
   assert.equal(app.warm.length,0,'Opening only the outer disclosure must not fetch hidden children');
   app.groups[2].open=true;app.events.toggle({target:app.groups[2]});
-  assert.equal(app.warm[0],app.files[10]);assert.equal(new URL(app.warm[1]).searchParams.get('file'),app.files[10]);
+  assert.equal(app.warm.length,1);
+  assert.equal(new URL(app.warm[0]).searchParams.get('file'),app.files[10]);
+  assert.equal(app.warmIntents[0].shellOnly,true,'Opening a PDF gallery only warms its reader shell');
   app.outer.open=false;app.events.toggle({target:app.groups[2]});
-  app.events.pointerover({target:{closest:()=>app.links[10]}});assert.equal(app.warm.length,2,'An open child under a closed parent remains cold');
+  app.events.pointerover({target:{closest:()=>app.links[10]}});assert.equal(app.warm.length,1,'An open child under a closed parent remains cold');
   app.outer.open=true;app.groups[1].open=true;app.events.toggle({target:app.outer});
-  assert.equal(app.warm[2],app.files[7],'The first visible group can be Bracket while Cylinder stays closed');
+  assert.equal(new URL(app.warm[1]).searchParams.get('file'),app.files[7],'The first visible group can be Bracket while Cylinder stays closed');
 });
 test('nested wrappers preserve all thirteen ordered reader items across group boundaries',()=>{
   const app=setup({nested:true});app.outer.open=true;app.groups[1].open=true;
