@@ -122,8 +122,8 @@ test('case overviews are large first figures and preserve the remaining cards an
     if(/\/(?:bracket_grf_stress_comparison_v1|bracket_coupled_displacement_comparison|bracket_coupled_stress_comparison)\.pdf/.test(card))card=card.replace(/ sizes="[^"]*"/g,'');
     return card;
   });
-  assert.deepEqual(existingCards(after),existingCards(before));assert.equal(cards(after).length,35);
-  assert(cards(after).every(card=>/<a\b[^>]* href="[^\"]+" target="_self"/.test(card)),'Even pre-script/native figure clicks must stay in the same tab');
+  assert.deepEqual(existingCards(after),existingCards(before));assert.equal(cards(after).length,32);
+  assert(cards(after).every(card=>/<a href="[^\"]+" target="_self"/.test(card)),'Even pre-script/native figure clicks must stay in the same tab');
   const anchors=s=>[...s.matchAll(/<a\b[^>]+>/g)].map(m=>m[0]).filter(tag=>!/_workflow_overview(?:_v\d+)?\.pdf/.test(tag)&&!approved.test(tag));assert.deepEqual(anchors(after),anchors(before));
   const folds=[],stack=[];
   for(const match of after.matchAll(/<details\b[^>]*>|<\/details>/g)){
@@ -131,7 +131,7 @@ test('case overviews are large first figures and preserve the remaining cards an
     else stack.push({start:match.index+match[0].length,group:match[0].includes('project-figures--group')});
   }
   assert.equal(folds.length,7);
-  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[19,9,5,2]);
+  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[19,7,5,1]);
   assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[7,7,5]);
   for(const [fold,name] of folds.filter(f=>f.group).map((fold,i)=>[fold,['cylinder','bracket','fiber100'][i]])){
     assert(cards(fold.body)[0].includes('/'+name+'_workflow_overview'+(name==='cylinder'?'_v2':name==='fiber100'?'_v3':'')+'.pdf'));

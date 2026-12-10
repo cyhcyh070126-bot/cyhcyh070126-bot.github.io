@@ -23,18 +23,10 @@ test('navigation image warming uses posters and skips animations', () => {
 });
 
 function setup(connection) {
-  const links = [], events = {}, idle = [], timers = new Map();
-  let elapsed = 0, nextTimer = 0;
-  const window = {
-    requestIdleCallback: fn => idle.push(fn),
-    setTimeout(fn, delay) {
-      timers.set(++nextTimer, { fn, at: elapsed + delay });
-      return nextTimer;
-    },
-    clearTimeout: id => timers.delete(id)
-  };
+  const links = [], events = {}, idle = [];
+  const window = { requestIdleCallback: fn => idle.push(fn) };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/js/site-speed.js'), 'utf8'), {
-    URL, Set, Map, location: { href: origin + '/' }, navigator: { connection }, window,
+    URL, Set, location: { href: origin + '/' }, navigator: { connection }, window,
     document: {
       visibilityState: 'visible',
       head: { appendChild: link => links.push(link) },
@@ -42,15 +34,7 @@ function setup(connection) {
       addEventListener: (name, handler) => { events[name] = handler; }
     }
   });
-  const advance = delay => {
-    elapsed += delay;
-    for (const [id, pending] of timers) {
-      if (pending.at > elapsed) continue;
-      timers.delete(id);
-      pending.fn();
-    }
-  };
-  return { links, events, idle, window, advance };
+  return { links, events, idle, window };
 }
 
 test('idle warming only downloads the two other documents and deduplicates section links', () => {
@@ -127,70 +111,4 @@ test('link intent inside an open inner group stays cold while an outer group is 
   assert.equal(app.links.length,0);
   outer.open=true;app.events.pointerover({target:{closest:()=>link}});
   assert.deepEqual(app.links.map(l=>l.href),[link.href]);
-});
-
-function pdfIntent() {
-  const href = origin + '/files/research/figure.pdf';
-  const reader = origin + '/research-viewer/?file=' + encodeURIComponent(new URL(href).pathname);
-  const child = { closest: () => link };
-  const link = { href, closest: () => null, contains: other => other === child, hasAttribute: () => false };
-  const event = (type, relatedTarget) => ({ type, target: child, relatedTarget });
-  return { href, reader, event, child };
-}
-
-test('passing over a PDF cancels both the original and reader prefetch',()=>{
-  for (const leave of ['pointerout', 'pointercancel']) {
-    const app = setup();
-    const { reader, event } = pdfIntent();
-    app.events.pointerover(event('pointerover'));
-    app.window.siteWarmLink(reader,event('pointerover'));
-    app.advance(100);
-    app.events[leave](event(leave));
-    app.advance(300);
-    assert.equal(app.links.length,0);
-  }
-});
-
-test('deliberate PDF hover warms once after the delay and movement within the link does not interrupt it',()=>{
-  const app = setup();
-  const { href, reader, event, child } = pdfIntent();
-  app.events.pointerover(event('pointerover'));
-  app.window.siteWarmLink(reader,event('pointerover'));
-  app.advance(100);
-  app.events.pointerout(event('pointerout',child));
-  app.events.pointerover(event('pointerover',child));
-  app.window.siteWarmLink(reader,event('pointerover',child));
-  app.advance(79);
-  assert.equal(app.links.length,0);
-  app.advance(1);
-  assert.deepEqual(app.links.filter(link=>[href,reader].includes(link.href)).map(link=>link.href),[href,reader]);
-  assert.equal(app.links.filter(link=>link.href.includes('/pdfjs-')).length,4);
-});
-
-test('PDF pointer press and keyboard focus do not wait for the hover timer',()=>{
-  for (const activation of ['pointerdown','focusin']) {
-    const app = setup();
-    const { href, reader, event } = pdfIntent();
-    app.events.pointerover(event('pointerover'));
-    app.window.siteWarmLink(reader,event('pointerover'));
-    app.advance(20);
-    app.events[activation](event(activation));
-    app.window.siteWarmLink(reader,event(activation));
-    assert.deepEqual(app.links.filter(link=>[href,reader].includes(link.href)).map(link=>link.href),[href,reader]);
-    assert.equal(app.links.filter(link=>link.href.includes('/pdfjs-')).length,4);
-    const count = app.links.length;
-    app.advance(500);
-    assert.equal(app.links.length,count);
-  }
-});
-
-test('warming a PDF shell only skips its file and engine until later explicit intent',()=>{
-  const app = setup();
-  const { href, reader, event } = pdfIntent();
-  app.window.siteWarmLink(href,{shellOnly:true});
-  app.window.siteWarmLink(reader,{shellOnly:true});
-  assert.deepEqual(app.links.map(link=>link.href),[origin+'/research-viewer/reader.js',reader]);
-  app.window.siteWarmLink(reader,event('focusin'));
-  assert.equal(app.links.filter(link=>link.href.includes('/pdfjs-')).length,4);
-  assert.equal(app.links.filter(link=>link.href===reader).length,1);
 });

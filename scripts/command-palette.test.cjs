@@ -2,7 +2,6 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
 const { normalize, searchEntries, indexEntries, repositoryEntry, buildEntries, applicationPdfReader } = require('../assets/js/command-palette.js');
 const root = path.join(__dirname, '..');
 
@@ -48,7 +47,6 @@ test('all application PDF links share the reader route while unrelated and exter
       assert.equal(reader.searchParams.get('document'),key);
       assert.equal(reader.searchParams.get('from'),'site');
       assert.equal(reader.searchParams.get('v'),'release');
-      assert.equal(reader.searchParams.get('return'),'/cv/?v=current#academic-background');
     }
   }
   for (const href of ['https://other.com/files/Yanghao_Chen_CV.pdf','/files/research/a.pdf','/cv/','mailto:a@example.com','javascript:void(0)']) {
@@ -82,50 +80,6 @@ test('no clipboard action; no remote search provider; inert index parsing', () =
   assert.doesNotMatch(js, /navigator\.clipboard|execCommand|copy email/i);
   assert.match(js, /createElement\("template"\)/);
   assert.match(js, /fetch\(dialog\.dataset\.indexUrl/);
-});
-
-test('search stays idle without intent and warms only after sustained hover or focus', () => {
-  function setup() {
-    const events = new Map(), timers = new Map();
-    let reads = 0, requests = 0, idles = 0, nextTimer = 0;
-    const element = { addEventListener() {}, setAttribute() {}, removeAttribute() {}, replaceChildren() {} };
-    const dialog = {
-      ...element, dataset: { indexUrl: '/search-index.json' }, showModal() {},
-      querySelector: () => element
-    };
-    const trigger = { addEventListener: (name, callback) => events.set(name, callback) };
-    vm.runInNewContext(fs.readFileSync(path.join(root, 'assets/js/command-palette.js'), 'utf8'), {
-      document: { ...element, querySelector: () => trigger, getElementById: id => id === 'site-search' ? dialog : element },
-      navigator: {},
-      window: { requestIdleCallback() { idles++; }, setTimeout() { idles++; } },
-      setTimeout(fn, delay) { const id = ++nextTimer; timers.set(id, { fn, delay }); return id; },
-      clearTimeout: id => timers.delete(id),
-      sessionStorage: { getItem() { reads++; return null; } },
-      fetch() { requests++; return new Promise(() => {}); },
-      AbortController
-    });
-    return { events, timers, counts: () => [idles, reads, requests] };
-  }
-
-  const hover = setup();
-  assert.deepEqual(hover.counts(), [0, 0, 0]);
-  hover.events.get('pointerenter')({ pointerType: 'touch' });
-  assert.equal(hover.timers.size, 0);
-  hover.events.get('pointerenter')({ pointerType: 'mouse' });
-  assert.deepEqual(hover.counts(), [0, 0, 0]);
-  hover.events.get('pointerleave')();
-  assert.equal(hover.timers.size, 0);
-  hover.events.get('pointerenter')({ pointerType: 'mouse' });
-  const [timer] = hover.timers.values();
-  assert.equal(timer.delay, 150);
-  timer.fn();
-  assert.deepEqual(hover.counts(), [0, 1, 1]);
-  hover.events.get('focus')();
-  assert.deepEqual(hover.counts(), [0, 1, 1]);
-
-  const focus = setup();
-  focus.events.get('focus')();
-  assert.deepEqual(focus.counts(), [0, 1, 1]);
 });
 
 test('both CV search entries retain the versioned original and use the reader on normal clicks', () => {

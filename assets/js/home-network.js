@@ -30,16 +30,6 @@
   const degree = new Uint8Array(maxPoints);
   const candidates = [];
   const candidatePool = [];
-  const minimumDegrees = [2, 6];
-  const pointerPoints = new Array(6);
-  const pointerDistances = new Float64Array(pointerPoints.length);
-  const lineColors = [];
-  const pointColors = [];
-  function cachedColor(cache, rgb, alpha) {
-    // An 8-bit alpha palette avoids rebuilding CSS strings every frame.
-    const index = Math.round(alpha * 255);
-    return cache[index] || (cache[index] = `rgba(${rgb}, ${index / 255})`);
-  }
   function populate() {
     const count = Math.min(maxPoints, Math.max(36, Math.round(width * height / 19000)));
     // Retain existing particles on resize (including mobile browser chrome).
@@ -176,7 +166,7 @@
     edges.clear();
     degree.fill(0);
     // Give sparsely connected points a turn before filling denser clusters.
-    for (const minimum of minimumDegrees) {
+    for (const minimum of [2, 6]) {
       for (const { i, j, key } of candidates) {
         if (edges.has(key) || degree[i] >= 6 || degree[j] >= 6) continue;
         if (degree[i] >= minimum && degree[j] >= minimum) continue;
@@ -190,36 +180,21 @@
       // Lift longer edges gently while still fading to zero at the cutoff.
       const visibility = proximity * (1 + 0.35 * (1 - proximity));
       context.lineWidth = 0.55 + depth * 0.55;
-      context.strokeStyle = cachedColor(lineColors, '215, 184, 108', (0.18 + depth * 0.14) * visibility * intensity);
+      context.strokeStyle = `rgba(215, 184, 108, ${(0.18 + depth * 0.14) * visibility * intensity})`;
       context.beginPath();
       context.moveTo(points[i].px, points[i].py);
       context.lineTo(points[j].px, points[j].py);
       context.stroke();
     }
     if (pointer.active) {
-      let nearbyCount = 0;
-      const reachSquared = reach * reach;
-      // Keep only the closest six. Compare squared distances and reuse the buffers.
-      for (const point of points) {
-        const dx = point.px - pointer.x, dy = point.py - pointer.y;
-        const distanceSquared = dx * dx + dy * dy;
-        if (distanceSquared >= reachSquared ||
-          (nearbyCount === pointerPoints.length && distanceSquared >= pointerDistances[nearbyCount - 1])) continue;
-        let slot = Math.min(nearbyCount, pointerPoints.length - 1);
-        while (slot > 0 && distanceSquared < pointerDistances[slot - 1]) {
-          pointerPoints[slot] = pointerPoints[slot - 1];
-          pointerDistances[slot] = pointerDistances[slot - 1];
-          slot--;
-        }
-        pointerPoints[slot] = point;
-        pointerDistances[slot] = distanceSquared;
-        nearbyCount = Math.min(nearbyCount + 1, pointerPoints.length);
-      }
-      for (let i = 0; i < nearbyCount; i++) {
-        const point = pointerPoints[i];
-        const proximity = 1 - Math.sqrt(pointerDistances[i]) / reach;
+      const nearby = points.map(point => ({ point, distance: Math.hypot(point.px - pointer.x, point.py - pointer.y) }))
+        .filter(({ distance }) => distance < reach)
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, 6);
+      for (const { point, distance } of nearby) {
+        const proximity = 1 - distance / reach;
         context.lineWidth = 0.8 + point.depth * 0.4;
-        context.strokeStyle = cachedColor(lineColors, '215, 184, 108', (0.36 + point.depth * 0.14) * proximity * intensity);
+        context.strokeStyle = `rgba(215, 184, 108, ${(0.36 + point.depth * 0.14) * proximity * intensity})`;
         context.beginPath();
         context.moveTo(point.px, point.py);
         context.lineTo(pointer.x, pointer.y);
@@ -228,7 +203,7 @@
     }
     for (const point of points) {
       const distantLift = 0.02 * (1 - point.depth);
-      context.fillStyle = cachedColor(pointColors, '220, 193, 127', (0.14 + point.depth * 0.14 + distantLift) * intensity);
+      context.fillStyle = `rgba(220, 193, 127, ${(0.14 + point.depth * 0.14 + distantLift) * intensity})`;
       context.beginPath();
       context.arc(point.px, point.py, 0.9 + point.depth * 1.1, 0, Math.PI * 2);
       context.fill();
@@ -258,7 +233,7 @@
     cancelAnimationFrame(frame);
     frame = 0;
     previous = 0;
-    if ((paused || !visible || document.hidden) && clearInteraction()) paint();
+    if (paused || !visible || document.hidden) clearInteraction();
     if (!paused && visible && !document.hidden) frame = requestAnimationFrame(tick);
   }
   function clearPointer() {
@@ -270,7 +245,7 @@
     const redraw = pointer.active || ripples.length > 0;
     pointer.active = false;
     ripples.length = 0;
-    return redraw;
+    if (redraw) paint();
   }
   function trackPointer(event) {
     if (paused || !visible || document.hidden || event.pointerType !== 'mouse') {
@@ -301,30 +276,17 @@
       point.vy += dy / distance * strength;
     }
   }
-  function resize(clearOnUnchanged = false) {
+  function resize() {
     // One viewport-sized canvas follows the whole page without allocating
     // a canvas as tall as the document. The fixed masthead remains clear.
     const top = masthead.getBoundingClientRect().height;
+    canvasTop = top;
+    clearInteraction();
     const nextWidth = document.documentElement.clientWidth;
     const nextHeight = Math.max(0, Math.round(window.innerHeight - top));
-    const viewportArea = Math.max(1, nextWidth * nextHeight);
-    // Retina rendering where the viewport fits, with the existing 1.5x cap on large surfaces.
-    const budgetedRatio = Math.sqrt(3_600_000 / viewportArea);
-    const ratio = Math.min(window.devicePixelRatio || 1, Math.max(1.5, Math.min(2, budgetedRatio)));
-    const pixelWidth = Math.round(nextWidth * ratio);
-    const pixelHeight = Math.round(nextHeight * ratio);
-    const dimensionsChanged = nextWidth !== width || nextHeight !== height || canvas.width !== pixelWidth || canvas.height !== pixelHeight;
-    const moved = top !== canvasTop;
-    if (moved) {
-      canvasTop = top;
-      canvas.style.top = `${top}px`;
-    }
-    // An expanding section can resize the document without changing this fixed canvas.
-    const redraw = (dimensionsChanged || moved || clearOnUnchanged) && clearInteraction();
-    if (!dimensionsChanged) {
-      if (redraw) paint();
-      return;
-    }
+    canvas.style.top = `${top}px`;
+    canvas.style.width = `${nextWidth}px`;
+    if (nextWidth === width && nextHeight === height) return;
     if (width > 0 && height > 0) {
       for (const point of points) {
         point.x *= nextWidth / width;
@@ -333,9 +295,9 @@
     }
     width = nextWidth;
     height = nextHeight;
-    canvas.width = pixelWidth;
-    canvas.height = pixelHeight;
-    canvas.style.width = `${width}px`;
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
     canvas.style.height = `${height}px`;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     populate();
@@ -343,7 +305,7 @@
   }
   reducedMotion.addEventListener('change', () => { paused = reducedMotion.matches; sync(); });
   document.addEventListener('visibilitychange', sync);
-  window.addEventListener('resize', () => resize(true), { passive: true });
+  window.addEventListener('resize', resize, { passive: true });
   // Listen on the window: the decorative canvas must never intercept links or images.
   window.addEventListener('pointermove', trackPointer, { passive: true });
   window.addEventListener('click', repelFromClick, { passive: true });
@@ -356,7 +318,7 @@
     visible = rect.bottom > 0 && rect.top < window.innerHeight;
     sync();
   });
-  const sizeObserver = new ResizeObserver(() => resize());
+  const sizeObserver = new ResizeObserver(resize);
   sizeObserver.observe(host);
   sizeObserver.observe(masthead);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(canvas);

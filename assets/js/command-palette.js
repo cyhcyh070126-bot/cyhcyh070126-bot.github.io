@@ -17,7 +17,6 @@
       reader.searchParams.set("file", file.pathname + file.search + file.hash);
       reader.searchParams.set("from", "site");
       if (file.searchParams.get("v")) reader.searchParams.set("v", file.searchParams.get("v"));
-      reader.searchParams.set("return", here.pathname + here.search + here.hash);
       return reader.href;
     } catch (_) { return null; }
   }
@@ -235,10 +234,12 @@
     var destination = applicationPdfReader(link.href, location.href);
     if (!destination) return false;
     event.preventDefault();
+    var reader = new URL(destination);
+    reader.searchParams.set("return", location.pathname + location.search + location.hash);
     try {
       sessionStorage.setItem("research-reader-context", JSON.stringify({returnPosition:{url:location.href,x:window.scrollX || 0,y:window.scrollY || 0}}));
     } catch (_) {}
-    location.assign(destination);
+    location.assign(reader.href);
     return true;
   }
   document.addEventListener("click", function (event) {
@@ -248,7 +249,7 @@
     var link = event.target.closest && event.target.closest("a[href]");
     if (!link || link.hasAttribute("download") || !window.siteWarmLink) return;
     var reader = applicationPdfReader(link.href, location.href);
-    if (reader) window.siteWarmLink(reader, event);
+    if (reader) window.siteWarmLink(reader);
   }
   ["pointerover", "pointerdown", "focusin"].forEach(function (name) { document.addEventListener(name, prepareApplicationPdf, {passive:true}); });
   var dialog = document.getElementById("site-search");
@@ -274,7 +275,6 @@
   var selected = -1;
   var previousFocus = null;
   var announceTimer;
-  var hoverTimer;
   trigger.hidden = false;
   if (/Mac|iPhone|iPad/.test(navigator.platform || "")) trigger.querySelector("kbd").textContent = "⌘ K";
 
@@ -289,7 +289,7 @@
     if (selected < 0) { input.removeAttribute("aria-activedescendant"); return; }
     options[selected].setAttribute("aria-selected", "true");
     input.setAttribute("aria-activedescendant", options[selected].id);
-    if (window.siteWarmLink && options[selected].href) window.siteWarmLink(options[selected].href, {shellOnly:true});
+    if (window.siteWarmLink && options[selected].href) window.siteWarmLink(options[selected].href);
     if (scroll) options[selected].scrollIntoView({ block: "nearest" });
   }
   function clearResults() {
@@ -447,7 +447,6 @@
     announce((collection ? collection.title + ": " : "") + matches.length + (matches.length === 1 ? " result" : " results"));
   }
   function load() {
-    clearTimeout(hoverTimer);
     if (entries) { render(); return Promise.resolve(); }
     if (loading) return loading;
     clearResults();
@@ -498,12 +497,14 @@
     load();
   }
   trigger.addEventListener("click", open);
-  trigger.addEventListener("pointerenter", function (event) {
-    if (event.pointerType === "touch" || entries || loading) return;
-    hoverTimer = setTimeout(load, 150);
-  });
-  trigger.addEventListener("pointerleave", function () { clearTimeout(hoverTimer); });
+  trigger.addEventListener("pointerenter", load, { once: true });
   trigger.addEventListener("focus", load, { once: true });
+  // Prepare search before Ctrl K, without competing with the first paint.
+  var connection = navigator.connection;
+  if (!connection || (!connection.saveData && !/(^|-)2g$/.test(connection.effectiveType))) {
+    if (window.requestIdleCallback) window.requestIdleCallback(load, { timeout: 1500 });
+    else window.setTimeout(load, 600);
+  }
   dialog.querySelector(".site-search__close").addEventListener("click", function () { dialog.close(); });
   retry.addEventListener("click", load);
   back.addEventListener("click", goBack);

@@ -66,7 +66,6 @@ function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRende
   }};
   class MockImage {
     constructor(){this.style={};this.naturalWidth=1000;this.naturalHeight=500;images.push(this);}
-    remove(){const c=nodes['image-container'];c.children=c.children.filter(image=>image!==this);}
     getBoundingClientRect(){const c=nodes['image-container'];const width=parseFloat(this.style.width)||Math.min(1000,c.clientWidth,c.clientHeight*2),height=width/2;
       return {width,height,left:Math.max(0,(c.clientWidth-width)/2)-c.scrollLeft,top:44+Math.max(0,(c.clientHeight-height)/2)-c.scrollTop};}
   }
@@ -114,44 +113,6 @@ test('the optimized animation is displayed and the original GIF remains availabl
     image.onload();
     assert.equal(app.document.body.dataset.ready,'true');
   }
-});
-test('the opening frame paints while streaming and is removed when the animation finishes loading',async()=>{
-  const animation='/images/research/first.display-motion.avif',opening='/images/research/first.opening.webp';
-  const items=[{...cachedItems[0],animation,poster:opening},...cachedItems.slice(1)];
-  const app=setup({stored:storedContext({items})});await app.ready;
-  const [image,placeholder]=app.nodes['image-container'].children;
-  assert.equal(image.src,animation);
-  assert.equal(placeholder.src,opening);
-  assert.equal(image.style.gridArea,placeholder.style.gridArea);
-  assert.equal(placeholder.style.pointerEvents,'none');
-  placeholder.onload();
-  assert.equal(app.nodes.loading.hidden,true);
-  assert.equal(app.document.body.dataset.ready,'false','A poster is not the zoomable or exportable original');
-  image.onerror();
-  assert.equal(image.src,gif);
-  assert.equal(app.nodes['image-container'].children[1],placeholder,'Keep the poster during the original fallback request');
-  image.onload();
-  assert.deepEqual(app.nodes['image-container'].children,[image]);
-  assert.equal(image.style.gridArea,'');
-  assert.equal(app.copyMenus[0].getState().image,image);
-});
-test('the opening frame clears on early zoom or when navigating to a different figure',async()=>{
-  const items=[{...cachedItems[0],animation:'/images/research/first.display-motion.avif',poster:'/images/research/first.opening.webp'},cachedItems[2]];
-  const app=setup({stored:storedContext({items})});await app.ready;
-  const [image,placeholder]=app.nodes['image-container'].children;
-  image.onclick();
-  assert.deepEqual(app.nodes['image-container'].children,[image]);
-  assert.equal(placeholder.onload,null);
-  app.key('ArrowRight');await flush();app.key('ArrowLeft');await flush();
-  const [secondImage,secondPlaceholder]=app.nodes['image-container'].children;
-  const stalePosterLoad=secondPlaceholder.onload;
-  const stalePosterError=secondPlaceholder.onerror;
-  app.key('ArrowRight');await flush();
-  stalePosterLoad();secondImage.onload();
-  assert.equal(app.nodes.loading.hidden,false);
-  assert.equal(app.nodes['image-container'].children[0].src,png);
-  app.key('ArrowLeft');await flush();stalePosterError();
-  assert.equal(app.nodes['image-container'].children.length,2);
 });
 test('application PDFs keep the versioned original, skip the figure index and save the original filename',async()=>{
   for(const [documentName,name] of [['cv','CV'],['rs','Research_Statement'],['ps','Personal_Statement']]){
@@ -223,7 +184,6 @@ test('direct links and stale, blocked or invalid context safely use the normal i
     {stored:storedContext({items:[]})},{stored:storedContext({items:[cachedItems[1]]})},
     ...['https://example.org/file.gif','//example.org/file.gif','/private/file.gif','/images/research/%2e%2e%2fsecret.gif'].map(file=>({stored:storedContext({items:[cachedItems[0],{...cachedItems[1],file}]})})),
     ...['https://example.org/image.png','//example.org/image.png','/private/image.png','/images/research/%2e%2e%2fimage.png','/files/research/second.pdf'].map(image=>({stored:storedContext({items:[cachedItems[0],{...cachedItems[1],image}]})})),
-    {stored:storedContext({items:[{...cachedItems[0],poster:'//example.org/image.png'}]})},
     {stored:storedContext({items:[{...cachedItems[0],anchor:'bad#anchor'}]})}
   ]){
     const app=setup(settings);await app.ready;

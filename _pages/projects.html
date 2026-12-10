@@ -35,7 +35,7 @@ description: "Research projects in computational mechanics and scientific machin
   {% for project in section_projects %}
   <article class="project-list__item" aria-labelledby="{{ project.id }}" id="project-{{ project.id }}">
     <figure class="project-list__preview">
-      <a href="{{ project.preview_url | default: project.research_url | relative_url }}" aria-label="View {{ project.title | escape }} research details">
+      <a href="{{ project.research_url | relative_url }}" aria-label="View {{ project.title | escape }} research details">
         <picture>
           {% assign preview_variant = site.data.image_variants[project.preview] %}
           {% if preview_variant %}<source type="image/webp" srcset="{{ preview_variant.srcset }}" sizes="(max-width: 699px) min(400px, calc(100vw - 48px)), clamp(224px, calc(36vw - 32px), 400px)" />{% endif %}
