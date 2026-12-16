@@ -15,7 +15,7 @@
 <link rel="preload" as="image" href="{{ '/images/schools/johns-hopkins-university-shield.svg' | relative_url }}" fetchpriority="high">
 {% endif %}
 {% if page.projects_page %}
-{% assign priority_preview = site.data.projects.first.preview %}
+{% assign priority_preview = site.data.projects.first.preview_poster | default: site.data.projects.first.preview %}
 {% assign priority_variant = site.data.image_variants[priority_preview] %}
 <link rel="preload" as="image" href="{% if priority_variant %}{{ priority_variant.candidates.first.src | relative_url }}{% else %}{{ priority_preview | relative_url }}{% endif %}" {% if priority_variant %}type="image/webp" imagesrcset="{{ priority_variant.srcset }}" imagesizes="(max-width: 699px) min(400px, calc(100vw - 48px)), clamp(224px, calc(36vw - 32px), 400px)"{% endif %} fetchpriority="high">
 {% endif %}

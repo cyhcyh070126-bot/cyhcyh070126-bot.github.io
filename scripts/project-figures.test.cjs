@@ -111,41 +111,36 @@ test('reader return restores the captured viewport once, after folded layout and
     const invalid=setup({readerContext:JSON.stringify({returnPosition:point})});invalid.events.pageshow({persisted:true});await Promise.resolve();assert.equal(invalid.scrolls.length,0);
   }
 });
-test('case overviews are large first figures and preserve the remaining cards and prose',()=>{
-  const before=execFileSync('git',['show','HEAD:_pages/cv.md'],{cwd:root,encoding:'utf8'}).replace(/\r\n/g,'\n')
-    .replace(/(<a href="\/(?:files|images)\/research\/[^\"]+" target=")_blank(")/g,'$1_self$2');
-  const after=fs.readFileSync(path.join(root,'_pages/cv.md'),'utf8').replace(/\r\n/g,'\n');
+test('case animations precede static overviews and retain the other CV figures and prose',()=>{
+  // Compare only the authored text outside the new animations and two clarified captions.
+  const normalize = text => text.replace(/\r\n/g,'\n')
+    .replace(/<div class="research-gallery research-gallery--single research-gallery--overview">\n  <figure class="research-card" id="(?:cylinder|bracket|fiber)-solver-animation">[\s\S]*?<\/figure>\n<\/div>\n\n/g,'')
+    .replace(/--research-figure-start:\d+/g,'--research-figure-start')
+    .replace(/ id="pinn-(standard|artificial-viscosity)-workflow"/g,'')
+    .replace(' The rollout illustrates feedback using COMSOL frames.','')
+    .replace(' COMSOL frames illustrate both the prediction and the feedback sequence.','');
+  const before=execFileSync('git',['show','HEAD:_pages/cv.md'],{cwd:root,encoding:'utf8'});
+  const after=fs.readFileSync(path.join(root,'_pages/cv.md'),'utf8');
+  assert.equal(normalize(after),normalize(before));
   const cards=s=>[...s.matchAll(/<figure class="research-card[\s\S]*?<\/figure>/g)].map(m=>m[0]);
-  const approved=/\/(?:domain_decomposition_preview|subdomain_point_cloud_preview|cylinder_quad4_current_mesh|(?:cylinder|bracket|fiber100)_pointcloud_inputs)\.pdf/;
-  const existingCards=s=>cards(s).filter(card=>!/_workflow_overview(?:_v\d+)?\.pdf/.test(card)&&!approved.test(card)).map(card=>{
-    if(card.includes('/cylinder_subdomain_supports_1234.pdf'))card=card.replace('<strong>Non-Overlapping Domain Decomposition</strong>','<strong>Cylinder Subdomain Layout</strong>');
-    if(/\/(?:bracket_grf_stress_comparison_v1|bracket_coupled_displacement_comparison|bracket_coupled_stress_comparison)\.pdf/.test(card))card=card.replace(/ sizes="[^"]*"/g,'');
-    return card;
-  });
-  assert.deepEqual(existingCards(after),existingCards(before));assert.equal(cards(after).length,32);
-  assert(cards(after).every(card=>/<a href="[^\"]+" target="_self"/.test(card)),'Even pre-script/native figure clicks must stay in the same tab');
-  const anchors=s=>[...s.matchAll(/<a\b[^>]+>/g)].map(m=>m[0]).filter(tag=>!/_workflow_overview(?:_v\d+)?\.pdf/.test(tag)&&!approved.test(tag));assert.deepEqual(anchors(after),anchors(before));
+  assert.equal(cards(after).length,38);
+  for (const card of cards(after)) assert.match(card,/<a\b[^>]*href="[^"]+"[^>]*target="_self"/);
+  assert.deepEqual([...after.matchAll(/--research-figure-start:(\d+)/g)].map(m=>Number(m[1])),[0,8,16]);
   const folds=[],stack=[];
   for(const match of after.matchAll(/<details\b[^>]*>|<\/details>/g)){
     if(match[0].startsWith('</')){const fold=stack.pop();fold.body=after.slice(fold.start,match.index);folds.push(fold);}
     else stack.push({start:match.index+match[0].length,group:match[0].includes('project-figures--group')});
   }
   assert.equal(folds.length,7);
-  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[19,7,5,1]);
-  assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[7,7,5]);
+  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[22,9,5,2]);
+  assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[8,8,6]);
   for(const [fold,name] of folds.filter(f=>f.group).map((fold,i)=>[fold,['cylinder','bracket','fiber100'][i]])){
-    assert(cards(fold.body)[0].includes('/'+name+'_workflow_overview'+(name==='cylinder'?'_v2':name==='fiber100'?'_v3':'')+'.pdf'));
+    const [motion,overview]=cards(fold.body);
+    assert.match(motion,/data-no-prefetch/);
+    assert.match(motion,/data-animation-src="[^"]+\.avif"/);
+    assert.match(motion,/href="[^"]+\.gif"/);
+    assert(overview.includes('/'+name+'_workflow_overview'+(name==='cylinder'?'_v2':name==='fiber100'?'_v3':'')+'.pdf'));
     assert.equal(fold.body.match(/<div class="research-gallery[^\"]*">/)[0],'<div class="research-gallery research-gallery--single research-gallery--overview">');
   }
   for(const fold of folds)assert.doesNotMatch(fold.body,/class="cv-project(?: |")/,'Project text must remain outside the fold');
-  const outsideNoFigures=s=>{
-    const start=s.search(/<details class="project-figures(?: project-figures--nested)?" id="fem-neural-operator-figures">/);
-    let depth=0;
-    for(const match of s.slice(start).matchAll(/<details\b[^>]*>|<\/details>/g)){
-      depth+=match[0].startsWith('</')?-1:1;
-      if(depth===0)return s.slice(0,start)+s.slice(start+match.index+match[0].length);
-    }
-    throw new Error('NO disclosure must have a matching close');
-  };
-  assert.equal(outsideNoFigures(after),outsideNoFigures(before),'Project prose and other disclosures must stay unchanged');
 });

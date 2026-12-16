@@ -80,6 +80,18 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <summary aria-controls="fem-neural-operator-cylinder-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Cylinder</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="fem-neural-operator-cylinder-figures-content" style="--research-figure-start:0">
 <div class="research-gallery research-gallery--single research-gallery--overview">
+  <figure class="research-card" id="cylinder-solver-animation">
+    <a class="research-card__media-frame" href="/images/research/01-Quarter-Cylinder.gif" target="_self" rel="noopener noreferrer" aria-label="Open the quarter cylinder workflow animation" data-no-prefetch>
+      <img src="/images/research/01-Quarter-Cylinder.opening.webp" data-animation-src="/images/research/01-Quarter-Cylinder.display-motion-v2.avif" data-animation-fallback="/images/research/01-Quarter-Cylinder.gif" alt="Quarter cylinder. Follow interface displacements through the neural operator to Gauss-point stresses and back to the finite element solve. The animation uses 127 interface nodes. The reference mesh below uses 107." loading="lazy" decoding="async" width="1440" height="810" />
+    </a>
+    <figcaption>
+      <strong id="cylinder-solver-animation-title">Quarter cylinder · Hybrid solver workflow</strong><br>
+      Follow interface displacements through the neural operator to Gauss-point stresses and back to the finite element solve. The animation uses 127 interface nodes. The reference mesh below uses 107.
+    </figcaption>
+  </figure>
+</div>
+
+<div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card research-card--overview" id="cylinder-workflow-overview">
     <a href="/files/research/cylinder_workflow_overview_v2.pdf" target="_self" rel="noopener noreferrer">
       <picture><source type="image/webp" srcset="/images/research/cylinder_workflow_overview_v2.display-640.webp 640w, /images/research/cylinder_workflow_overview_v2.display-1280.webp 1280w, /images/research/cylinder_workflow_overview_v2.display-1920.webp 1920w, /images/research/cylinder_workflow_overview_v2.webp 3200w" sizes="(max-width: 1048px) calc(100vw - 48px), 1000px" /><img src="/images/research/cylinder_workflow_overview_v2.png" alt="Cylinder FEM–neural operator coupling workflow: interface displacements, three frozen Transolvers, Gauss-point stresses, force assembly, and IQN-ILS acceleration." loading="lazy" decoding="async" width="3200" height="1362" style="background-image:url('data:image/webp;base64,UklGRigCAABXRUJQVlA4IBwCAAAwEACdASp4ADMAPt1gqE+opSOiKRccgRAbiWUA03mgNtebvcwGH1IVQwdpQZDU5tAaUW/R5Das8iDfJ5ECIK+yKEwFjjg/FecwRir7dfliy0Yf2mPs+6WThytOqYWo8Ik+7O32vqj9rxx6yfG187pYzcOV1H3MEZd0+epNKBnhSee/aIoemDEvWwAA/vcG5MOQfHncw4cWTZpGVumCSOQhw+mHCtRmaWwepJgo7VwPSwKtzuopOdo97IC8sRGuUxJU698Pa62noJd+w7tVCh9YJ3rywnoCc9thX6MI1hVo9XmnaGofeCPQCvuVPGaAiEfH+/JvgFrQbkjzNINdQuRDuLTzx3wd2cOux0bRs/PF+wzQkfl87D5FzBh+0v2znnYrdXMTO3ZqXoXO6ZhRf+E3CdftGgjFfbFo4HwjzBad4rSozL8/VNtnua80vq8S02C/jeDD19iGvX76bIDNYkPjzNZHwAwQuqYfCy7OO2uztLKtvzddGMMemTp9EePicPIu7mPBgCPlBjqUVlIxJYfnxJRpzL0MHTahAPQVNWKcY8nwhRyxDEeiM2q7+lX70J4dcR+tKd4JR8Ijh4Z6nTLTeHfoqsrrWWj8he69CQ39aEzrXCnOnTYIi+mH2lfITJqlyuxDQiviZMrv8zggrUdNK2KGMlb30eIXbUyP0LxXt64lyAvjKImodaLmeeJb8QSqe5XM/F6BLm4AAAA=');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
@@ -158,7 +170,19 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <details class="project-figures project-figures--group" id="fem-neural-operator-bracket-figures">
   <summary aria-controls="fem-neural-operator-bracket-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Bracket</span><span class="project-figures__count"></span></summary>
-  <div class="project-figures__body" id="fem-neural-operator-bracket-figures-content" style="--research-figure-start:7">
+  <div class="project-figures__body" id="fem-neural-operator-bracket-figures-content" style="--research-figure-start:8">
+<div class="research-gallery research-gallery--single research-gallery--overview">
+  <figure class="research-card" id="bracket-solver-animation">
+    <a class="research-card__media-frame" href="/images/research/02-Bracket.gif" target="_self" rel="noopener noreferrer" aria-label="Open the three-dimensional bracket workflow animation" data-no-prefetch>
+      <img src="/images/research/02-Bracket.opening.webp" data-animation-src="/images/research/02-Bracket.display-motion-v2.avif" data-animation-fallback="/images/research/02-Bracket.gif" alt="Three-dimensional bracket. Each point carries 13 input features. Follow the point cloud through the stress models and see how the interface reactions return to the outer mesh." loading="lazy" decoding="async" width="1440" height="810" />
+    </a>
+    <figcaption>
+      <strong id="bracket-solver-animation-title">Three-dimensional bracket · Hybrid solver workflow</strong><br>
+      Each point carries 13 input features. Follow the point cloud through the stress models and see how the interface reactions return to the outer mesh.
+    </figcaption>
+  </figure>
+</div>
+
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="bracket-coupling-workflow">
     <a href="/files/research/bracket_workflow_overview.pdf" target="_self" rel="noopener noreferrer">
@@ -241,7 +265,19 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <details class="project-figures project-figures--group" id="fem-neural-operator-fiber-figures">
   <summary aria-controls="fem-neural-operator-fiber-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Fiber-reinforced Composites &middot; Ongoing</span><span class="project-figures__count"></span></summary>
-  <div class="project-figures__body" id="fem-neural-operator-fiber-figures-content" style="--research-figure-start:14">
+  <div class="project-figures__body" id="fem-neural-operator-fiber-figures-content" style="--research-figure-start:16">
+<div class="research-gallery research-gallery--single research-gallery--overview">
+  <figure class="research-card" id="fiber-solver-animation">
+    <a class="research-card__media-frame" href="/images/research/03-Fiber-Composite.gif" target="_self" rel="noopener noreferrer" aria-label="Open the fiber-reinforced composite workflow animation" data-no-prefetch>
+      <img src="/images/research/03-Fiber-Composite.opening.webp" data-animation-src="/images/research/03-Fiber-Composite.display-motion-v2.avif" data-animation-fallback="/images/research/03-Fiber-Composite.gif" alt="Fiber-reinforced composite. Follow one of 100 fibers from its nine input features through six stress-component models to the interface reactions on the surrounding matrix." loading="lazy" decoding="async" width="1440" height="810" />
+    </a>
+    <figcaption>
+      <strong id="fiber-solver-animation-title">Fiber-reinforced composite · Hybrid solver workflow</strong><br>
+      Follow one of 100 fibers from its nine input features through six stress-component models to the interface reactions on the surrounding matrix.
+    </figcaption>
+  </figure>
+</div>
+
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="fiber-coupling-workflow">
     <a href="/files/research/fiber100_workflow_overview_v3.pdf" target="_self" rel="noopener noreferrer">
@@ -330,7 +366,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
-      Shows how ConvLSTM stacks five lithium concentration frames with grain orientation and C-rate maps to predict the next frame. Scheduled sampling selects the next training input, and autoregressive prediction feeds each output back into the sliding window.
+      Shows how ConvLSTM stacks five lithium concentration frames with grain orientation and C-rate maps to predict the next frame. Scheduled sampling selects the next training input, and autoregressive prediction feeds each output back into the sliding window. The rollout illustrates feedback using COMSOL frames.
     </figcaption>
   </figure>
 
@@ -340,7 +376,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
-      Shows how ConvLSTM stacks five von Mises stress frames with grain orientation and C-rate maps to predict the next frame. Scheduled sampling selects the next training input, and autoregressive prediction feeds each output back into the sliding window.
+      Shows how ConvLSTM stacks five von Mises stress frames with grain orientation and C-rate maps to predict the next frame. Scheduled sampling selects the next training input, and autoregressive prediction feeds each output back into the sliding window. COMSOL frames illustrate both the prediction and the feedback sequence.
     </figcaption>
   </figure>
 </div>
@@ -476,7 +512,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 </div>
 
 <div class="research-gallery research-gallery--pinn research-gallery--pinn-comparison" id="pinn-prediction-comparison">
-  <figure class="research-card">
+  <figure class="research-card" id="pinn-standard-workflow">
     <a class="research-card__media-frame" href="/images/research/burgers_standard_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
       <img src="/images/research/burgers_standard_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_standard_pinn_prediction.display-motion-50fps.avif" data-animation-fallback="/images/research/burgers_standard_pinn_prediction.display-motion.webp" alt="Vanilla PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
     </a>
@@ -486,7 +522,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </figcaption>
   </figure>
 
-  <figure class="research-card">
+  <figure class="research-card" id="pinn-artificial-viscosity-workflow">
     <a class="research-card__media-frame" href="/images/research/burgers_artificial_viscosity_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
       <img src="/images/research/burgers_artificial_viscosity_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion-50fps.avif" data-animation-fallback="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion.webp" alt="Artificial viscosity PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
     </a>

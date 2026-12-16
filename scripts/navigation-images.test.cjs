@@ -122,8 +122,11 @@ test('display copies exist, materially reduce downloads, and preserve original l
   assert.ok(sealBytes<25000);
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'_data/navigation_images.json')));
   assert.equal(manifest.length,37);
-  assert.equal(new Set(manifest.map(item=>item.src)).size,35);
-  assert.equal(manifest.filter(item=>item.sizes?.endsWith('340px')).length,2);
+  assert.equal(new Set(manifest.map(item=>item.src)).size,37);
+  for (const name of ['Projects-Hybrid-poster.webp','llm_finetuning_cover_poster.webp']) {
+    assert.ok(manifest.some(item=>item.src==='/images/research/'+name && !item.srcset));
+  }
+  assert.ok(manifest.every(item=>!/\.(avif|gif)$/.test(item.src)));
   manifest.forEach(item=>assert.ok(fs.existsSync(path.join(root,item.src)),item.src));
   const links = text=>[...text.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m=>m[1]);
   for (const file of ['_pages/cv.md','_pages/projects.html','_includes/author-profile.html']) {
@@ -178,6 +181,15 @@ test('display copies exist, materially reduce downloads, and preserve original l
         const overview='/files/research/'+name+'_workflow_overview'+(name==='fiber100'?'_v3':'')+'.pdf';
         for(let i=expected.length-1;i>=0;i--)if(expected[i]===overview||expected[i]===legacy)expected.splice(i,1);
         expected.splice(expected.indexOf(firstDetail),0,overview);
+      }
+      const workflows = [['01-Quarter-Cylinder', 'cylinder_workflow_overview_v2'],
+        ['02-Bracket', 'bracket_workflow_overview'],['03-Fiber-Composite', 'fiber100_workflow_overview_v3']];
+      for(const [stem, diagram] of workflows){
+        const animation='/images/research/'+stem+'.gif';
+        if(expected.includes(animation))expected.splice(expected.indexOf(animation),1);
+        const at=expected.indexOf('/files/research/'+diagram+'.pdf');
+        assert.ok(at>=0);
+        expected.splice(at,0,animation);
       }
     }
     assert.deepEqual(links(fs.readFileSync(path.join(root,file),'utf8')),expected,file);
