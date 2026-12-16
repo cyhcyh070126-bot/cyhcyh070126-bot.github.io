@@ -40,7 +40,8 @@
     if (!state.source) {
       var img = state.poster;
       var width = img.clientWidth * (window.devicePixelRatio || 1);
-      state.source = img.dataset.animationCompact && width > 0 && width <= 960
+      var limit = Number(img.dataset.animationCompactWidth || 960);
+      state.source = img.dataset.animationCompact && width > 0 && width <= limit
         ? img.dataset.animationCompact : img.dataset.animationSrc;
     }
     return state.source;
@@ -67,12 +68,16 @@
   }
   function preloadNearby() {
     if (preloading || limited() || document.visibilityState === "hidden") return;
+    if (connection && (connection.effectiveType === "3g" || connection.downlink < 4)) return;
 
     var next = null;
     var nearest = Infinity;
     for (var state of previewStates.values()) {
-      if (state.nearby && !folded(state.host) && state.motion && !state.motion.complete) return;
+      if (state.nearby && !folded(state.host) && !state.failed && !state.playing) return;
       if (!state.approaching || state.nearby || state.requested || folded(state.host)) continue;
+      // Multi-minute workflows can cost tens of MB even at the small size.
+      // Their opening illustration is enough until the reader actually stops here.
+      if (state.poster.dataset.animationPreload === "visible") continue;
       var top = state.host.getBoundingClientRect().top;
       if (top >= window.innerHeight && top < nearest) {
         next = state;
@@ -87,6 +92,7 @@
     hint.as = "image";
     hint.fetchPriority = "low";
     hint.href = sourceFor(next);
+    if (/\.avif$/i.test(hint.href)) hint.type = "image/avif";
     hint.onload = hint.onerror = function () {
       preloading = false;
       hint.remove();
@@ -113,7 +119,23 @@
       state.motion.fetchPriority = visible ? "high" : "low";
       return;
     }
-    if (!visible || state.failed) return;
+    if (!visible || state.failed) {
+      if (state.timer != null) window.clearTimeout(state.timer);
+      state.timer = null;
+      return;
+    }
+    // Skip cards crossed during a fast scroll or a section jump. Never tear
+    // down a started download or replace a playing image on re-entry.
+    if (!state.requested && /\.avif$/i.test(state.poster.dataset.animationSrc)) {
+      if (state.timer == null) state.timer = window.setTimeout(function () {
+        state.timer = null;
+        if (visiblePreview(state) && !state.motion && !state.failed) loadMotion(state);
+      }, 90);
+      return;
+    }
+    loadMotion(state);
+  }
+  function loadMotion(state) {
     // Keep the still visible through the download and first decode. Streaming
     // directly into the card can leave a partially drawn frame on screen.
     var poster = state.poster;

@@ -114,7 +114,8 @@ test('reader return restores the captured viewport once, after folded layout and
 test('each solver case starts with its static overview and retains all other CV figures and prose',()=>{
   // The responsive delivery URLs are tested separately from the authored text.
   const normalize = text => text.replace(/\r\n/g,'\n')
-    .replace(/ data-animation-compact="\/images\/research\/convlstm_(?:concentration_comsol_workflow|stress_workflow_web)\.inline-960\.avif"/g,'')
+    .replace(/ data-animation-compact="(?:\/images\/research\/(?:convlstm_(?:concentration_comsol_workflow|stress_workflow_web)\.inline-960|burgers_(?:standard|artificial_viscosity)_pinn_prediction\.inline-800)\.avif|{{ mechanics_llm.card_motion \| relative_url }})"/g,'')
+    .replace(/ data-animation-(?:compact-width|width)="(?:800|864|960|1152|1280|1440)"| data-animation-preload="visible"/g,'')
     .replace(' data-reader-image="/images/research/convlstm_concentration_comsol_workflow.gif"','')
     .replace(/<div class="research-gallery research-gallery--single research-gallery--overview">\n  <figure class="research-card" id="(?:cylinder|bracket|fiber)-solver-animation">[\s\S]*?<\/figure>\n<\/div>\n\n/g,'')
     .replace(/--research-figure-start:\d+/g,'--research-figure-start')

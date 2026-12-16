@@ -187,6 +187,45 @@ test('leaving the viewport preserves the CV image and lowers the pending request
   assert.deepEqual(app.requests, [{img: motion, src: '/preview-cycle.webp'}]);
 });
 
+test('large animations crossed in a quick scroll keep their poster and never start downloading', () => {
+  const app = setup(undefined,true,3);
+  const timers = new Set();
+  app.window.setTimeout = fn => {timers.add(fn); return fn;};
+  app.window.clearTimeout = fn => timers.delete(fn);
+  const tag = app.images[3].dataset;
+  tag.animationSrc='/workflow.avif';
+  tag.animationPreload='visible';
+  app.intersect([3],2);
+  assert.equal(app.hints.length,0);
+  app.intersect([3],1);
+  app.intersect([3],1,false);
+  assert.equal(timers.size,0);
+  assert.equal(app.requests.length,0);
+  app.intersect([3],1);
+  app.setVisibility('hidden');
+  assert.equal(timers.size,0);
+  app.setVisibility('visible');
+  app.intersect([3],1);
+  assert.equal(timers.size,1);
+  [...timers][0]();
+  assert.equal(app.requests.length,1);
+  assert.equal(app.requests[0].src,'/workflow.avif');
+  assert.equal(app.images[3],app.hosts[3].child);
+});
+
+test('each preview respects its own width limit, including high-DPI displays', () => {
+  for (const limit of [540,800,864,960]) for(const extra of [0,1]) {
+    const app=setup(undefined,true,3);
+    const img=app.images[3];
+    img.dataset.animationCompact='/smaller.avif';
+    img.dataset.animationCompactWidth=String(limit);
+    img.clientWidth=limit/2+extra;
+    app.window.devicePixelRatio=2;
+    app.intersect([3],1);
+    assert.equal(app.requests[0].src,extra?'/preview-cycle.webp':'/smaller.avif');
+  }
+});
+
 test('the closest upcoming animation preloads once at low priority and keeps its poster', async () => {
   const app = setup(undefined, true, [2, 3]);
   app.hosts[2].top = 1060;
@@ -213,7 +252,7 @@ test('the closest upcoming animation preloads once at low priority and keeps its
 });
 
 test('preloading skips closed and hidden galleries as well as data saver', () => {
-  for (const connection of [{saveData: true}, {effectiveType: '2g'}, undefined]) {
+  for (const connection of [{saveData: true}, {effectiveType: '2g'}, {effectiveType:'3g'}, {downlink:2}, undefined]) {
     const app = setup(connection, true, 3);
     if (!connection) app.hosts[3].closed = true;
     app.intersect([3], 2);

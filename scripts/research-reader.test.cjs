@@ -10,7 +10,7 @@ const source=fs.readFileSync(path.join(root,'research-viewer/reader.js'),'utf8')
   .replace(/\bimport\(/g,'loadModule(');
 const gif='/images/research/first.gif',pdf='/files/research/second.pdf',png='/images/research/third.png';
 const mp4='/images/research/workflow.mp4',poster='/images/research/workflow.webp';
-function deferred(){let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};}
+function deferred(){let resolve,reject;const promise=new Promise((r,j)=>{resolve=r;reject=j;});return {promise,resolve,reject};}
 const flush=()=>new Promise(r=>setImmediate(r));
 function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRender=false,holdApi=false,holdBytes=false,holdWorker=false,failWorkers=0,bytesOk=true,indexOk=true,stored=null,blockedStorage=false,reducedMotion=false,version='build-456'}={}){
   const imports=[],styles=[],images=[],tasks=[],viewers=[],events={},downloads=[],workers=[],copyMenus=[];
@@ -65,7 +65,10 @@ function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRende
     tasks.push(task);return task;
   }};
   class MockImage {
-    constructor(){this.style={};this.naturalWidth=1000;this.naturalHeight=500;images.push(this);}
+    constructor(){this.style={};this.dataset={};this.naturalWidth=1000;this.naturalHeight=500;this.sources=[];images.push(this);}
+    get src(){return this.source;}
+    set src(url){this.source=url;this.sources.push(url);}
+    removeAttribute(name){if(name==='src')this.source=undefined;}
     getBoundingClientRect(){const c=nodes['image-container'];const width=parseFloat(this.style.width)||Math.min(1000,c.clientWidth,c.clientHeight*2),height=width/2;
       return {width,height,left:Math.max(0,(c.clientWidth-width)/2)-c.scrollLeft,top:44+Math.max(0,(c.clientHeight-height)/2)-c.scrollTop};}
   }
@@ -140,6 +143,85 @@ test('late motion decode cannot replace a different figure',async()=>{
   first.onload();app.key('ArrowRight');await flush();gate.resolve();await flush();
   assert.equal(app.nodes['image-container'].children[0].src,png);
 });
+const pinnEntry={...cachedItems[0],animation:'/images/research/first.display-motion-50fps.avif',
+  animationFallback:'/images/research/first.display-motion.webp',image:'/images/research/first.poster.webp',animationWidth:1152};
+test('the opening still fits the full-size rendition and never constrains a user zoom',async()=>{
+  const app=setup({stored:storedContext({items:[pinnEntry]})});await app.ready;
+  const [image,still]=app.images;
+  still.naturalWidth=1600;still.naturalHeight=900;
+  image.naturalWidth=1152;image.naturalHeight=648;
+  still.onload();
+  assert.equal(still.style.maxWidth,'min(100%, 1152px)');
+  still.onclick();
+  assert.equal(still.style.width,'1152px');assert.equal(still.style.height,'648px');
+  assert.equal(still.style.maxWidth,'');
+  app.key('0',{ctrlKey:true});
+  assert.equal(still.style.maxWidth,'min(100%, 1152px)');
+  still.onclick();
+  app.key('+',{ctrlKey:true});
+  const zoom=still.style.width;
+  assert.ok(parseFloat(zoom)>1152);
+  image.onload();
+  assert.equal(image.style.width,zoom);assert.equal(image.style.maxWidth,undefined);
+  app.key('0',{ctrlKey:true});
+  assert.equal(image.style.width,'');assert.equal(image.style.maxWidth,undefined);
+});
+test('PINN retains its opening through AVIF decode failure and uses WebP before the original GIF',async()=>{
+  for(const webpFails of [false,true]){
+    const app=setup({stored:storedContext({items:[pinnEntry]})});await app.ready;
+    const [image,still]=app.images,box=app.nodes['image-container'];
+    const gate=deferred();image.decode=()=>gate.promise;
+    const staleError=image.onerror;
+    image.onload();gate.reject(new Error('AVIF decode failed'));await flush();
+    assert.deepEqual(image.sources,[pinnEntry.animation,pinnEntry.animationFallback]);
+    staleError();assert.equal(image.src,pinnEntry.animationFallback);
+    assert.equal(box.children[0],still);
+    if(webpFails){
+      image.onerror();
+      assert.deepEqual(image.sources,[pinnEntry.animation,pinnEntry.animationFallback,gif]);
+    }
+    image.decode=()=>Promise.resolve();image.onload();await flush();
+    assert.equal(box.children[0],image);
+    assert.equal(image.src,webpFails?gif:pinnEntry.animationFallback);
+    assert.equal(app.document.body.dataset.ready,'true');
+    app.key('s',{ctrlKey:true});assert.equal(app.downloads[0].href,gif);
+  }
+});
+test('switching away drops pending motion and poster requests, ignoring their late failures',async()=>{
+  const app=setup({stored:storedContext({items:[pinnEntry,cachedItems[2]]})});await app.ready;
+  const [image,still]=app.images,gate=deferred(),coverGate=deferred();
+  image.decode=()=>gate.promise;still.decode=()=>coverGate.promise;
+  image.onload();still.onload();
+  const lateError=image.onerror;
+  app.key('ArrowRight');
+  for(const old of [image,still]){
+    assert.equal(old.src,undefined);assert.equal(old.onerror,null);assert.equal(old.onload,null);
+  }
+  const next=app.images.at(-1);assert.equal(next.src,png);
+  next.onload();lateError();
+  gate.reject(new Error('superseded'));coverGate.reject(new Error('obsolete poster'));await flush();
+  assert.deepEqual(image.sources,[pinnEntry.animation]);
+  assert.equal(app.nodes['image-container'].children[0],next);
+  assert.equal(app.document.body.dataset.ready,'true');
+  assert.equal(app.nodes.loading.hidden,true);
+});
+test('a failed poster cannot hide a working motion or trigger a new motion request',async()=>{
+  for(const late of [false,true]){
+    const app=setup({stored:storedContext({items:[pinnEntry]})});await app.ready;
+    const [image,still]=app.images,gate=deferred();
+    still.decode=()=>gate.promise;still.onload();
+    if(late)image.onload();
+    gate.reject(new Error('bad still'));await flush();
+    if(!late){
+      assert.equal(app.nodes.loading.hidden,false);
+      assert.equal(app.nodes['image-container'].children.length,0);
+      image.onload();
+    }
+    assert.equal(app.nodes['image-container'].children[0],image);
+    assert.equal(app.nodes.loading.hidden,true);
+    assert.deepEqual(image.sources,[pinnEntry.animation]);
+  }
+});
 test('application PDFs keep the versioned original, skip the figure index and save the original filename',async()=>{
   for(const [documentName,name] of [['cv','CV'],['rs','Research_Statement'],['ps','Personal_Statement']]){
     const file='/files/Yanghao_Chen_'+name+'.pdf?v=current';
@@ -210,6 +292,8 @@ test('direct links and stale, blocked or invalid context safely use the normal i
     {stored:storedContext({items:[]})},{stored:storedContext({items:[cachedItems[1]]})},
     ...['https://example.org/file.gif','//example.org/file.gif','/private/file.gif','/images/research/%2e%2e%2fsecret.gif'].map(file=>({stored:storedContext({items:[cachedItems[0],{...cachedItems[1],file}]})})),
     ...['https://example.org/image.png','//example.org/image.png','/private/image.png','/images/research/%2e%2e%2fimage.png','/files/research/second.pdf'].map(image=>({stored:storedContext({items:[cachedItems[0],{...cachedItems[1],image}]})})),
+    ...['https://example.org/a.webp','/images/research/sub/a.webp','/images/research/first.gif',pinnEntry.animation].map(animationFallback=>({stored:storedContext({items:[{...pinnEntry,animationFallback}]})})),
+    ...[0,-1,1152.5,17000,'1152px'].map(animationWidth=>({stored:storedContext({items:[{...pinnEntry,animationWidth}]})})),
     {stored:storedContext({items:[{...cachedItems[0],anchor:'bad#anchor'}]})}
   ]){
     const app=setup(settings);await app.ready;
@@ -309,10 +393,13 @@ test('failed worker initialization is cleaned up and a later PDF can retry',asyn
 test('only the loaded image or completed PDF page reveals content, never stale callbacks',async()=>{
   const app=setup();await app.ready;
   assert.equal(app.document.body.dataset.ready,'false');assert.equal(app.nodes.loading.dataset.state,'loading');
-  const previous=app.images[0];app.key('ArrowRight');await flush();
+  const previous=app.images[0],lateLoad=previous.onload,lateError=previous.onerror;
   app.key('ArrowRight');await flush();
-  previous.onload();assert.equal(app.document.body.dataset.ready,'false');
-  previous.onerror();assert.equal(app.nodes.loading.dataset.state,'loading');
+  assert.equal(previous.src,undefined);
+  assert.equal(previous.onload,null);assert.equal(previous.onerror,null);
+  app.key('ArrowRight');await flush();
+  lateLoad();assert.equal(app.document.body.dataset.ready,'false');
+  lateError();assert.equal(app.nodes.loading.dataset.state,'loading');
   app.images.at(-1).onload();assert.equal(app.document.body.dataset.ready,'true');
   const pdfApp=setup({file:pdf,holdRender:true});await pdfApp.ready;
   assert.equal(pdfApp.document.body.dataset.ready,'false');

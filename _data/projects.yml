@@ -21,6 +21,8 @@
   title: ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials
   short_title: ConvLSTM
   preview: /images/research/battery_convlstm_comsol_workflows.display-motion-v2.avif
+  compact_motion: /images/research/battery_convlstm_comsol_workflows.inline-540.avif
+  compact_width: 540
   preview_poster: /images/research/battery_convlstm_workflows_opening.webp
   preview_fallback: /images/research/battery_convlstm_comsol_workflows.display-motion-v2.webp
   preview_width: 720

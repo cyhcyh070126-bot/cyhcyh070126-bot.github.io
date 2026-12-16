@@ -2,10 +2,10 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../assets/js/research-files.js'),'utf8').replace('export function','function');
-function setup({blockedStorage=false,nested=false,motion=false}={}){
+function setup({blockedStorage=false,nested=false,motion=false,animationAttrs={}}={}){
   const files=nested?Array.from({length:13},(_,i)=>'/files/research/figure-'+i+'.pdf'):[motion?'/images/research/first.mp4':'/images/research/first.gif','/files/research/second.pdf'];
   const outer={open:false,matches:()=>true},groups=[{open:false,matches:()=>true},{open:false,matches:()=>true},{open:false,matches:()=>true}];
-  const links=files.map((file,i)=>({getAttribute:()=>file,querySelector:()=>({alt:'Original image',currentSrc:'/images/research/thumbnail.webp',getAttribute:name=>name==='poster'&&motion&&i===0?'/images/research/poster.webp':name==='src'?file.replace('/files/','/images/').replace(/\.pdf$/,'.png'):null}),closest(){
+  const links=files.map((file,i)=>({getAttribute:()=>file,querySelector:()=>({alt:'Original image',currentSrc:'/images/research/thumbnail.webp',getAttribute:name=>animationAttrs[name]??(name==='poster'&&motion&&i===0?'/images/research/poster.webp':name==='src'?file.replace('/files/','/images/').replace(/\.pdf$/,'.png'):null)}),closest(){
     if(!nested)return null;
     const group=groups[i<7?0:i<10?1:2];return !group.open?group:!outer.open?outer:null;
   }}));
@@ -41,6 +41,33 @@ test('an animation is the first research item and carries its static poster to t
   assert.deepEqual(app.writes[0][1].items.map(item=>item.file),app.files);
   assert.equal(app.writes[0][1].items[0].image,'/images/research/poster.webp');
   assert.equal(new URL(app.navigations[0].url).searchParams.get('file'),app.files[0]);
+});
+test('GIF metadata passes only full-size motion and a distinct local animated WebP fallback',()=>{
+  const primary='/images/research/first.display-motion-50fps.avif';
+  const webp='/images/research/first.display-motion.webp';
+  for(const [source,alternate,expected] of [[primary,webp,webp],[webp,webp],[primary,'/images/research/first.gif'],
+    [primary,'https://example.org/file.webp'],[primary,'/images/research/sub/file.webp'],[primary,'/images/research/%2e%2e.webp']]){
+    const app=setup({animationAttrs:{'data-animation-src':source,'data-animation-fallback':alternate,
+      'data-animation-compact':'/images/research/small.avif','data-animation-poster':'/images/research/first.poster.webp',
+      'data-animation-width':'1152'}});
+    app.click();
+    const [item,other]=app.writes[0][1].items;
+    assert.equal(item.file,app.files[0]);
+    assert.equal(item.animation,source);
+    assert.equal(item.animationFallback,expected);
+    assert.equal(item.animationWidth,1152);
+    assert.equal(item.image,'/images/research/first.poster.webp');
+    assert.equal(other.animationFallback,undefined);
+    assert.equal(other.animationWidth,undefined);
+    assert.equal(JSON.stringify(item).includes('small.avif'),false);
+  }
+});
+test('invalid rendition widths never reach the viewer',()=>{
+  for(const width of ['','0','-1','200.2','1152px','20000']){
+    const app=setup({animationAttrs:{'data-animation-src':'/images/research/large.avif','data-animation-width':width}});
+    app.click();
+    assert.equal(app.writes[0][1].items[0].animationWidth,undefined);
+  }
 });
 test('intent prepares the exact reader URL without navigation or extra context writes',()=>{
   const app=setup();for(const name of ['pointerover','pointerdown','focusin'])app.events[name]({target:{closest:()=>app.links[0]}});

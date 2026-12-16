@@ -13,9 +13,14 @@ export function collectResearchFiles(root) {
     if (!project || !link || !image) return;
     const file = link.getAttribute('href');
     if (!/^\/(files|images)\/research\/[^?#]+\.(pdf|png|webp|gif|jpe?g|svg|mp4)$/i.test(file)) return;
-    const animation = image.getAttribute('data-animation-src');
+    const source = image.getAttribute('data-animation-src');
+    const animation = /\.gif$/i.test(file) && /^\/images\/research\/[^/?#%\\]+\.(?:webp|avif)$/i.test(source || '') ? source : undefined;
+    const width = Number(image.getAttribute('data-animation-width'));
+    // Carry the card's alternate encoding, never its compact rendition or a duplicate GIF.
+    const fallback = image.getAttribute('data-animation-fallback');
     groups[project].push({file, image:link.dataset?.readerImage || image.getAttribute('data-animation-poster') || image.getAttribute('poster') || image.getAttribute('src'),
-      animation:/\.gif$/i.test(file) && /^\/images\/research\/[^/?#%\\]+\.(?:webp|avif)$/i.test(animation || '') ? animation : undefined,
+      animation, animationFallback:animation && fallback!==animation && /^\/images\/research\/[^/?#%\\]+\.webp$/i.test(fallback || '') ? fallback : undefined,
+      animationWidth:animation && Number.isInteger(width) && width>0 && width<=16384 ? width : undefined,
       title:node.querySelector('strong')?.textContent || image.alt, anchor:node.id || project, link});
   });
   return groups;
@@ -60,7 +65,7 @@ if (Object.keys(groups).length) {
     // Reuse this tab's ordered metadata; no image/PDF bytes are duplicated.
     try {
       sessionStorage.setItem('research-reader-context', JSON.stringify({project:entry.project,
-        version:version || '', items:groups[entry.project].map(({file,image,animation,title,anchor}) => ({file,image,animation,title,anchor})),
+        version:version || '', items:groups[entry.project].map(({file,image,animation,animationFallback,animationWidth,title,anchor}) => ({file,image,animation,animationFallback,animationWidth,title,anchor})),
         returnPosition:{url:location.href,x:window.scrollX || 0,y:window.scrollY || 0}}));
     } catch (_) {} // Storage restrictions must never block the original link.
     // Avoid the host browser's new-tab start screen on ordinary figure clicks.

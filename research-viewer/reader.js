@@ -37,26 +37,37 @@ function readyImage(){
  const image=imageContainer.querySelector('img');
  return document.body.dataset.ready==='true'||(imageContainer.classList.contains('streaming')&&image?.naturalWidth)?image:null;
 }
+// A poster can have more pixels than its motion. Size it for the incoming
+// rendition in fit mode, and use that rendition's scale for explicit zoom.
+function imageWidth(image){
+ return Number(image.dataset?.animationWidth)||image.naturalWidth;
+}
+function fitPoster(image){
+ if(image.dataset?.animationWidth)image.style.maxWidth='min(100%, '+imageWidth(image)+'px)';
+}
 function resetImageZoom(){
  const image=readyImage();if(!image)return;
  image.style.width='';image.style.height='';imageContainer.classList.remove('enlarged');imageContainer.scrollTo(0,0);
+ fitPoster(image);
 }
 function setImageZoom(scale,origin){
  const image=readyImage();if(!image||!image.naturalWidth||!Number.isFinite(scale))return;
  const bounds=imageContainer.getBoundingClientRect(),before=image.getBoundingClientRect();
- const fit=Math.min(1,imageContainer.clientWidth/image.naturalWidth,imageContainer.clientHeight/image.naturalHeight);
+ const width=imageWidth(image),height=width*image.naturalHeight/image.naturalWidth;
+ const fit=Math.min(1,imageContainer.clientWidth/width,imageContainer.clientHeight/height);
  scale=Math.max(fit*.1,Math.min(8,scale));
  const point=origin||[bounds.left+imageContainer.clientWidth/2,bounds.top+imageContainer.clientHeight/2];
  const x=Math.max(0,Math.min(1,(point[0]-before.left)/before.width));
  const y=Math.max(0,Math.min(1,(point[1]-before.top)/before.height));
  imageContainer.classList.add('enlarged');
- image.style.width=image.naturalWidth*scale+'px';image.style.height=image.naturalHeight*scale+'px';
+ if(image.dataset?.animationWidth)image.style.maxWidth='';
+ image.style.width=width*scale+'px';image.style.height=height*scale+'px';
  const after=image.getBoundingClientRect();
  imageContainer.scrollLeft+=after.left+x*after.width-point[0];
  imageContainer.scrollTop+=after.top+y*after.height-point[1];
 }
 function zoomImage(factor,origin){
- const image=readyImage();if(image)setImageZoom(image.getBoundingClientRect().width/image.naturalWidth*factor,origin);
+ const image=readyImage();if(image)setImageZoom(image.getBoundingClientRect().width/imageWidth(image)*factor,origin);
 }
 
 function endPdfPan(){
@@ -129,10 +140,17 @@ function loadPdfViewer() {
  return viewerPromise;
 }
 
-let firstFrameObserver;
+let firstFrameObserver,cancelImageLoad;
+function releaseImage(image){
+ image.onload=image.onerror=image.onclick=null;
+ image.removeAttribute('src');
+}
 async function show(nextIndex) {
  if(nextIndex<0||nextIndex>=items.length)return;
  index=nextIndex;const entry=items[index],generation=++revision;
+ // Removing the visible poster alone leaves its detached, high-priority motion
+ // request running. Release both before starting the next item.
+ if(cancelImageLoad){cancelImageLoad();cancelImageLoad=null;}
  firstFrameObserver?.disconnect();
  imageContainer.classList.toggle('streaming',/\.gif$/i.test(entry.file));
  figureCopy.reset();
@@ -167,38 +185,61 @@ async function show(nextIndex) {
   // The reader always requests the full rendition, even after a compact card.
   // Never fetch a second animated file just to fill the loading area.
   const preview=(entry.animation&&/[._](?:poster|opening)\.webp$/i.test(entry.image||''))?new Image():null;
-  let animation=entry.animation;
+  const sources=[entry.animation,entry.animationFallback,entry.file].filter(Boolean);
+  let attempt=0;
+  cancelImageLoad=()=>{
+   releaseImage(image);
+   if(preview)releaseImage(preview);
+  };
   function revealImage(){
-   if(generation!==revision)return;
+   cancelImageLoad=null;
+   image.onload=image.onerror=null;
    if(preview){
     if(imageContainer.classList.contains('enlarged')){
      image.style.width=preview.style.width;image.style.height=preview.style.height;
     }
     imageContainer.replaceChildren(image);
+    releaseImage(preview);
    }
    firstFrameObserver?.disconnect();message.hidden=true;document.body.dataset.ready='true';
   }
-  image.onload=()=>{
-   if(generation!==revision)return;
-   if(!preview||!image.decode){revealImage();return;}
-   const source=image.src;
-   image.decode().then(()=>{if(image.src===source)revealImage();},()=>{if(image.src===source)image.onerror();});
-  };
-  image.onerror=()=>{
-   if(generation!==revision)return;
-   if(animation){animation=null;image.src=entry.file;}
-   else {
+  function requestNext(){
+   const token=++attempt;
+   const src=sources.shift();
+   if(!src){
+    image.onload=image.onerror=null;
     fail(entry,generation);
     if(preview&&preview.naturalWidth)imageContainer.classList.add('streaming');
+    return;
    }
-  };
+   // The previous decoder can reject after a source change or a quick arrow key.
+   const current=()=>generation===revision&&token===attempt;
+   const ready=()=>{if(current()){attempt++;revealImage();}};
+   const failed=()=>{if(current())requestNext();};
+   image.onerror=failed;
+   image.onload=()=>{
+    if(!current())return;
+    if(!preview||!image.decode){ready();return;}
+    image.decode().then(ready,failed);
+   };
+   image.src=src;
+  }
   image.onclick=()=>{if(imageContainer.classList.contains('enlarged'))resetImageZoom();else setImageZoom(1);};
   if(preview){
+   const showing=()=>generation===revision&&imageContainer.querySelector('img')===preview;
+   const posterReady=()=>{if(showing()&&message.dataset.state==='loading')message.hidden=true;};
+   const posterFailed=()=>{
+    if(!showing())return;
+    imageContainer.replaceChildren();releaseImage(preview);
+    message.hidden=false;
+   };
    preview.alt=entry.title;preview.onclick=image.onclick;
-   preview.onload=()=>{if(generation===revision&&message.dataset.state==='loading')message.hidden=true;};
+   if(entry.animationWidth){preview.dataset.animationWidth=String(entry.animationWidth);fitPoster(preview);}
+   preview.onerror=posterFailed;
+   preview.onload=()=>preview.decode?preview.decode().then(posterReady,posterFailed):posterReady();
    preview.src=entry.image;
   }
-  image.src=animation||entry.file;imageContainer.append(preview||image);
+  requestNext();imageContainer.append(preview||image);
   if(preview)return;
   if(imageContainer.classList.contains('streaming') && window.ResizeObserver){
    // The first frames can paint long before the load event of a looping image.
@@ -316,6 +357,9 @@ function readContext(){
     /^\/(files|images)\/research\/[^/?#%\\]+\.(pdf|png|webp|gif|jpe?g|svg|mp4)$/i.test(entry.file)&&
     (entry.image===undefined||(typeof entry.image==='string'&&/^\/images\/research\/[^/?#%\\]+\.(png|webp|gif|jpe?g|svg)$/i.test(entry.image)))&&
     (entry.animation===undefined||(typeof entry.animation==='string'&&/^\/images\/research\/[^/?#%\\]+\.(?:webp|avif)$/i.test(entry.animation)))&&
+    (entry.animationFallback===undefined||(/\.gif$/i.test(entry.file)&&entry.animation&&entry.animationFallback!==entry.animation&&
+     typeof entry.animationFallback==='string'&&/^\/images\/research\/[^/?#%\\]+\.webp$/i.test(entry.animationFallback)))&&
+    (entry.animationWidth===undefined||(entry.animation&&Number.isInteger(entry.animationWidth)&&entry.animationWidth>0&&entry.animationWidth<=16384))&&
     typeof entry.title==='string'&&typeof entry.anchor==='string'&&/^[\w-]+$/.test(entry.anchor)))return null;
   if(!context.items.some(entry=>entry.file===params.get('file')))return null;
   return context.items;
