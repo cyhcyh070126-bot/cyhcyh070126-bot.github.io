@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
-function setup(reduce = false, random = Math.random) {
+function setup(reduce = false, random = Math.random, researchMotionVisible = false) {
   const events = {};
   const callbacks = new Map();
   let id = 0;
@@ -35,7 +35,7 @@ function setup(reduce = false, random = Math.random) {
     querySelector: selector => selector === '.home-network' ? canvas : selector === '.masthead' ? { getBoundingClientRect: () => ({ height: 64 }) } : null,
     addEventListener: (name, cb) => events[name] = cb
   };
-  const window = { matchMedia: () => media, devicePixelRatio: 3, innerHeight: 720, scrollY: 0, addEventListener: (name, cb) => events[name] = cb };
+  const window = { matchMedia: () => media, devicePixelRatio: 3, innerHeight: 720, scrollY: 0, researchMotionVisible, addEventListener: (name, cb) => events[name] = cb };
   runInNewContext(readFileSync(join(__dirname, '../assets/js/home-network.js'), 'utf8'), {
     Math: Object.assign(Object.create(Math), { random }),
     document,
@@ -213,6 +213,44 @@ test('60, 120 and 144 Hz displays receive a drawing on every refresh without ext
   }
 });
 
+test('visible research motion budgets decorative draws at 30 Hz without changing the main loop', () => {
+  for (const rate of [60, 120, 144]) {
+    const app = setup(false, seededRandom(), true);
+    app.visible(true);
+    const before = app.draws();
+    for (let i = 0; i < 2 * rate; i++) app.frame(i * 1000 / rate);
+    assert.equal(app.draws() - before, 60, 'No cadence drift at ' + rate + ' Hz');
+    app.events['research-motion-visibility']({ detail: false });
+    for (let i = 0; i < rate; i++) app.frame(2000 + i * 1000 / rate);
+    assert.equal(app.draws() - before, 60 + rate);
+    app.events['research-motion-visibility']({ detail: true });
+    const reset = app.draws();
+    for (let i = 0; i < rate; i++) app.frame(3000 + i * 1000 / rate);
+    assert.equal(app.draws() - reset, 30);
+    assert.equal(app.callbacks.size, 1);
+  }
+});
+
+test('skipped refreshes preserve elapsed motion and hidden tabs restart without catching up', () => {
+  const limited = setup(false, seededRandom(), true);
+  const native = setup(false, seededRandom());
+  for (const app of [limited, native]) app.visible(true);
+  for (let i = 0; i <= 120; i++) {
+    const t = i * 1000 / 120;
+    limited.frame(t);
+    if (i % 4 === 0) native.frame(t);
+  }
+  assert.deepEqual(limited.positions(), native.positions());
+  limited.document.hidden = true;
+  limited.events.visibilitychange();
+  limited.events['research-motion-visibility']({ detail: false });
+  assert.equal(limited.callbacks.size, 0);
+  limited.document.hidden = false;
+  limited.events.visibilitychange();
+  limited.frame(60000);
+  assert.deepEqual(limited.positions(), native.positions());
+});
+
 function pointNearCenter(app) {
   return app.positions().reduce((a, b) => Math.hypot(a[0] - 640, a[1] - 328) < Math.hypot(b[0] - 640, b[1] - 328) ? a : b);
 }
@@ -220,6 +258,37 @@ function pointNearCenter(app) {
 function linksTo(app, [x, y]) {
   return app.segments().filter(([, end]) => Math.abs(end[0] - x) < 1e-9 && Math.abs(end[1] - y) < 1e-9);
 }
+
+test('media mode responds to new cursor coordinates and clicks on the next refresh, then resumes saving draws', () => {
+  const app = setup(false, seededRandom(), true);
+  app.visible(true);
+  app.frame(100);
+  const before = app.draws();
+  const [x, y] = pointNearCenter(app);
+  const event = { pointerType: 'mouse', clientX: x, clientY: y + 64 };
+  app.events.pointermove(event);
+  app.frame(108);
+  const distance = ([px, py]) => Math.hypot(px - x, py - y);
+  const expected = app.positions().filter(point => distance(point) < 225)
+    .sort((a, b) => distance(a) - distance(b)).slice(0, 6);
+  assert.equal(app.draws(), before + 1);
+  assert.deepEqual(linksTo(app, [x, y]).map(([pt]) => pt), expected);
+  app.events.pointermove(event);
+  app.frame(116);
+  assert.equal(app.draws(), before + 1, 'Stationary cursor must not disable the budget');
+  app.events.click({ ...event, button: 0 });
+  app.frame(124);
+  assert.equal(app.rings().length, 1);
+  const {radius} = app.rings()[0];
+  app.frame(132);
+  assert.ok(app.rings()[0].radius > radius);
+  for (let t = 140; t <= 540; t += 8) app.frame(t);
+  assert.equal(app.rings().length, 0);
+  const after = app.draws();
+  for (let i = 1; i <= 120; i++) app.frame(540 + i * 1000 / 120);
+  assert.equal(app.draws() - after, 30);
+  assert.equal(app.callbacks.size, 1);
+});
 
 test('mouse links follow the current cursor below the masthead with one animation loop', () => {
   const app = setup();

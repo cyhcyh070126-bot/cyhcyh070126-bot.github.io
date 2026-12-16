@@ -10,14 +10,19 @@
   let paused = reducedMotion.matches;
   let visible = false;
   let frame = 0;
-  let previous = 0;
+  let previous = null;
+  let nextPaint = 0;
+  const mediaInterval = 1000 / 30;
+  let motionVisible = Boolean(window.researchMotionVisible);
   let width = 0;
   let height = 0;
   let canvasTop = 0;
   let elapsed = 0;
   let points = [];
   const ripples = [];
-  const pointer = { x: 0, y: 0, active: false };
+  const pointer = { x: 0, y: 0, active: false, changed: false };
+  const nearest = new Uint8Array(6);
+  const nearestSquared = new Float64Array(nearest.length);
   // No fixed seed or repeating choreography: every load is a fresh arrangement.
   const random = Math.random;
   // Retain the current particle speed independently of removed notation.
@@ -50,7 +55,38 @@
         depthPhase: random() * Math.PI * 2, depthRate: 0.22 + random() * 0.2 });
     }
   }
+  function drawPointerLinks(reach, intensity) {
+    // Keep only the six nearest points. No per-frame map, sort or object pool growth.
+    let count = 0;
+    const limit = reach * reach;
+    for (let i = 0; i < points.length; i++) {
+      const dx = points[i].px - pointer.x;
+      const dy = points[i].py - pointer.y;
+      const squared = dx * dx + dy * dy;
+      if (squared >= limit || (count === nearest.length && squared >= nearestSquared[count - 1])) continue;
+      let j = Math.min(count, nearest.length - 1);
+      while (j > 0 && squared < nearestSquared[j - 1]) {
+        nearest[j] = nearest[j - 1];
+        nearestSquared[j] = nearestSquared[j - 1];
+        j--;
+      }
+      nearest[j] = i;
+      nearestSquared[j] = squared;
+      if (count < nearest.length) count++;
+    }
+    for (let i = 0; i < count; i++) {
+      const point = points[nearest[i]];
+      const proximity = 1 - Math.sqrt(nearestSquared[i]) / reach;
+      context.lineWidth = 0.8 + point.depth * 0.4;
+      context.globalAlpha = (0.36 + point.depth * 0.14) * proximity * intensity;
+      context.beginPath();
+      context.moveTo(point.px, point.py);
+      context.lineTo(pointer.x, pointer.y);
+      context.stroke();
+    }
+  }
   function paint(seconds = 0) {
+    pointer.changed = false;
     context.clearRect(0, 0, width, height);
     elapsed += seconds;
     const lightTheme = document.documentElement.dataset?.theme !== 'dark';
@@ -173,6 +209,8 @@
         degree[i]++; degree[j]++; edges.add(key);
       }
     }
+    // All links share one RGB value. Vary alpha without parsing a CSS string per edge.
+    context.strokeStyle = 'rgb(215, 184, 108)';
     for (const { i, j, distance, reach: pairReach, key } of candidates) {
       if (!edges.has(key)) continue;
       const depth = (points[i].depth + points[j].depth) / 2;
@@ -180,34 +218,22 @@
       // Lift longer edges gently while still fading to zero at the cutoff.
       const visibility = proximity * (1 + 0.35 * (1 - proximity));
       context.lineWidth = 0.55 + depth * 0.55;
-      context.strokeStyle = `rgba(215, 184, 108, ${(0.18 + depth * 0.14) * visibility * intensity})`;
+      context.globalAlpha = (0.18 + depth * 0.14) * visibility * intensity;
       context.beginPath();
       context.moveTo(points[i].px, points[i].py);
       context.lineTo(points[j].px, points[j].py);
       context.stroke();
     }
-    if (pointer.active) {
-      const nearby = points.map(point => ({ point, distance: Math.hypot(point.px - pointer.x, point.py - pointer.y) }))
-        .filter(({ distance }) => distance < reach)
-        .sort((a, b) => a.distance - b.distance)
-        .slice(0, 6);
-      for (const { point, distance } of nearby) {
-        const proximity = 1 - distance / reach;
-        context.lineWidth = 0.8 + point.depth * 0.4;
-        context.strokeStyle = `rgba(215, 184, 108, ${(0.36 + point.depth * 0.14) * proximity * intensity})`;
-        context.beginPath();
-        context.moveTo(point.px, point.py);
-        context.lineTo(pointer.x, pointer.y);
-        context.stroke();
-      }
-    }
+    if (pointer.active) drawPointerLinks(reach, intensity);
+    context.fillStyle = 'rgb(220, 193, 127)';
     for (const point of points) {
       const distantLift = 0.02 * (1 - point.depth);
-      context.fillStyle = `rgba(220, 193, 127, ${(0.14 + point.depth * 0.14 + distantLift) * intensity})`;
+      context.globalAlpha = (0.14 + point.depth * 0.14 + distantLift) * intensity;
       context.beginPath();
       context.arc(point.px, point.py, 0.9 + point.depth * 1.1, 0, Math.PI * 2);
       context.fill();
     }
+    context.globalAlpha = 1;
     // Reference expanding ring: radius 130, width 1.5, fading from alpha 0.5.
     // 0.045 per 60 Hz frame becomes 2.7 per second; rAF stays uncapped.
     for (let i = ripples.length - 1; i >= 0; i--) {
@@ -224,15 +250,24 @@
   }
   function tick(time) {
     frame = requestAnimationFrame(tick);
-    // Follow the display refresh rate; elapsed time keeps particle speed consistent.
-    // Do no layout reads inside the animation loop.
-    paint(previous ? Math.min((time - previous) / 1000, 0.1) : 0);
+    // While a research animation is in view, give it priority over decoration.
+    // Carry fractional deadlines across refreshes, including on 144 Hz displays.
+    // Pointer changes and short-lived click ripples still draw on the next refresh.
+    if (motionVisible && !pointer.changed && !ripples.length) {
+      if (time + 0.25 < nextPaint) return;
+      if (!nextPaint || time >= nextPaint + mediaInterval) nextPaint = time;
+      nextPaint += mediaInterval;
+    } else {
+      nextPaint = time + mediaInterval;
+    }
+    paint(previous === null ? 0 : Math.min((time - previous) / 1000, 0.1));
     previous = time;
   }
   function sync() {
     cancelAnimationFrame(frame);
     frame = 0;
-    previous = 0;
+    previous = null;
+    nextPaint = 0;
     if (paused || !visible || document.hidden) clearInteraction();
     if (!paused && visible && !document.hidden) frame = requestAnimationFrame(tick);
   }
@@ -252,9 +287,12 @@
       clearPointer();
       return;
     }
-    pointer.x = event.clientX;
-    pointer.y = event.clientY - canvasTop;
-    pointer.active = pointer.x >= 0 && pointer.x <= width && pointer.y >= 0 && pointer.y <= height;
+    const x = event.clientX, y = event.clientY - canvasTop;
+    const active = x >= 0 && x <= width && y >= 0 && y <= height;
+    if (active !== pointer.active || (active && (x !== pointer.x || y !== pointer.y))) pointer.changed = true;
+    pointer.x = x;
+    pointer.y = y;
+    pointer.active = active;
   }
   function repelFromClick(event) {
     if (paused || !visible || document.hidden || event.button !== 0 || event.defaultPrevented ||
@@ -304,6 +342,7 @@
     paint();
   }
   reducedMotion.addEventListener('change', () => { paused = reducedMotion.matches; sync(); });
+  window.addEventListener('research-motion-visibility', event => { motionVisible = Boolean(event.detail); });
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('resize', resize, { passive: true });
   // Listen on the window: the decorative canvas must never intercept links or images.

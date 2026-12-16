@@ -128,7 +128,8 @@ test('data saver skips speculative section jumps; explicit navigation and visibl
     assert.equal(app.images[3].loading, 'eager');
     assert.equal(app.requests.length, 0);
     app.intersect([3], 1);
-    assert.equal(app.hosts[3].child.src, '/preview-cycle.webp');
+    assert.equal(app.requests[0].src, '/preview-cycle.webp');
+    assert.equal(app.hosts[3].child, app.images[3]);
   }
 });
 
@@ -140,7 +141,7 @@ test('external, other-page and malformed anchors leave this gallery untouched', 
   assert.ok(app.images.every(img => img.loading === 'lazy'));
 });
 
-test('a visible preview streams on a fresh image with the correct first source and poster background', () => {
+test('a preview holds the actual poster until the animation is loaded and decoded', async () => {
   const app = setup(undefined, true, 3);
   const poster = app.images[3];
   poster.currentSrc = '/poster-640.webp';
@@ -148,7 +149,7 @@ test('a visible preview streams on a fresh image with the correct first source a
   assert.equal(app.requests.length, 0);
   assert.equal(poster.loading, 'eager');
   app.intersect([3], 1);
-  const motion = app.hosts[3].child;
+  const motion = app.requests[0].img;
   assert.notEqual(motion, poster);
   assert.equal(poster.complete, false, 'Animation starts while the poster is still loading');
   assert.deepEqual(app.requests, [{img: motion, src: '/preview-cycle.webp'}]);
@@ -159,27 +160,34 @@ test('a visible preview streams on a fresh image with the correct first source a
   assert.equal(motion.getAttribute('height'), '720');
   assert.equal(motion.getAttribute('srcset'), null);
   assert.equal(motion.getAttribute('sizes'), null);
-  assert.equal(motion.style.backgroundImage, 'url("/poster-640.webp")');
+  assert.equal(app.hosts[3].child,poster);
+  let unlock;
+  motion.decode=()=>new Promise(resolve=>{unlock=resolve;});
   motion.finish();
+  assert.equal(app.hosts[3].child,poster);
+  unlock();
+  await Promise.resolve();
+  assert.equal(app.hosts[3].child,motion);
   assert.equal(motion.style.backgroundImage, undefined);
 });
 
-test('leaving the viewport preserves the CV image and lowers the pending request priority', () => {
+test('leaving the viewport preserves the CV image and lowers the pending request priority', async () => {
   const app = setup(undefined, true, 3);
   app.intersect([3], 1);
-  const motion = app.hosts[3].child;
+  const motion = app.requests[0].img;
   app.intersect([3], 1, false);
-  assert.equal(app.hosts[3].child, motion);
+  assert.equal(app.hosts[3].child, app.images[3]);
   assert.equal(motion.src, '/preview-cycle.webp');
   assert.equal(motion.fetchPriority, 'low');
   motion.finish();
+  await Promise.resolve();
   app.intersect([3], 1);
   assert.equal(app.hosts[3].child, motion);
   assert.equal(motion.fetchPriority, 'high');
   assert.deepEqual(app.requests, [{img: motion, src: '/preview-cycle.webp'}]);
 });
 
-test('the closest upcoming animation preloads once at low priority and keeps its poster', () => {
+test('the closest upcoming animation preloads once at low priority and keeps its poster', async () => {
   const app = setup(undefined, true, [2, 3]);
   app.hosts[2].top = 1060;
   app.hosts[3].top = 920;
@@ -194,12 +202,13 @@ test('the closest upcoming animation preloads once at low priority and keeps its
   assert.equal(app.requests.length, 0);
 
   app.intersect([3], 1);
-  assert.equal(app.hosts[3].child.src, hint.href);
+  assert.equal(app.requests[0].src, hint.href);
   hint.onload();
   app.intersect([2], 2);
   assert.equal(app.hints.length, 1, 'The visible animation gets the bandwidth first');
   assert.equal(hint.removed, true);
-  app.hosts[3].child.finish();
+  app.requests[0].img.finish();
+  await Promise.resolve();
   assert.equal(app.hints.length, 2);
 });
 
@@ -216,7 +225,7 @@ test('preloading skips closed and hidden galleries as well as data saver', () =>
   assert.equal(hidden.hints.length, 0);
 });
 
-test('CV waits for its first visible, open disclosure and preserves playback on tab changes and folding', () => {
+test('CV waits for its first visible, open disclosure and preserves playback on tab changes and folding', async () => {
   const app = setup(undefined, true, 3);
   const host = app.hosts[3];
   function toggle(open) {
@@ -233,6 +242,8 @@ test('CV waits for its first visible, open disclosure and preserves playback on 
   assert.equal(host.child, app.images[3]);
   assert.equal(app.requests.length, 0);
   app.setVisibility('visible');
+  app.requests[0].img.finish();
+  await Promise.resolve();
   const motion = host.child;
   assert.equal(motion.src, '/preview-cycle.webp');
   assert.equal(motion.fetchPriority, 'high');
@@ -254,9 +265,11 @@ test('CV waits for its first visible, open disclosure and preserves playback on 
   assert.deepEqual(app.requests, [{img: motion, src: '/preview-cycle.webp'}]);
 });
 
-test('Projects retains the same animation element through visibility and scroll changes', () => {
+test('Projects retains the same animation element through visibility and scroll changes', async () => {
   const app = setup(undefined, true, 3, [], false, true);
   app.intersect([3], 1);
+  app.requests[0].img.finish();
+  await Promise.resolve();
   const cover = app.hosts[3].child;
   app.setVisibility('hidden');
   assert.equal(app.hosts[3].child, cover);
@@ -273,15 +286,14 @@ test('Projects retains the same animation element through visibility and scroll 
   assert.equal(app.requests.length, 1);
 });
 
-test('failed motion falls back once, then restores its poster without a retry loop', () => {
+test('failed motion falls back once, keeping its poster without a retry loop', () => {
   const app = setup(undefined, true, 3);
   app.intersect([3], 1);
-  const motion = app.hosts[3].child;
+  const motion = app.requests[0].img;
   app.intersect([3], 1, false);
   motion.onerror();
-  assert.equal(app.hosts[3].child, motion);
+  assert.equal(app.hosts[3].child, app.images[3]);
   assert.equal(motion.src, '/original.gif');
-  assert.equal(motion.style.backgroundImage, 'url("/preview-poster.webp")');
   motion.onerror();
   assert.equal(app.hosts[3].child, app.images[3]);
   assert.equal(motion.getAttribute('src'), null);
@@ -291,6 +303,57 @@ test('failed motion falls back once, then restores its poster without a retry lo
   app.intersect([3], 1);
   assert.equal(app.hosts[3].child, app.images[3]);
   assert.deepEqual(app.requests.map(x => x.src), ['/preview-cycle.webp', '/original.gif']);
+});
+
+test('compact previews match physical display pixels and use the preload URL even after a resize', async () => {
+  for (const [w,dpr,expected] of [[350,2,'/compact.avif'],[740,1,'/compact.avif'],[740,2,'/preview-cycle.webp'],[0,1,'/preview-cycle.webp']]) {
+    const app=setup(undefined,true,3);
+    app.images[3].dataset.animationCompact='/compact.avif';
+    app.images[3].clientWidth=w;
+    app.window.devicePixelRatio=dpr;
+    app.intersect([3],2);
+    assert.equal(app.hints[0].href,expected);
+    app.images[3].clientWidth=1200;
+    app.intersect([3],1);
+    assert.equal(app.requests[0].src,expected);
+    app.requests[0].img.finish();
+    await Promise.resolve();
+    assert.equal(app.hosts[3].child.getAttribute('data-animation-src'),'/preview-cycle.webp');
+    assert.equal(app.requests.length,1);
+  }
+});
+
+test('only visible decoded motion reduces background work, including side-by-side figures', async () => {
+  const app=setup(undefined,true,[2,3]);
+  const signals=[];
+  app.window.CustomEvent=class {constructor(name,opts){this.type=name;this.detail=opts.detail;}};
+  app.window.dispatchEvent=e=>{assert.equal(e.type,'research-motion-visibility');signals.push(e.detail);};
+  app.intersect([2,3],1);
+  assert.deepEqual(signals,[]);
+  app.requests.forEach(req=>req.img.finish());
+  await Promise.resolve();
+  app.intersect([2],1,false);
+  assert.deepEqual(signals,[true]);
+  app.intersect([3],1,false);
+  app.intersect([2,3],1);
+  app.setVisibility('hidden');
+  assert.deepEqual(signals,[true,false,true,false]);
+  assert.equal(app.requests.length,2);
+});
+
+test('a decode failure leaves the first-second poster visible until fallback decodes',async()=>{
+  const app=setup(undefined,true,3);
+  app.intersect([3],1);
+  const motion=app.requests[0].img;
+  motion.decode=()=>Promise.reject(new Error('unsupported'));
+  motion.finish();
+  await Promise.resolve();
+  assert.equal(app.hosts[3].child,app.images[3]);
+  assert.equal(motion.src,'/original.gif');
+  motion.decode=()=>Promise.resolve();
+  motion.finish();
+  await Promise.resolve();
+  assert.equal(app.hosts[3].child,motion);
 });
 
 test('video previews stream only when visible and play once before restoring the poster', () => {

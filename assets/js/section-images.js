@@ -34,11 +34,34 @@
   function folded(img) {
     return img.closest && img.closest("details.project-figures:not([open])");
   }
+  // Pick once, at the first actual request. A resize or scroll must not swap
+  // the resource under a playing image. Full size stays available in the reader.
+  function sourceFor(state) {
+    if (!state.source) {
+      var img = state.poster;
+      var width = img.clientWidth * (window.devicePixelRatio || 1);
+      state.source = img.dataset.animationCompact && width > 0 && width <= 960
+        ? img.dataset.animationCompact : img.dataset.animationSrc;
+    }
+    return state.source;
+  }
+  function visiblePreview(state) {
+    return state.nearby && document.visibilityState !== "hidden" && !folded(state.host);
+  }
+  function syncBackground() {
+    var active = false;
+    for (var state of previewStates.values()) {
+      if (state.playing && visiblePreview(state)) { active = true; break; }
+    }
+    if (active === !!window.researchMotionVisible) return;
+    window.researchMotionVisible = active;
+    if (window.CustomEvent) window.dispatchEvent(new window.CustomEvent("research-motion-visibility", {detail: active}));
+  }
   function prepare(img, priority) {
     if (folded(img)) return;
     var state = previewStates.get(img.parentElement);
     // Only viewport and disclosure state change an animation's priority.
-    if (state && state.motion === img) return;
+    if (state && (state.motion === img || state.failed)) return;
     img.fetchPriority = priority;
     img.loading = "eager";
   }
@@ -63,7 +86,7 @@
     hint.rel = "preload";
     hint.as = "image";
     hint.fetchPriority = "low";
-    hint.href = next.source;
+    hint.href = sourceFor(next);
     hint.onload = hint.onerror = function () {
       preloading = false;
       hint.remove();
@@ -83,7 +106,7 @@
     images.forEach(function (img) { nearby.observe(img); });
   }
   function updateAnimation(state) {
-    var visible = state.nearby && document.visibilityState !== "hidden" && !folded(state.host);
+    var visible = visiblePreview(state);
     // Keep the same image and source once playback starts so the browser can
     // continue from its current frame if the figure comes back into view.
     if (state.motion) {
@@ -91,8 +114,8 @@
       return;
     }
     if (!visible || state.failed) return;
-    // An img with an already-painted poster can hold its replacement until the
-    // entire animation downloads. A fresh img paints incoming frames immediately.
+    // Keep the still visible through the download and first decode. Streaming
+    // directly into the card can leave a partially drawn frame on screen.
     var poster = state.poster;
     var motion = document.createElement("img");
     Array.from(poster.attributes).forEach(function (attr) {
@@ -101,34 +124,43 @@
       }
     });
     motion.dataset.animationPoster = poster.getAttribute("src");
-    motion.style.backgroundImage = "url(" + JSON.stringify(poster.currentSrc || poster.src) + ")";
     motion.fetchPriority = "high";
     state.requested = true;
     state.motion = motion;
-    motion.onload = function () {
-      motion.style.removeProperty("background-image");
-      preloadNearby();
-    };
-    motion.onerror = function () {
+    function failed() {
+      if (state.motion !== motion) return;
       if (state.fallback && motion.getAttribute("src") !== state.fallback) {
-        state.source = state.fallback;
         motion.src = state.fallback;
       } else {
         state.failed = true;
         state.motion = null;
         motion.onload = motion.onerror = null;
-        motion.replaceWith(poster);
         motion.removeAttribute("src");
+        preloadNearby();
       }
+    }
+    motion.onerror = failed;
+    motion.onload = function () {
+      var url = motion.src;
+      function ready() {
+        if (state.motion !== motion || motion.src !== url || poster.parentElement !== state.host) return;
+        motion.onload = motion.onerror = null;
+        motion.style.removeProperty("background-image");
+        poster.replaceWith(motion);
+        state.playing = true;
+        syncBackground();
+        preloadNearby();
+      }
+      if (!motion.decode) { ready(); return; }
+      motion.decode().then(ready, function () { if (motion.src === url) failed(); });
     };
-    motion.src = state.source;
-    poster.replaceWith(motion);
+    motion.src = sourceFor(state);
   }
   if (animatedPreviews.length) {
     animatedPreviews.forEach(function (img) {
       var state = { host: img.parentElement, poster: img, motion: null,
-        source: img.dataset.animationSrc, fallback: img.dataset.animationFallback,
-        nearby: false, approaching: false, requested: false, failed: false };
+        source: null, fallback: img.dataset.animationFallback,
+        nearby: false, approaching: false, requested: false, failed: false, playing: false };
       previewStates.set(state.host, state);
     });
     if (window.IntersectionObserver) {
@@ -138,6 +170,7 @@
           state.nearby = entry.isIntersecting;
           updateAnimation(state);
         });
+        syncBackground();
         preloadNearby();
       });
       var preloadObserver = new window.IntersectionObserver(function (entries) {
@@ -198,10 +231,13 @@
   window.sitePrepareSection(location.href, true);
   document.addEventListener("visibilitychange", function () {
     previewStates.forEach(updateAnimation);
+    syncBackground();
+    preloadNearby();
   });
   document.addEventListener("toggle", function (event) {
     if (!event.target.matches || !event.target.matches("details.project-figures")) return;
     previewStates.forEach(updateAnimation);
+    syncBackground();
     if (!event.target.open) return;
     Array.from(event.target.querySelectorAll(selector)).slice(0, 3).forEach(function (img) { prepare(img, "high"); });
   }, true);

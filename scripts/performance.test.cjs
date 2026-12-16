@@ -5,6 +5,21 @@ const path = require('node:path');
 const { gzipSync } = require('node:zlib');
 const root = path.join(__dirname, '..');
 
+test('both ConvLSTM cards have a smaller preview, a full reader source and a GIF download',()=>{
+  const cv=fs.readFileSync(path.join(root,'_pages/cv.md'),'utf8');
+  for(const name of ['convlstm_concentration_comsol_workflow','convlstm_stress_workflow_web']){
+    const base='/images/research/'+name;
+    const link=cv.split('\n').find(s=>s.includes('href="'+base+'.gif"'));
+    assert.ok(link && !link.includes('data-reader-image='));
+    const tag=cv.split('\n').find(s=>s.includes('src="'+base+'.opening.webp"'));
+    const full=base+'.display-motion-v2.avif',small=base+'.inline-960.avif';
+    assert.ok(tag.includes('data-animation-src="'+full+'"'));
+    assert.ok(tag.includes('data-animation-compact="'+small+'"'));
+    assert.ok(tag.includes('data-animation-fallback="'+base+'.gif"'));
+    assert.ok(fs.statSync(path.join(root,small)).size<fs.statSync(path.join(root,full)).size);
+  }
+});
+
 test('shared page JavaScript stays within the lightweight bundle budget', () => {
   const bundle = fs.readFileSync(path.join(root, 'assets/js/main.min.js'));
   assert.ok(bundle.length < 150_000, `Shared bundle is ${bundle.length} bytes`);

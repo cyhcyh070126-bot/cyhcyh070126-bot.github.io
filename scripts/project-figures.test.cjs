@@ -112,8 +112,10 @@ test('reader return restores the captured viewport once, after folded layout and
   }
 });
 test('each solver case starts with its static overview and retains all other CV figures and prose',()=>{
-  // Compare only the authored text outside the retired animations and two clarified captions.
+  // The responsive delivery URLs are tested separately from the authored text.
   const normalize = text => text.replace(/\r\n/g,'\n')
+    .replace(/ data-animation-compact="\/images\/research\/convlstm_(?:concentration_comsol_workflow|stress_workflow_web)\.inline-960\.avif"/g,'')
+    .replace(' data-reader-image="/images/research/convlstm_concentration_comsol_workflow.gif"','')
     .replace(/<div class="research-gallery research-gallery--single research-gallery--overview">\n  <figure class="research-card" id="(?:cylinder|bracket|fiber)-solver-animation">[\s\S]*?<\/figure>\n<\/div>\n\n/g,'')
     .replace(/--research-figure-start:\d+/g,'--research-figure-start')
     .replace(/ id="pinn-(standard|artificial-viscosity)-workflow"/g,'')

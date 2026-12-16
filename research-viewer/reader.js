@@ -164,15 +164,42 @@ async function show(nextIndex) {
  if(!/\.pdf(?:[?#]|$)/i.test(entry.file)){
   container.hidden=true;imageContainer.hidden=false;
   const image=new Image();image.alt=entry.title;image.fetchPriority='high';
-  image.onload=()=>{if(generation===revision){firstFrameObserver?.disconnect();message.hidden=true;document.body.dataset.ready='true';}};
+  // The reader always requests the full rendition, even after a compact card.
+  // Never fetch a second animated file just to fill the loading area.
+  const preview=(entry.animation&&/[._](?:poster|opening)\.webp$/i.test(entry.image||''))?new Image():null;
   let animation=entry.animation;
+  function revealImage(){
+   if(generation!==revision)return;
+   if(preview){
+    if(imageContainer.classList.contains('enlarged')){
+     image.style.width=preview.style.width;image.style.height=preview.style.height;
+    }
+    imageContainer.replaceChildren(image);
+   }
+   firstFrameObserver?.disconnect();message.hidden=true;document.body.dataset.ready='true';
+  }
+  image.onload=()=>{
+   if(generation!==revision)return;
+   if(!preview||!image.decode){revealImage();return;}
+   const source=image.src;
+   image.decode().then(()=>{if(image.src===source)revealImage();},()=>{if(image.src===source)image.onerror();});
+  };
   image.onerror=()=>{
    if(generation!==revision)return;
    if(animation){animation=null;image.src=entry.file;}
-   else fail(entry,generation);
+   else {
+    fail(entry,generation);
+    if(preview&&preview.naturalWidth)imageContainer.classList.add('streaming');
+   }
   };
   image.onclick=()=>{if(imageContainer.classList.contains('enlarged'))resetImageZoom();else setImageZoom(1);};
-  image.src=animation||entry.file;imageContainer.append(image);
+  if(preview){
+   preview.alt=entry.title;preview.onclick=image.onclick;
+   preview.onload=()=>{if(generation===revision&&message.dataset.state==='loading')message.hidden=true;};
+   preview.src=entry.image;
+  }
+  image.src=animation||entry.file;imageContainer.append(preview||image);
+  if(preview)return;
   if(imageContainer.classList.contains('streaming') && window.ResizeObserver){
    // The first frames can paint long before the load event of a looping image.
    firstFrameObserver=new window.ResizeObserver(()=>{

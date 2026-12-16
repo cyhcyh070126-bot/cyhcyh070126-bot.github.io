@@ -114,6 +114,32 @@ test('the optimized animation is displayed and the original GIF remains availabl
     assert.equal(app.document.body.dataset.ready,'true');
   }
 });
+test('full-size motion keeps its opening still through partial loads, zoom and decode',async()=>{
+  for(const kind of ['opening','poster']){
+    const motion='/images/research/first.display-motion.avif';
+    const items=[{...cachedItems[0],animation:motion,image:'/images/research/first.'+kind+'.webp'},...cachedItems.slice(1)];
+    const app=setup({file:gif,stored:storedContext({items}),holdIndex:true});await app.ready;
+    const [image,still]=app.images,box=app.nodes['image-container'];
+    assert.equal(box.children[0],still);
+    assert.equal(still.src,items[0].image);
+    still.onload();still.onclick();
+    const gate=deferred();image.decode=()=>gate.promise;
+    image.onload();assert.equal(box.children[0],still);
+    gate.resolve();await flush();
+    assert.equal(box.children[0],image);
+    assert.equal(image.style.width,still.style.width);
+    assert.equal(image.src,motion);
+    assert.equal(app.document.body.dataset.ready,'true');
+    app.key('s',{ctrlKey:true});assert.equal(app.downloads[0].href,gif);
+  }
+});
+test('late motion decode cannot replace a different figure',async()=>{
+  const items=[{...cachedItems[0],animation:'/images/research/figure.avif',image:'/images/research/first.poster.webp'},cachedItems[2]];
+  const app=setup({file:gif,stored:storedContext({items})});await app.ready;
+  const first=app.images[0],gate=deferred();first.decode=()=>gate.promise;
+  first.onload();app.key('ArrowRight');await flush();gate.resolve();await flush();
+  assert.equal(app.nodes['image-container'].children[0].src,png);
+});
 test('application PDFs keep the versioned original, skip the figure index and save the original filename',async()=>{
   for(const [documentName,name] of [['cv','CV'],['rs','Research_Statement'],['ps','Personal_Statement']]){
     const file='/files/Yanghao_Chen_'+name+'.pdf?v=current';
