@@ -164,18 +164,19 @@ test('a visible preview streams on a fresh image with the correct first source a
   assert.equal(motion.style.backgroundImage, undefined);
 });
 
-test('leaving the viewport restores the CV poster and detaches the pending request', () => {
+test('leaving the viewport preserves the CV image and lowers the pending request priority', () => {
   const app = setup(undefined, true, 3);
   app.intersect([3], 1);
-  const pending = app.hosts[3].child;
+  const motion = app.hosts[3].child;
   app.intersect([3], 1, false);
-  assert.equal(app.hosts[3].child, app.images[3]);
-  assert.equal(pending.getAttribute('src'), null);
-  assert.equal(pending.onload, null);
-  assert.equal(pending.onerror, null);
+  assert.equal(app.hosts[3].child, motion);
+  assert.equal(motion.src, '/preview-cycle.webp');
+  assert.equal(motion.fetchPriority, 'low');
+  motion.finish();
   app.intersect([3], 1);
-  assert.notEqual(app.hosts[3].child, pending);
-  assert.equal(app.hosts[3].child.src, '/preview-cycle.webp');
+  assert.equal(app.hosts[3].child, motion);
+  assert.equal(motion.fetchPriority, 'high');
+  assert.deepEqual(app.requests, [{img: motion, src: '/preview-cycle.webp'}]);
 });
 
 test('the closest upcoming animation preloads once at low priority and keeps its poster', () => {
@@ -215,7 +216,7 @@ test('preloading skips closed and hidden galleries as well as data saver', () =>
   assert.equal(hidden.hints.length, 0);
 });
 
-test('the CV tab and disclosure must both be visible for the animation to run', () => {
+test('CV waits for its first visible, open disclosure and preserves playback on tab changes and folding', () => {
   const app = setup(undefined, true, 3);
   const host = app.hosts[3];
   function toggle(open) {
@@ -227,20 +228,41 @@ test('the CV tab and disclosure must both be visible for the animation to run', 
   app.intersect([3], 1);
   assert.equal(app.requests.length, 0);
   assert.equal(app.images[3].loading, 'lazy');
-  toggle(true);
-  assert.equal(host.child.src, '/preview-cycle.webp');
   app.setVisibility('hidden');
+  toggle(true);
   assert.equal(host.child, app.images[3]);
+  assert.equal(app.requests.length, 0);
   app.setVisibility('visible');
-  assert.equal(host.child.src, '/preview-cycle.webp');
+  const motion = host.child;
+  assert.equal(motion.src, '/preview-cycle.webp');
+  assert.equal(motion.fetchPriority, 'high');
+  app.setVisibility('hidden');
+  assert.equal(host.child, motion);
+  assert.equal(motion.fetchPriority, 'low');
+  app.setVisibility('visible');
+  assert.equal(host.child, motion);
+  assert.equal(motion.fetchPriority, 'high');
   toggle(false);
-  assert.equal(host.child, app.images[3]);
+  assert.equal(host.child, motion);
+  assert.equal(motion.fetchPriority, 'low');
+  app.intersect([3], 1, false);
+  toggle(true);
+  assert.equal(host.child, motion);
+  assert.equal(motion.fetchPriority, 'low', 'An open disclosure may still be offscreen');
+  app.intersect([3], 1);
+  assert.equal(motion.fetchPriority, 'high');
+  assert.deepEqual(app.requests, [{img: motion, src: '/preview-cycle.webp'}]);
 });
 
 test('Projects retains the same animation element through visibility and scroll changes', () => {
   const app = setup(undefined, true, 3, [], false, true);
   app.intersect([3], 1);
   const cover = app.hosts[3].child;
+  app.setVisibility('hidden');
+  assert.equal(app.hosts[3].child, cover);
+  assert.equal(cover.fetchPriority, 'low');
+  app.setVisibility('visible');
+  assert.equal(cover.fetchPriority, 'high');
   app.intersect([3], 1, false);
   assert.equal(cover.fetchPriority, 'low');
   app.setVisibility('hidden');
@@ -255,11 +277,16 @@ test('failed motion falls back once, then restores its poster without a retry lo
   const app = setup(undefined, true, 3);
   app.intersect([3], 1);
   const motion = app.hosts[3].child;
+  app.intersect([3], 1, false);
   motion.onerror();
+  assert.equal(app.hosts[3].child, motion);
   assert.equal(motion.src, '/original.gif');
   assert.equal(motion.style.backgroundImage, 'url("/preview-poster.webp")');
   motion.onerror();
   assert.equal(app.hosts[3].child, app.images[3]);
+  assert.equal(motion.getAttribute('src'), null);
+  assert.equal(motion.onload, null);
+  assert.equal(motion.onerror, null);
   app.intersect([3], 1, false);
   app.intersect([3], 1);
   assert.equal(app.hosts[3].child, app.images[3]);

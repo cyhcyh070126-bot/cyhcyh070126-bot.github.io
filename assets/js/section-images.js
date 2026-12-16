@@ -36,6 +36,9 @@
   }
   function prepare(img, priority) {
     if (folded(img)) return;
+    var state = previewStates.get(img.parentElement);
+    // Only viewport and disclosure state change an animation's priority.
+    if (state && state.motion === img) return;
     img.fetchPriority = priority;
     img.loading = "eager";
   }
@@ -45,7 +48,7 @@
     var next = null;
     var nearest = Infinity;
     for (var state of previewStates.values()) {
-      if (state.nearby && state.motion && !state.motion.complete) return;
+      if (state.nearby && !folded(state.host) && state.motion && !state.motion.complete) return;
       if (!state.approaching || state.nearby || state.requested || folded(state.host)) continue;
       var top = state.host.getBoundingClientRect().top;
       if (top >= window.innerHeight && top < nearest) {
@@ -80,22 +83,14 @@
     images.forEach(function (img) { nearby.observe(img); });
   }
   function updateAnimation(state) {
-    var visible = state.nearby && document.visibilityState !== "hidden";
-    var active = !state.failed && !folded(state.host) && (visible || (state.keepPlaying && state.motion));
-    if (!active) {
-      if (state.motion) {
-        var old = state.motion;
-        state.motion = null;
-        old.onload = old.onerror = null;
-        old.replaceWith(state.poster);
-        old.removeAttribute("src");
-      }
-      return;
-    }
+    var visible = state.nearby && document.visibilityState !== "hidden" && !folded(state.host);
+    // Keep the same image and source once playback starts so the browser can
+    // continue from its current frame if the figure comes back into view.
     if (state.motion) {
       state.motion.fetchPriority = visible ? "high" : "low";
       return;
     }
+    if (!visible || state.failed) return;
     // An img with an already-painted poster can hold its replacement until the
     // entire animation downloads. A fresh img paints incoming frames immediately.
     var poster = state.poster;
@@ -120,7 +115,10 @@
         motion.src = state.fallback;
       } else {
         state.failed = true;
-        updateAnimation(state);
+        state.motion = null;
+        motion.onload = motion.onerror = null;
+        motion.replaceWith(poster);
+        motion.removeAttribute("src");
       }
     };
     motion.src = state.source;
@@ -130,7 +128,6 @@
     animatedPreviews.forEach(function (img) {
       var state = { host: img.parentElement, poster: img, motion: null,
         source: img.dataset.animationSrc, fallback: img.dataset.animationFallback,
-        keepPlaying: img.closest(".project-list__preview") !== null,
         nearby: false, approaching: false, requested: false, failed: false };
       previewStates.set(state.host, state);
     });
