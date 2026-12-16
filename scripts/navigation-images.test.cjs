@@ -121,11 +121,13 @@ test('display copies exist, materially reduce downloads, and preserve original l
   const sealBytes=fs.statSync(path.join(root,'images/schools/tongji-university-seal-128.png')).size;
   assert.ok(sealBytes<25000);
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'_data/navigation_images.json')));
-  assert.equal(manifest.length,37);
-  assert.equal(new Set(manifest.map(item=>item.src)).size,37);
-  for (const name of ['Projects-Hybrid-poster.webp','llm_finetuning_cover_poster.webp']) {
-    assert.ok(manifest.some(item=>item.src==='/images/research/'+name && !item.srcset));
-  }
+  assert.equal(manifest.length,36);
+  assert.equal(new Set(manifest.map(item=>item.src)).size,36);
+  assert.ok(manifest.some(item=>item.src==='/images/research/llm_finetuning_cover_poster.webp' && !item.srcset));
+  const hybrid = fs.readFileSync(path.join(root,'_data/projects.yml'),'utf8').split('\n- id:')[0];
+  assert.match(hybrid,/preview: \/images\/research\/fiber100_workflow_overview_v3\.png/);
+  assert.doesNotMatch(hybrid,/preview_poster:|preview_fallback:|card_motion:/);
+  assert.ok(manifest.some(item=>item.src==='/images/research/fiber100_workflow_overview_v3.png'));
   assert.ok(manifest.every(item=>!/\.(avif|gif)$/.test(item.src)));
   manifest.forEach(item=>assert.ok(fs.existsSync(path.join(root,item.src)),item.src));
   const links = text=>[...text.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m=>m[1]);
@@ -189,7 +191,7 @@ test('display copies exist, materially reduce downloads, and preserve original l
         if(expected.includes(animation))expected.splice(expected.indexOf(animation),1);
         const at=expected.indexOf('/files/research/'+diagram+'.pdf');
         assert.ok(at>=0);
-        expected.splice(at,0,animation);
+        assert.ok(!expected.includes(animation));
       }
     }
     assert.deepEqual(links(fs.readFileSync(path.join(root,file),'utf8')),expected,file);

@@ -111,8 +111,8 @@ test('reader return restores the captured viewport once, after folded layout and
     const invalid=setup({readerContext:JSON.stringify({returnPosition:point})});invalid.events.pageshow({persisted:true});await Promise.resolve();assert.equal(invalid.scrolls.length,0);
   }
 });
-test('case animations precede static overviews and retain the other CV figures and prose',()=>{
-  // Compare only the authored text outside the new animations and two clarified captions.
+test('each solver case starts with its static overview and retains all other CV figures and prose',()=>{
+  // Compare only the authored text outside the retired animations and two clarified captions.
   const normalize = text => text.replace(/\r\n/g,'\n')
     .replace(/<div class="research-gallery research-gallery--single research-gallery--overview">\n  <figure class="research-card" id="(?:cylinder|bracket|fiber)-solver-animation">[\s\S]*?<\/figure>\n<\/div>\n\n/g,'')
     .replace(/--research-figure-start:\d+/g,'--research-figure-start')
@@ -123,22 +123,20 @@ test('case animations precede static overviews and retain the other CV figures a
   const after=fs.readFileSync(path.join(root,'_pages/cv.md'),'utf8');
   assert.equal(normalize(after),normalize(before));
   const cards=s=>[...s.matchAll(/<figure class="research-card[\s\S]*?<\/figure>/g)].map(m=>m[0]);
-  assert.equal(cards(after).length,38);
+  assert.equal(cards(after).length,35);
   for (const card of cards(after)) assert.match(card,/<a\b[^>]*href="[^"]+"[^>]*target="_self"/);
-  assert.deepEqual([...after.matchAll(/--research-figure-start:(\d+)/g)].map(m=>Number(m[1])),[0,8,16]);
+  assert.deepEqual([...after.matchAll(/--research-figure-start:(\d+)/g)].map(m=>Number(m[1])),[0,7,14]);
   const folds=[],stack=[];
   for(const match of after.matchAll(/<details\b[^>]*>|<\/details>/g)){
     if(match[0].startsWith('</')){const fold=stack.pop();fold.body=after.slice(fold.start,match.index);folds.push(fold);}
     else stack.push({start:match.index+match[0].length,group:match[0].includes('project-figures--group')});
   }
   assert.equal(folds.length,7);
-  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[22,9,5,2]);
-  assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[8,8,6]);
+  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[19,9,5,2]);
+  assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[7,7,5]);
   for(const [fold,name] of folds.filter(f=>f.group).map((fold,i)=>[fold,['cylinder','bracket','fiber100'][i]])){
-    const [motion,overview]=cards(fold.body);
-    assert.match(motion,/data-no-prefetch/);
-    assert.match(motion,/data-animation-src="[^"]+\.avif"/);
-    assert.match(motion,/href="[^"]+\.gif"/);
+    const [overview]=cards(fold.body);
+    assert.doesNotMatch(fold.body,/data-animation-src=|solver-animation|\.gif"/);
     assert(overview.includes('/'+name+'_workflow_overview'+(name==='cylinder'?'_v2':name==='fiber100'?'_v3':'')+'.pdf'));
     assert.equal(fold.body.match(/<div class="research-gallery[^\"]*">/)[0],'<div class="research-gallery research-gallery--single research-gallery--overview">');
   }
