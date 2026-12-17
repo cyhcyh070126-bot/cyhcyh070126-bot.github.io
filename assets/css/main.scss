@@ -54,6 +54,7 @@
 // Native cross-page anchors must also clear the fixed header (including Ctrl K).
 #main,
 #main .cv-project__title[id],
+#main details.project-figures[id],
 #main :is(h1, h2, h3, h4, h5, h6, figure, article)[id] {
   scroll-margin-top: var(--site-scroll-offset, 100px);
 }
@@ -938,6 +939,15 @@ html[data-theme="dark"] .home-network {
   outline-offset: 4px;
 }
 
+@media (max-height: 400px) {
+  .greedy-nav .hidden-links {
+    max-height: calc(100vh - var(--site-scroll-offset, 100px));
+    max-height: calc(100dvh - var(--site-scroll-offset, 100px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 // Fade the complete underline instead of shrinking it into a small block.
 .masthead #site-nav .visible-links a::before {
   height: 2px;
@@ -1472,6 +1482,12 @@ ul + .cv-project {
   overflow-y: auto;
   padding: 0.45rem 0;
   scrollbar-gutter: stable;
+}
+
+.home-news__list:focus-visible {
+  border-radius: inherit;
+  outline: 2px solid var(--cv-section-heading-color);
+  outline-offset: -3px;
 }
 
 .home-news__item {

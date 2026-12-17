@@ -22,7 +22,7 @@
       var url = new URL(item.src, here);
       if (url.origin !== here.origin || !/^https?:$/.test(url.protocol) ||
           !/^\/(?:images|assets\/icons)\//.test(url.pathname)) return null;
-      if (/\.gif$|\.display-motion\.(?:avif|webp)$/i.test(url.pathname)) return null;
+      if (/\.(?:gif|avif|mp4)$|\.display-motion(?:-[-\w]+)?\.webp$/i.test(url.pathname)) return null;
       return { src: url.href, srcset: item.srcset || "", sizes: item.sizes || "" };
     } catch (_) { return null; }
   }
@@ -54,6 +54,19 @@
     var item = destination(href, location.href);
     if (!item) { connect(href); return; }
     var readerFile = item.type === "reader" && new URL(new URL(item.url).searchParams.get("file") || "", location.href);
+    if (readerFile && readerFile.origin === location.origin && /^\/images\/research\/[^/]+\.gif$/i.test(readerFile.pathname)) {
+      // Warm only the small player module. A hover must never fetch the movie.
+      var player = new URL("/research-viewer/motion.js", item.url);
+      var revision = new URL(item.url).searchParams.get("v");
+      if (revision) player.searchParams.set("v", revision);
+      if (!warmed.has(player.href)) {
+        warmed.add(player.href);
+        var playerHint = document.createElement("link");
+        playerHint.rel = "modulepreload"; playerHint.href = player.href;
+        playerHint.setAttribute("fetchpriority", "low");
+        document.head.appendChild(playerHint);
+      }
+    }
     if (readerFile && readerFile.origin === new URL(location.href).origin && /^\/files\/(?:research\/[^/]+|Yanghao_Chen_(?:CV|Research_Statement|Personal_Statement))\.pdf$/i.test(readerFile.pathname)) {
       // Only a PDF intent warms the PDF engine; GIF/PNG readers never pay this cost.
       ["pdf.min.mjs", "pdf.worker.min.mjs", "pdf_viewer.mjs", "pdf_viewer.css"].forEach(function (file) {
@@ -134,7 +147,7 @@
   var active = 0;
   var pageLoaded = document.readyState === "complete";
   function pumpImages() {
-    if (!pageLoaded || constrained() || document.visibilityState === "hidden") return;
+    if (!pageLoaded || constrained() || (connection && connection.effectiveType === "3g") || document.visibilityState === "hidden") return;
     while (active < 2 && queue.length) {
       var item = queue.shift();
       var img = new Image();

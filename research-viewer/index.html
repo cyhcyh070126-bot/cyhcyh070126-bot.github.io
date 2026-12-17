@@ -11,6 +11,10 @@ html,body{margin:0;width:100%;height:100%;background:var(--viewer-page);color:va
 #reader-toolbar{height:44px;box-sizing:border-box;display:flex;align-items:center;padding:0 12px;background:var(--viewer-frame);border-bottom:1px solid var(--viewer-line)}
 #reader-back{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:var(--viewer-link);font-size:14px;text-decoration:none;border-radius:4px}
 #reader-back:hover{background:var(--viewer-hover);color:var(--viewer-link-hover)}#reader-back:focus-visible{outline:2px solid var(--viewer-focus);outline-offset:-3px}
+#motion-notice{margin-left:auto;font-size:13px;color:var(--viewer-muted);text-align:right}
+#motion-retry{background:transparent;border:0;color:var(--viewer-link);cursor:pointer;min-height:42px;padding:0 6px;font:inherit;text-decoration:underline;text-underline-offset:3px}
+#motion-retry:focus-visible{outline:2px solid var(--viewer-focus);outline-offset:-3px}
+@media(max-width:460px){#motion-notice:has(#motion-retry:not([hidden])) span{display:none}}
 #document-container{position:absolute;inset:44px 0 0;overflow:auto;outline:none}
 #document-container.is-zoomed:not(.select-key-held){--pdf-action-cursor:grab}
 #document-container.zoom-key-held{--pdf-action-cursor:zoom-in}
@@ -84,7 +88,10 @@ body{--motion-height:calc(64px + env(safe-area-inset-bottom,0px))}
 @media(prefers-reduced-motion:reduce){#loading[data-state="loading"]::before{animation:none}}
 @media print{html,body{background:white}#document-container{position:static;overflow:visible}.pdfViewer .page{break-after:page;margin:0;border:0}#loading,#reader-toolbar,#figure-menu,#figure-copy-status,#motion-controls:not([hidden]){display:none}#image-container{inset:0}}
 </style></head><body data-ready="false">
-<nav id="reader-toolbar" aria-label="Research navigation"><a id="reader-back" href="/cv/" title="Back to project (Esc)">← Back to project</a></nav>
+<nav id="reader-toolbar" aria-label="Research navigation">
+ <a id="reader-back" href="/cv/" title="Back to project (Esc)">← Back to project</a>
+ <div id="motion-notice" role="status" hidden><span></span> <button id="motion-retry" type="button" hidden>Retry player</button></div>
+</nav>
 <div id="document-container" tabindex="0" aria-label="PDF document" aria-description="Ctrl plus scroll over the page to zoom. Drag when zoomed. Hold Shift while dragging to select text. Ctrl plus zero to fit."><div class="pdfViewer" id="pdf-pages"></div></div>
 <div id="image-container" tabindex="0" aria-label="Research image" hidden></div><div id="loading" role="status" data-state="loading">Loading document…</div>
 <div id="motion-controls" role="group" aria-label="Animation playback" hidden>

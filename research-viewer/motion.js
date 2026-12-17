@@ -1,6 +1,6 @@
 // One player per open GIF. The clock comes from the media element, even when
 // the tab is backgrounded, a seek takes time to decode, or a loop wraps.
-export function attachMotion({entry,controls,container,reveal,fallback}){
+export function attachMotion({entry,controls,container,reveal,fallback,playbackStatus}){
  const controller=new AbortController();
  const {signal}=controller;
  const movie=document.createElement('video');
@@ -18,7 +18,17 @@ export function attachMotion({entry,controls,container,reveal,fallback}){
  const elapsed=controls.querySelector('#motion-time strong');
  const total=controls.querySelector('#motion-time span');
  const speed=controls.querySelector('#motion-speed');
- let url,frame,drag,ready=false;
+ let frame,drag,bufferTimer,lastPosition=-1,lastPaint=0,ready=false;
+ function clearBuffering(){
+  clearTimeout(bufferTimer);
+  playbackStatus();
+ }
+ function showBuffering(){
+  clearTimeout(bufferTimer);
+  bufferTimer=setTimeout(()=>{
+   if(ready&&!drag&&(movie.seeking||movie.readyState<3))playbackStatus('Buffering…');
+  },400);
+ }
  function enable(value){
   for(const control of [toggle,back,forward,slider,speed])control.disabled=!value;
  }
@@ -42,6 +52,10 @@ export function attachMotion({entry,controls,container,reveal,fallback}){
   return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0')+tenths;
  }
  function paint(t){
+  // Many displays refresh faster than the clip. Skip identical slider writes.
+  const position=Math.round(t*100);
+  if(position===lastPosition)return;
+  lastPosition=position;
   slider.value=String(t);
   slider.style.setProperty('--progress',(100*t/movie.duration)+'%');
   const stamp=clock(t);
@@ -53,9 +67,10 @@ export function attachMotion({entry,controls,container,reveal,fallback}){
  function sync(){
   if(ready&&!drag)paint(movie.currentTime);
  }
- function tick(){
-  sync();
-  if(!movie.paused&&!signal.aborted)frame=requestAnimationFrame(tick);
+ function tick(now=performance.now()){
+  if(movie.paused||signal.aborted)return;
+  if(!movie.seeking&&now-lastPaint>=32){sync();lastPaint=now;}
+  frame=requestAnimationFrame(tick);
  }
  function play(){
   if(ready)movie.play().catch(()=>{if(!signal.aborted)transport(!movie.paused);});
@@ -75,6 +90,7 @@ export function attachMotion({entry,controls,container,reveal,fallback}){
   const {resume}=drag;
   drag=null;
   if(resume)play();
+  else if(movie.seeking)showBuffering();
  }
 
  enable(false);
@@ -103,10 +119,12 @@ export function attachMotion({entry,controls,container,reveal,fallback}){
  },{once:true,signal});
  movie.addEventListener('error',fallback,{once:true,signal});
  movie.addEventListener('play',()=>transport(true),{signal});
- movie.addEventListener('playing',()=>{cancelAnimationFrame(frame);tick();},{signal});
+ movie.addEventListener('playing',()=>{clearBuffering();cancelAnimationFrame(frame);tick();},{signal});
  movie.addEventListener('pause',()=>{cancelAnimationFrame(frame);transport(false);sync();},{signal});
- movie.addEventListener('waiting',()=>cancelAnimationFrame(frame),{signal});
- movie.addEventListener('seeked',sync,{signal});
+ movie.addEventListener('waiting',()=>{cancelAnimationFrame(frame);showBuffering();},{signal});
+ movie.addEventListener('seeking',showBuffering,{signal});
+ movie.addEventListener('seeked',()=>{clearBuffering();sync();},{signal});
+ movie.addEventListener('canplay',clearBuffering,{signal});
  movie.addEventListener('timeupdate',sync,{signal});
  toggle.addEventListener('click',togglePlay,{signal});
  speed.addEventListener('change',()=>{movie.playbackRate=Number(speed.value);},{signal});
@@ -131,20 +149,12 @@ export function attachMotion({entry,controls,container,reveal,fallback}){
   if(!event.repeat)togglePlay();
  },{signal});
 
- // Keep the opening still and a disabled, stationary bar until *all* bytes
- // are available for random access and the decoder can present the image.
- async function load(){
-  if(!movie.canPlayType('video/mp4'))throw new Error('MP4 playback unavailable');
-  const response=await fetch(entry.file.replace(/\.gif$/i,'.seek.mp4'),{signal,priority:'high'});
-  if(!response.ok)throw new Error('Animation unavailable');
-  const bytes=await response.blob();
-  if(signal.aborted)return;
-  url=URL.createObjectURL(bytes);
-  movie.src=url;
- }
- load().catch(()=>{if(!signal.aborted)fallback();});
+ // The metadata is at the front of every MP4. Let the browser request byte
+ // ranges for a seek, while the poster stays in place until canplay.
+ movie.src=entry.file.replace(/\.gif$/i,'.seek.mp4');
  return ()=>{
   controller.abort();
+  clearTimeout(bufferTimer);
   cancelAnimationFrame(frame);
   controls.hidden=true;
   container.classList.remove('has-motion');
@@ -152,6 +162,5 @@ export function attachMotion({entry,controls,container,reveal,fallback}){
   movie.pause();
   movie.removeAttribute('src');
   movie.load();
-  if(url)URL.revokeObjectURL(url);
  };
 }

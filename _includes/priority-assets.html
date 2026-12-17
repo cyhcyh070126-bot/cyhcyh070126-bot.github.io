@@ -1,5 +1,13 @@
+{% assign priority_preview = site.data.projects.first.preview_poster | default: site.data.projects.first.preview %}
+{% assign priority_variant = site.data.image_variants[priority_preview] %}
+{% assign project_sizes = '(max-width: 699px) min(400px, calc(100vw - 48px)), clamp(224px, calc(36vw - 32px), 400px)' %}
 {% if page.home_page %}
-<script type="application/json" id="site-navigation-images">{{ site.data.navigation_images | jsonify }}</script>
+{% comment %}Only warm the two schools and the opening Projects illustration. Gallery figures load on demand.{% endcomment %}
+{% assign school_images = site.data.navigation_images | where_exp: "item", "item.src contains '/images/schools/'" %}
+<script type="application/json" id="site-navigation-images">[
+{% for school_image in school_images %}{{ school_image | jsonify }},{% endfor %}
+{"src":{{ priority_preview | jsonify }}{% if priority_variant %},"srcset":{{ priority_variant.srcset | jsonify }},"sizes":{{ project_sizes | jsonify }}{% endif %}}
+]</script>
 {% endif %}
 {% if page.home_page or page.cv_page or page.projects_page %}
 <link rel="preload" as="image" href="{{ '/assets/icons/huggingface.svg' | relative_url }}">
@@ -15,7 +23,5 @@
 <link rel="preload" as="image" href="{{ '/images/schools/johns-hopkins-university-shield.svg' | relative_url }}" fetchpriority="high">
 {% endif %}
 {% if page.projects_page %}
-{% assign priority_preview = site.data.projects.first.preview_poster | default: site.data.projects.first.preview %}
-{% assign priority_variant = site.data.image_variants[priority_preview] %}
-<link rel="preload" as="image" href="{% if priority_variant %}{{ priority_variant.candidates.first.src | relative_url }}{% else %}{{ priority_preview | relative_url }}{% endif %}" {% if priority_variant %}type="image/webp" imagesrcset="{{ priority_variant.srcset }}" imagesizes="(max-width: 699px) min(400px, calc(100vw - 48px)), clamp(224px, calc(36vw - 32px), 400px)"{% endif %} fetchpriority="high">
+<link rel="preload" as="image" href="{% if priority_variant %}{{ priority_variant.candidates.first.src | relative_url }}{% else %}{{ priority_preview | relative_url }}{% endif %}" {% if priority_variant %}type="image/webp" imagesrcset="{{ priority_variant.srcset }}" imagesizes="{{ project_sizes }}"{% endif %} fetchpriority="high">
 {% endif %}

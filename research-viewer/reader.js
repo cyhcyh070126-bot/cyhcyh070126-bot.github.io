@@ -4,6 +4,15 @@ const {createFigureCopyMenu}=await import('./figure-copy.js'+(buildVersion?'?v='
 const container = document.getElementById('document-container');
 const imageContainer = document.getElementById('image-container');
 const motionControls = document.getElementById('motion-controls');
+const motionNotice = document.getElementById('motion-notice');
+const retryPlayer = document.getElementById('motion-retry');
+retryPlayer?.addEventListener('click',()=>location.reload());
+function playbackStatus(text='',retry=false){
+ if(!motionNotice)return;
+ motionNotice.hidden=!text;
+ motionNotice.querySelector('span').textContent=text;
+ retryPlayer.hidden=!retry;
+}
 const message = document.getElementById('loading');
 const params = new URLSearchParams(location.search);
 const galleryVersion=buildVersion||params.get('v')||'';
@@ -152,6 +161,7 @@ async function show(nextIndex) {
  // Removing the visible poster alone leaves its detached, high-priority motion
  // request running. Release both before starting the next item.
  if(cancelImageLoad){cancelImageLoad();cancelImageLoad=null;}
+ playbackStatus();
  firstFrameObserver?.disconnect();
  const isGif=/\.gif$/i.test(entry.file);
  const useMotion=!!motionControls&&isGif;
@@ -260,6 +270,7 @@ async function show(nextIndex) {
     if(generation!==revision)return;
     releaseMotion?.();releaseMotion=null;
     imageContainer.classList.remove('has-motion');
+    playbackStatus('Playback controls unavailable.',true);
     document.body.dataset.ready='false';
     imageContainer.replaceChildren(preview||image);
     message.hidden=!!preview?.naturalWidth;
@@ -268,7 +279,7 @@ async function show(nextIndex) {
    import('./motion.js'+galleryVersionQuery).then(({attachMotion})=>{
     if(generation!==revision)return;
     releaseMotion=attachMotion({
-     entry,controls:motionControls,container:imageContainer,fallback,
+     entry,controls:motionControls,container:imageContainer,fallback,playbackStatus,
      reveal(movie){
       if(generation!==revision)return;
       if(preview&&imageContainer.classList.contains('enlarged')){

@@ -429,7 +429,7 @@
               dialog.close();
               // Restore the page width before measuring; the close event runs later.
               document.documentElement.classList.remove("site-search-open");
-              history.pushState(null, "", url.hash);
+              if (location.hash !== url.hash) history.pushState(null, "", url.hash);
               var masthead = document.querySelector(".masthead");
               var offset = masthead ? masthead.getBoundingClientRect().height + 16 : 16;
               window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - offset, behavior: "instant" });
@@ -486,6 +486,9 @@
   function open() {
     if (dialog.open) { input.focus(); return; }
     previousFocus = document.activeElement;
+    // Ctrl K moves focus out of open menus and closes them. Return to their toggle.
+    var menu = previousFocus?.closest("#site-nav-links, .page-contents__panel");
+    if (menu) previousFocus = document.querySelector('button[aria-controls="' + menu.id + '"]') || previousFocus;
     collection = null;
     rootState = null;
     showContext();

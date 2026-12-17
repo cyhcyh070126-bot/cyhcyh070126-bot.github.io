@@ -41,6 +41,34 @@
   });
   markArrival(location.href);
 
+  // Greedy Navigation owns the toggle and moves links between the two lists.
+  // Dismiss the overflow menu without synthesizing a second button click.
+  var nav = document.getElementById("site-nav");
+  var navToggle = nav && nav.querySelector('button[aria-controls="site-nav-links"]');
+  var navLinks = document.getElementById("site-nav-links");
+  function closeNav() {
+    if (navToggle.getAttribute("aria-expanded") !== "true") return;
+    navLinks.classList.add("hidden");
+    navToggle.classList.remove("close");
+    navToggle.setAttribute("aria-expanded", "false");
+  }
+  if (navToggle && navLinks) {
+    document.addEventListener("click", function (event) {
+      if (navToggle.contains(event.target)) return;
+      if (!navLinks.contains(event.target) || event.target.closest("a[href]")) closeNav();
+    }, true);
+    document.addEventListener("focusin", function (event) {
+      // Visible links precede the overflow links in the keyboard tab order.
+      if (!nav.contains(event.target)) closeNav();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || event.defaultPrevented || navToggle.getAttribute("aria-expanded") !== "true") return;
+      if (document.querySelector("dialog[open]")) return;
+      closeNav();
+      navToggle.focus({ preventScroll: true });
+    });
+  }
+
   var button = document.querySelector(".back-to-top");
   if (!button) return;
   var contents = document.querySelector(".page-contents");
@@ -82,7 +110,7 @@
       var offset = masthead ? masthead.getBoundingClientRect().height + 16 : 16;
       target.setAttribute("tabindex", "-1");
       target.focus({ preventScroll: true });
-      window.history.pushState(null, "", link.hash);
+      if (location.hash !== link.hash) window.history.pushState(null, "", link.hash);
       window.scrollTo({
         top: target.getBoundingClientRect().top + window.scrollY - offset,
         behavior: "instant"
@@ -104,6 +132,7 @@
   window.addEventListener("resize", scheduleUpdate);
   button.addEventListener("click", function () {
     closeContents();
+    if (location.hash) window.history.replaceState(window.history.state, "", location.pathname + location.search);
     var main = document.getElementById("main");
     if (main) {
       main.setAttribute("tabindex", "-1");

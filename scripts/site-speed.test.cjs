@@ -17,7 +17,7 @@ test('prefetch keeps document routes and file URLs while excluding external and 
 test('navigation image warming uses posters and skips animations', () => {
   const poster = '/images/research/workflow.poster.webp';
   assert.equal(imageDestination({src:poster}, origin + '/').src, origin + poster);
-  for (const file of ['workflow.gif', 'workflow.display-motion.webp', 'workflow.display-motion.avif']) {
+  for (const file of ['workflow.gif', 'workflow.display-motion.webp', 'workflow.display-motion.avif', 'workflow.display-motion-v2.webp', 'workflow.inline-960.avif', 'workflow.seek.mp4']) {
     assert.equal(imageDestination({src:'/images/research/' + file}, origin + '/'), null);
   }
 });
@@ -26,7 +26,7 @@ function setup(connection) {
   const links = [], events = {}, idle = [];
   const window = { requestIdleCallback: fn => idle.push(fn) };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/js/site-speed.js'), 'utf8'), {
-    URL, Set, location: { href: origin + '/' }, navigator: { connection }, window,
+    URL, Set, location: { href: origin + '/', origin }, navigator: { connection }, window,
     document: {
       visibilityState: 'visible',
       head: { appendChild: link => links.push(link) },
@@ -78,6 +78,17 @@ test('reader intent warms at most four shells and a single matching module, with
   for(const connection of [{saveData:true},{effectiveType:'2g'}]){
     const limited=setup(connection);limited.window.siteWarmLink('/research-viewer/?project=p&file=a&v=abc');assert.equal(limited.links.length,0);
   }
+});
+
+test('only a GIF intent warms the matching player module, never the actual video',()=>{
+  const app=setup();
+  const reader=file=>'/research-viewer/?project=p&file='+encodeURIComponent('/images/research/'+file)+'&v=2026';
+  app.window.siteWarmLink(reader('figure.png'));
+  assert.equal(app.links.filter(l=>l.href.includes('/motion.js')).length,0);
+  app.window.siteWarmLink(reader('first.gif'));
+  app.window.siteWarmLink(reader('second.gif'));
+  assert.deepEqual(app.links.filter(l=>l.href.includes('/motion.js')).map(l=>l.href),[origin+'/research-viewer/motion.js?v=2026']);
+  assert.equal(app.links.filter(l=>l.href.includes('.mp4')).length,0);
 });
 
 test('only PDF intent warms its four engine resources once, even after the shell budget is used',()=>{

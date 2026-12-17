@@ -499,6 +499,26 @@ test('index/asset errors retain an original-file link rather than a forced downl
   assert.equal(invalid.nodes.loading.dataset.state,'error');
 });
 
+test('all active GIFs ship with their own fast-start videos, including the LLM template',()=>{
+  const cv=fs.readFileSync(path.join(root,'_pages/cv.md'),'utf8');
+  const projects=fs.readFileSync(path.join(root,'_data/projects.yml'),'utf8');
+  const llm=projects.split('- id: mechanics-llm')[1].match(/preview_fallback:\s+(\S+\.gif)/)[1];
+  const links=[...cv.replace('{{ workflow_original }}',llm).matchAll(/href="(\/images\/research\/[^"]+\.gif)"/g)];
+  const config=fs.readFileSync(path.join(root,'_config.yml'),'utf8');
+  assert.equal(links.length,9);
+  for(const [,source] of links){
+    const movie=source.replace(/\.gif$/,'.seek.mp4');
+    assert.ok(!config.includes('- '+movie.slice(1)),movie+' is excluded from Pages');
+    const fd=fs.openSync(path.join(root,movie),'r');
+    try{
+      const header=Buffer.alloc(256);
+      fs.readSync(fd,header,0,header.length,0);
+      assert.equal(header.toString('ascii',4,8),'ftyp',movie);
+      assert.ok(header.indexOf('moov')>0,movie+' should have its index at the start');
+    }finally{fs.closeSync(fd);}
+  }
+});
+
 test('the reader shell keeps its Escape fallback and no render-blocking PDF stylesheet',()=>{
   const html=fs.readFileSync(path.join(root,'research-viewer/index.html'),'utf8');
   assert.doesNotMatch(html,/<link[^>]+pdf_viewer\.css/);

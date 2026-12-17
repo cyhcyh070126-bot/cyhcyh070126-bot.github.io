@@ -62,6 +62,15 @@ test('GIF metadata passes only full-size motion and a distinct local animated We
     assert.equal(JSON.stringify(item).includes('small.avif'),false);
   }
 });
+test('the seekable player retains the full GIF width independently of its compact preview',()=>{
+  const app=setup({animationAttrs:{width:'1600','data-animation-width':'1152',
+    'data-animation-src':'/images/research/first.display-motion.avif'}});
+  app.click();
+  const [gif,pdf]=app.writes[0][1].items;
+  assert.equal(gif.originalWidth,1600);
+  assert.equal(gif.animationWidth,1152);
+  assert.equal(pdf.originalWidth,undefined);
+});
 test('invalid rendition widths never reach the viewer',()=>{
   for(const width of ['','0','-1','200.2','1152px','20000']){
     const app=setup({animationAttrs:{'data-animation-src':'/images/research/large.avif','data-animation-width':width}});
