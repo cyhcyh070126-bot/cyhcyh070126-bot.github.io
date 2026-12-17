@@ -5,6 +5,24 @@ const path = require('node:path');
 const { gzipSync } = require('node:zlib');
 const root = path.join(__dirname, '..');
 
+test('the two battery fields can display a distinct preview before either image request completes',()=>{
+  const cv=fs.readFileSync(path.join(root,'_pages/cv.md'),'utf8');
+  const previews=JSON.parse(fs.readFileSync(path.join(root,'_data/image_previews.json'),'utf8'));
+  const fields=new Set();
+  for(const name of ['battery_concentration','battery_von_mises']){
+    const base='/images/research/'+name;
+    const poster=base+'.opening.webp';
+    const tag=cv.split('\n').find(line=>line.includes(' src="'+poster+'"'));
+    const preview=previews[poster];
+    assert.match(preview,/^data:image\/webp;base64,/);
+    assert.ok(tag.includes("background-image:url('"+preview+"')"));
+    assert.ok(tag.includes('data-animation-src="'+base+'.display-motion.webp"'));
+    assert.ok(tag.includes('data-animation-fallback="'+base+'.gif"'));
+    fields.add(preview);
+  }
+  assert.equal(fields.size,2);
+});
+
 test('both ConvLSTM cards have a smaller preview, a full reader source and a GIF download',()=>{
   const cv=fs.readFileSync(path.join(root,'_pages/cv.md'),'utf8');
   for(const name of ['convlstm_concentration_comsol_workflow','convlstm_stress_workflow_web']){
