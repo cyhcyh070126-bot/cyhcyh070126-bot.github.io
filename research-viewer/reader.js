@@ -17,6 +17,7 @@ const message = document.getElementById('loading');
 const params = new URLSearchParams(location.search);
 const galleryVersion=buildVersion||params.get('v')||'';
 const galleryVersionQuery=galleryVersion?'?v='+encodeURIComponent(galleryVersion):'';
+function loadMotion(){return import('./motion.js'+galleryVersionQuery);}
 const documentFiles = {cv:'/files/Yanghao_Chen_CV.pdf',rs:'/files/Yanghao_Chen_Research_Statement.pdf',ps:'/files/Yanghao_Chen_Personal_Statement.pdf'};
 const documentFile = documentFiles[params.get('document')];
 let documentEntry=null;
@@ -276,7 +277,7 @@ async function show(nextIndex) {
     message.hidden=!!preview?.naturalWidth;
     requestNext();
    };
-   import('./motion.js'+galleryVersionQuery).then(({attachMotion})=>{
+   loadMotion().then(({attachMotion})=>{
     if(generation!==revision)return;
     releaseMotion=attachMotion({
      entry,controls:motionControls,container:imageContainer,fallback,playbackStatus,
@@ -423,6 +424,9 @@ function readContext(){
 const contextItems=documentEntry?[documentEntry]:readContext();
 const indexRequest=contextItems?null:fetch('/search-index.json'+galleryVersionQuery);
 const collectorRequest=contextItems?null:import('/assets/js/research-files.js'+galleryVersionQuery);
+// Direct GIF links can fetch the small controls module alongside the gallery
+// index. Leave the video request to show() after the file has been matched.
+if(!contextItems&&motionControls&&/\.gif$/i.test(params.get('file')||''))loadMotion().catch(()=>{});
 if(documentEntry||/^\/files\/research\/[^/?#]+\.pdf$/i.test(params.get('file')||'')) {
  loadPdfViewer().catch(()=>{}); // Actual display reports errors with the original-file fallback.
 }

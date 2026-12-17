@@ -5,6 +5,7 @@ layout: null
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Research PDF</title>
 {% include viewer-zoom-guard.html %}
 <link rel="icon" href="/images/favicon.svg">
+<link rel="modulepreload" href="figure-copy.js?v={{ site.github.build_revision }}">
 {% include theme-preference.html viewer=true %}
 <style>
 html,body{margin:0;width:100%;height:100%;background:var(--viewer-page);color:var(--viewer-text);font-family:Arial,sans-serif}
@@ -26,10 +27,14 @@ html,body{margin:0;width:100%;height:100%;background:var(--viewer-page);color:va
 #image-container[hidden],#document-container[hidden]{display:none}
 #image-container img{display:block;max-width:100%;max-height:calc(100dvh - 44px);object-fit:contain;cursor:zoom-in}
 #image-container video{display:block;width:min(100%,1920px);max-height:calc(100dvh - 44px);aspect-ratio:auto 16/9;object-fit:contain}
-#image-container.has-motion{bottom:var(--motion-height)}
+#image-container.has-motion{--available:calc(100dvh - 44px - var(--motion-height));bottom:var(--motion-height)}
+:root:fullscreen #image-container.has-motion{--available:calc(100dvh - var(--motion-height));top:0;background:var(--viewer-page)}
+:root:fullscreen #reader-toolbar{position:relative;z-index:1;background:transparent;border:0;pointer-events:none}
+:root:fullscreen #reader-back{display:none}
+:root:fullscreen #motion-notice{background:var(--viewer-frame);padding-inline:8px;pointer-events:auto}
 #image-container.has-motion video[data-motion]{width:auto}
-#image-container.has-motion:not(.enlarged) img[data-animation-width]{width:min(100%,calc((100dvh - 44px - var(--motion-height)) * var(--poster-ratio)))}
-#image-container.has-motion img,#image-container.has-motion video[data-motion]{max-width:100%;max-height:calc(100dvh - 44px - var(--motion-height));cursor:zoom-in}
+#image-container.has-motion:not(.enlarged) img[data-animation-width]{width:min(100%,calc(var(--available) * var(--poster-ratio)))}
+#image-container.has-motion img,#image-container.has-motion video[data-motion]{max-width:100%;max-height:var(--available);cursor:zoom-in}
 #image-container.enlarged{place-items:start}
 #image-container.enlarged video[data-motion],#image-container.enlarged img{max-width:none;max-height:none;cursor:zoom-out;margin:auto}
 body:not([data-ready="true"]) #pdf-pages,body:not([data-ready="true"]) #image-container:not(.streaming) img{visibility:hidden;opacity:0}
@@ -52,7 +57,9 @@ body{--motion-height:calc(64px + env(safe-area-inset-bottom,0px))}
  background:var(--viewer-control);border-top:1px solid var(--viewer-line);
  font:14px/1.25 Arial,sans-serif;font-variant-numeric:tabular-nums;
 }
-.motion-transport{display:flex;align-items:center}
+.motion-transport,.motion-options{display:flex;align-items:center}
+.motion-options{gap:6px}
+#motion-controls button[hidden],:root:fullscreen .enter-fullscreen,:root:not(:fullscreen) .exit-fullscreen{display:none}
 #motion-controls :is(button,select){border:0;background:transparent;color:var(--viewer-text);border-radius:6px;cursor:pointer;font:inherit}
 #motion-controls button{display:grid;place-items:center;width:44px;height:44px;padding:0}
 #motion-controls #motion-toggle{color:var(--viewer-link)}
@@ -62,6 +69,9 @@ body{--motion-height:calc(64px + env(safe-area-inset-bottom,0px))}
 #motion-controls svg{display:block;width:24px;height:24px;fill:currentColor}
 #motion-controls svg text{font:bold 10px Arial,sans-serif;text-anchor:middle}
 #motion-toggle[data-playing=true] .play,#motion-toggle:not([data-playing=true]) .pause{display:none}
+.motion-timeline{position:relative;display:flex;min-width:0}
+#motion-hint{position:absolute;bottom:calc(100% - 2px);transform:translateX(-50%);pointer-events:none;
+ padding:4px 8px;border-radius:5px;background:var(--viewer-text);color:var(--viewer-page);font-size:13px}
 #motion-seek{
  --track:linear-gradient(to right,var(--viewer-link) var(--progress,0%),var(--viewer-line) var(--progress,0%));
  appearance:none;-webkit-appearance:none;min-width:0;width:100%;height:44px;margin:0;cursor:pointer;
@@ -71,18 +81,20 @@ body{--motion-height:calc(64px + env(safe-area-inset-bottom,0px))}
 #motion-seek::-moz-range-track{height:5px;border-radius:5px;background:var(--track)}
 #motion-seek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;margin-top:-4.5px;width:14px;height:14px;background:var(--viewer-link);border-radius:50%}
 #motion-seek::-moz-range-thumb{width:14px;height:14px;border:0;background:var(--viewer-link);border-radius:50%}
-#motion-time{white-space:nowrap;color:var(--viewer-muted)}
+#motion-time{white-space:nowrap;color:var(--viewer-muted);min-width:12ch;text-align:center}
 #motion-time strong{font-weight:500;color:var(--viewer-text)}
 #motion-controls select{height:40px;padding:0 4px;font-weight:600}
 #motion-controls option{background:var(--viewer-control)}
-@media(max-width:560px){
+@media(max-width:600px){
  body{--motion-height:calc(94px + env(safe-area-inset-bottom,0px))}
  #motion-controls:not([hidden]){grid-template-columns:auto 1fr auto;gap:0 4px;padding-inline:10px;font-size:13px}
  #motion-controls button{width:40px}
- #motion-seek{grid-area:1/1/2/-1}
- #motion-time{text-align:center}
+ .motion-timeline{grid-area:1/1/2/-1}
+ .motion-options{gap:0}
+ #motion-time{min-width:0}
 }
-@media(max-width:350px){#motion-controls button{width:34px}#motion-controls select{padding:0}}
+@media(max-width:375px){#motion-controls button{width:35px}#motion-controls select{padding:0}}
+@media(max-width:335px){#motion-controls:not([hidden]){gap:0;padding-inline:5px;font-size:12px}}
 @media(forced-colors:active){#motion-seek{appearance:auto}}
 @keyframes reader-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#loading[data-state="loading"]::before{animation:none}}
@@ -106,12 +118,23 @@ body{--motion-height:calc(64px + env(safe-area-inset-bottom,0px))}
    <svg viewBox="0 0 24 24" aria-hidden="true"><path transform="translate(24 0) scale(-1 1)" d="M8 6.4a8.3 8.3 0 1 1-4 8M8 2.5V7H3.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/><text x="11.7" y="17"></text></svg>
   </button>
  </div>
- <input type="range" id="motion-seek" min="0" max="1" step="0.01" value="0" aria-label="Seek animation" disabled>
+ <div class="motion-timeline">
+  <input type="range" id="motion-seek" min="0" max="1" step="0.01" value="0" aria-label="Seek animation" disabled>
+  <span id="motion-hint" aria-hidden="true" hidden></span>
+ </div>
  <span id="motion-time"><strong>0:00</strong> / <span>Loading…</span></span>
+ <div class="motion-options">
  <select id="motion-speed" aria-label="Playback speed" title="Playback speed" disabled>
   <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option>
   <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
  </select>
+ <button type="button" id="motion-fullscreen" aria-label="Enter fullscreen" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+   <path class="enter-fullscreen" d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/>
+   <path class="exit-fullscreen" d="M4 9H9V4M15 4V9H20M20 15H15V20M9 20V15H4"/>
+  </g></svg>
+ </button>
+ </div>
 </div>
 <div id="figure-menu" role="menu" aria-label="Figure actions" hidden><button id="figure-copy" type="button" role="menuitem">Copy image</button><button id="figure-download" type="button" role="menuitem">Save original file</button></div>
 <div id="figure-copy-status" role="status" aria-live="polite" hidden></div>
@@ -131,6 +154,7 @@ document.getElementById('reader-back').addEventListener('click',function(event){
 });
 document.addEventListener('keydown',function(event){
  if(event.key!=='Escape'||event.ctrlKey||event.metaKey||event.altKey||event.repeat)return;
+ if(document.fullscreenElement){event.preventDefault();document.exitFullscreen().catch(()=>{});return;}
  if(inlineReader){event.preventDefault();returnToProject();return;}
  event.preventDefault();window.close();
  setTimeout(function(){location.replace(document.body.dataset.returnUrl||'/cv/');},100);

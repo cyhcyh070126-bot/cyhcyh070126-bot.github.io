@@ -49,6 +49,11 @@
   function visiblePreview(state) {
     return state.nearby && document.visibilityState !== "hidden" && !folded(state.host);
   }
+  function isAvifWorkflow(state) {
+    // Even compact workflow animations cost several MB. Check the primary URL
+    // without choosing a responsive size until the card is actually visible.
+    return /\.avif(?:[?#]|$)/i.test(state.poster.dataset.animationSrc);
+  }
   function syncBackground() {
     var active = false;
     for (var state of previewStates.values()) {
@@ -75,9 +80,7 @@
     for (var state of previewStates.values()) {
       if (state.nearby && !folded(state.host) && !state.failed && !state.playing) return;
       if (!state.approaching || state.nearby || state.requested || folded(state.host)) continue;
-      // Multi-minute workflows can cost tens of MB even at the small size.
-      // Their opening illustration is enough until the reader actually stops here.
-      if (state.poster.dataset.animationPreload === "visible") continue;
+      if (state.poster.dataset.animationPreload === "visible" || isAvifWorkflow(state)) continue;
       var top = state.host.getBoundingClientRect().top;
       if (top >= window.innerHeight && top < nearest) {
         next = state;
@@ -126,7 +129,7 @@
     }
     // Skip cards crossed during a fast scroll or a section jump. Never tear
     // down a started download or replace a playing image on re-entry.
-    if (!state.requested && /\.avif$/i.test(state.poster.dataset.animationSrc)) {
+    if (!state.requested && isAvifWorkflow(state)) {
       if (state.timer == null) state.timer = window.setTimeout(function () {
         state.timer = null;
         if (visiblePreview(state) && !state.motion && !state.failed) loadMotion(state);

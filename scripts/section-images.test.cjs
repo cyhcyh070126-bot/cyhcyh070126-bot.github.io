@@ -187,30 +187,64 @@ test('leaving the viewport preserves the CV image and lowers the pending request
   assert.deepEqual(app.requests, [{img: motion, src: '/preview-cycle.webp'}]);
 });
 
-test('large animations crossed in a quick scroll keep their poster and never start downloading', () => {
-  const app = setup(undefined,true,3);
-  const timers = new Set();
-  app.window.setTimeout = fn => {timers.add(fn); return fn;};
-  app.window.clearTimeout = fn => timers.delete(fn);
-  const tag = app.images[3].dataset;
-  tag.animationSrc='/workflow.avif';
-  tag.animationPreload='visible';
-  app.intersect([3],2);
-  assert.equal(app.hints.length,0);
-  app.intersect([3],1);
-  app.intersect([3],1,false);
-  assert.equal(timers.size,0);
-  assert.equal(app.requests.length,0);
-  app.intersect([3],1);
-  app.setVisibility('hidden');
-  assert.equal(timers.size,0);
-  app.setVisibility('visible');
-  app.intersect([3],1);
-  assert.equal(timers.size,1);
-  [...timers][0]();
-  assert.equal(app.requests.length,1);
-  assert.equal(app.requests[0].src,'/workflow.avif');
-  assert.equal(app.images[3],app.hosts[3].child);
+test('CV and Projects skip AVIF on quick scroll and load it once after a visible pause', async () => {
+  for (const projectCover of [false, true]) {
+    const app = setup(undefined, true, 3, [], false, projectCover);
+    const timers = new Set();
+    app.window.setTimeout = (fn, delay) => {
+      assert.equal(delay, 90);
+      timers.add(fn);
+      return fn;
+    };
+    app.window.clearTimeout = fn => timers.delete(fn);
+    const poster = app.images[3];
+    poster.dataset.animationSrc = projectCover ? '/Projects-PINN.avif' : '/workflow.avif';
+    if (!projectCover) {
+      poster.dataset.animationCompact = '/workflow.inline-800.avif';
+      poster.dataset.animationCompactWidth = '800';
+      poster.clientWidth = 500;
+    }
+    app.intersect([3], 2);
+    assert.equal(app.hints.length, 0);
+    app.intersect([3], 1);
+    app.intersect([3], 1, false);
+    assert.equal(timers.size, 0);
+    assert.equal(app.requests.length, 0);
+    app.intersect([3], 1);
+    app.setVisibility('hidden');
+    assert.equal(timers.size, 0);
+    app.setVisibility('visible');
+    app.intersect([3], 1);
+    assert.equal(timers.size, 1);
+    const [start] = timers;
+    timers.delete(start);
+    start();
+    assert.equal(app.requests.length, 1);
+    assert.equal(app.requests[0].src, projectCover ? '/Projects-PINN.avif' : '/workflow.inline-800.avif');
+    assert.equal(app.hosts[3].child, poster);
+    const motion = app.requests[0].img;
+    motion.finish();
+    await Promise.resolve();
+    app.intersect([3], 1, false);
+    app.setVisibility('hidden');
+    app.setVisibility('visible');
+    app.intersect([3], 1);
+    assert.equal(app.hosts[3].child, motion);
+    assert.equal(app.requests.length, 1);
+    assert.equal(timers.size, 0);
+  }
+});
+
+test('nearby AVIF and visible-only cards still let a small WebP preload', () => {
+  const app = setup(undefined, true, [2, 3, 4]);
+  app.images[2].dataset.animationSrc = '/workflow.avif';
+  app.images[3].dataset.animationPreload = 'visible';
+  app.images[4].dataset.animationSrc = '/small.webp';
+  app.hosts[4].top = 1050;
+  app.intersect([2, 3, 4], 2);
+  assert.deepEqual(app.hints.map(hint => hint.href), ['/small.webp']);
+  assert.equal(app.hints[0].fetchPriority, 'low');
+  assert.equal(app.requests.length, 0);
 });
 
 test('each preview respects its own width limit, including high-DPI displays', () => {
