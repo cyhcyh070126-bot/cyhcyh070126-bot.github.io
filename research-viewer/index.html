@@ -95,6 +95,22 @@ body{--motion-height:calc(64px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:375px){#motion-controls button{width:35px}#motion-controls select{padding:0}}
 @media(max-width:335px){#motion-controls:not([hidden]){gap:0;padding-inline:5px;font-size:12px}}
+/* Keep the frame tall and the seek target long on landscape phones. In
+   fullscreen the toolbar disappears, so all controls share the bottom row. */
+@media (orientation:landscape) and (min-width:500px) and (max-height:480px){
+ body{--motion-height:calc(50px + env(safe-area-inset-bottom,0px))}
+ #motion-controls:not([hidden]){
+  grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px;font-size:13px;
+  padding-inline:max(8px,calc((100% - 1120px)/2));
+ }
+ #motion-controls button{width:44px}
+ .motion-timeline{grid-area:auto}
+ .motion-options{gap:0}
+ #motion-time{min-width:12ch}
+ :root:not(:fullscreen) #motion-controls:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto}
+ :root:not(:fullscreen) .motion-options{position:fixed;top:0;right:8px}
+ :root:not(:fullscreen) body:has(#image-container.has-motion) #motion-notice{margin-right:124px}
+}
 @media(forced-colors:active){#motion-seek{appearance:auto}}
 @keyframes reader-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#loading[data-state="loading"]::before{animation:none}}
