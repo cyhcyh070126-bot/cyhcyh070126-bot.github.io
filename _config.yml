@@ -185,6 +185,9 @@ exclude:
   - images/research/convlstm_concentration_scheduled_sampling.gif
   - images/research/convlstm_concentration_scheduled_sampling_three_rounds.gif
   - images/research/convlstm_workflow_pair.gif
+  - images/research/convlstm_concentration_workflow_4k.gif
+  - images/research/convlstm_stress_workflow_4k.gif
+  - scripts/prepare-reader-motion.py
   - CHANGELOG
   - Capfile
   - config

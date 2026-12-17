@@ -3,6 +3,7 @@ const {createFigureCopyMenu}=await import('./figure-copy.js'+(buildVersion?'?v='
 
 const container = document.getElementById('document-container');
 const imageContainer = document.getElementById('image-container');
+const motionControls = document.getElementById('motion-controls');
 const message = document.getElementById('loading');
 const params = new URLSearchParams(location.search);
 const galleryVersion=buildVersion||params.get('v')||'';
@@ -34,13 +35,13 @@ const figureCopy=createFigureCopyMenu({container,imageContainer,getState:()=>({
 
 function readyImage(){
  if(imageContainer.hidden)return null;
- const image=imageContainer.querySelector('img');
+ const image=imageContainer.querySelector('img,video[data-motion]');
  return document.body.dataset.ready==='true'||(imageContainer.classList.contains('streaming')&&image?.naturalWidth)?image:null;
 }
 // A poster can have more pixels than its motion. Size it for the incoming
 // rendition in fit mode, and use that rendition's scale for explicit zoom.
 function imageWidth(image){
- return Number(image.dataset?.animationWidth)||image.naturalWidth;
+ return Number(image.dataset?.animationWidth)||image.videoWidth||image.naturalWidth;
 }
 function fitPoster(image){
  if(image.dataset?.animationWidth)image.style.maxWidth='min(100%, '+imageWidth(image)+'px)';
@@ -51,9 +52,9 @@ function resetImageZoom(){
  fitPoster(image);
 }
 function setImageZoom(scale,origin){
- const image=readyImage();if(!image||!image.naturalWidth||!Number.isFinite(scale))return;
+ const image=readyImage();if(!image||!(image.videoWidth||image.naturalWidth)||!Number.isFinite(scale))return;
  const bounds=imageContainer.getBoundingClientRect(),before=image.getBoundingClientRect();
- const width=imageWidth(image),height=width*image.naturalHeight/image.naturalWidth;
+ const width=imageWidth(image),height=width*(image.videoHeight||image.naturalHeight)/(image.videoWidth||image.naturalWidth);
  const fit=Math.min(1,imageContainer.clientWidth/width,imageContainer.clientHeight/height);
  scale=Math.max(fit*.1,Math.min(8,scale));
  const point=origin||[bounds.left+imageContainer.clientWidth/2,bounds.top+imageContainer.clientHeight/2];
@@ -96,7 +97,7 @@ function wheelZoomFactor(event,view){
  return Math.exp(-pixels*.002);
 }
 
-// Images/GIFs use the original file directly, without downloading a PDF renderer.
+// Image and animation readers never need to fetch the PDF renderer.
 function loadPdfApi() {
  if (!pdfApiPromise) pdfApiPromise=import('/assets/vendor/pdfjs-5.6.205/pdf.min.mjs').then(pdfjs=>{
   globalThis.pdfjsLib=pdfjs;
@@ -152,7 +153,10 @@ async function show(nextIndex) {
  // request running. Release both before starting the next item.
  if(cancelImageLoad){cancelImageLoad();cancelImageLoad=null;}
  firstFrameObserver?.disconnect();
- imageContainer.classList.toggle('streaming',/\.gif$/i.test(entry.file));
+ const isGif=/\.gif$/i.test(entry.file);
+ const useMotion=!!motionControls&&isGif;
+ imageContainer.classList.toggle('streaming',isGif);
+ imageContainer.classList.toggle('has-motion',useMotion);
  figureCopy.reset();
  endPdfPan();
  pdfFitScale=null;
@@ -186,8 +190,9 @@ async function show(nextIndex) {
   // Never fetch a second animated file just to fill the loading area.
   const preview=(entry.animation&&/[._](?:poster|opening)\.webp$/i.test(entry.image||''))?new Image():null;
   const sources=[entry.animation,entry.animationFallback,entry.file].filter(Boolean);
-  let attempt=0;
+  let attempt=0,releaseMotion;
   cancelImageLoad=()=>{
+   releaseMotion?.();
    releaseImage(image);
    if(preview)releaseImage(preview);
   };
@@ -227,19 +232,57 @@ async function show(nextIndex) {
   image.onclick=()=>{if(imageContainer.classList.contains('enlarged'))resetImageZoom();else setImageZoom(1);};
   if(preview){
    const showing=()=>generation===revision&&imageContainer.querySelector('img')===preview;
-   const posterReady=()=>{if(showing()&&message.dataset.state==='loading')message.hidden=true;};
+   const posterReady=()=>{
+    if(!showing())return;
+    if(useMotion&&entry.originalWidth&&preview.naturalHeight){
+     preview.style.setProperty('--poster-ratio',String(preview.naturalWidth/preview.naturalHeight));
+    }
+    if(message.dataset.state==='loading')message.hidden=true;
+   };
    const posterFailed=()=>{
     if(!showing())return;
     imageContainer.replaceChildren();releaseImage(preview);
     message.hidden=false;
    };
    preview.alt=entry.title;preview.onclick=image.onclick;
-   if(entry.animationWidth){preview.dataset.animationWidth=String(entry.animationWidth);fitPoster(preview);}
+   // MP4s use the source GIF size, which can differ from both the AVIF and its poster.
+   const width=useMotion?entry.originalWidth:entry.animationWidth;
+   if(width){preview.dataset.animationWidth=String(width);fitPoster(preview);}
    preview.onerror=posterFailed;
    preview.onload=()=>preview.decode?preview.decode().then(posterReady,posterFailed):posterReady();
    preview.src=entry.image;
   }
-  requestNext();imageContainer.append(preview||image);
+  imageContainer.append(preview||image);
+  // Only the opened figure requests a seekable rendition. The original URL,
+  // gallery order, download and image decoder fallback all remain unchanged.
+  if(useMotion){
+   const fallback=()=>{
+    if(generation!==revision)return;
+    releaseMotion?.();releaseMotion=null;
+    imageContainer.classList.remove('has-motion');
+    document.body.dataset.ready='false';
+    imageContainer.replaceChildren(preview||image);
+    message.hidden=!!preview?.naturalWidth;
+    requestNext();
+   };
+   import('./motion.js'+galleryVersionQuery).then(({attachMotion})=>{
+    if(generation!==revision)return;
+    releaseMotion=attachMotion({
+     entry,controls:motionControls,container:imageContainer,fallback,
+     reveal(movie){
+      if(generation!==revision)return;
+      if(preview&&imageContainer.classList.contains('enlarged')){
+       movie.style.width=preview.style.width;movie.style.height=preview.style.height;
+      }
+      movie.onclick=image.onclick;
+      imageContainer.replaceChildren(movie);
+      message.hidden=true;document.body.dataset.ready='true';
+     }
+    });
+   }).catch(fallback);
+   return;
+  }
+  requestNext();
   if(preview)return;
   if(imageContainer.classList.contains('streaming') && window.ResizeObserver){
    // The first frames can paint long before the load event of a looping image.
@@ -293,7 +336,7 @@ document.addEventListener('keydown',event=>{
  }
  if(event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
-  if(event.target?.closest?.('video'))return;
+  if(event.target?.closest?.('video')||event.target?.closest?.('input[type=range],select'))return;
   event.preventDefault();show(index+(event.key==='ArrowRight'?1:-1));
  }
 });
@@ -360,6 +403,7 @@ function readContext(){
     (entry.animationFallback===undefined||(/\.gif$/i.test(entry.file)&&entry.animation&&entry.animationFallback!==entry.animation&&
      typeof entry.animationFallback==='string'&&/^\/images\/research\/[^/?#%\\]+\.webp$/i.test(entry.animationFallback)))&&
     (entry.animationWidth===undefined||(entry.animation&&Number.isInteger(entry.animationWidth)&&entry.animationWidth>0&&entry.animationWidth<=16384))&&
+    (entry.originalWidth===undefined||(/\.gif$/i.test(entry.file)&&Number.isInteger(entry.originalWidth)&&entry.originalWidth>0&&entry.originalWidth<=16384))&&
     typeof entry.title==='string'&&typeof entry.anchor==='string'&&/^[\w-]+$/.test(entry.anchor)))return null;
   if(!context.items.some(entry=>entry.file===params.get('file')))return null;
   return context.items;

@@ -21,7 +21,7 @@ export function createFigureCopyMenu({container,imageContainer,getState}) {
  function report(text,snapshot,failed=false){
   status.replaceChildren(document.createTextNode(text));
   if(failed){
-   const link=document.createElement('a');link.href=snapshot.imageSource||snapshot.entry.image||snapshot.entry.file;
+   const link=document.createElement('a');link.href=snapshot.image?.videoWidth?snapshot.entry.file:snapshot.imageSource||snapshot.entry.image||snapshot.entry.file;
    link.textContent=snapshot.image||snapshot.entry.image?'Open original image':'Open original file';
    link.target='_blank';link.rel='noopener';status.append(link);
   }
@@ -33,9 +33,10 @@ export function createFigureCopyMenu({container,imageContainer,getState}) {
  async function imagePixels(image){
   const canvas=document.createElement('canvas');
   try{
-   const scale=Math.min(1,Math.sqrt(16000000/(image.naturalWidth*image.naturalHeight)));
-   canvas.width=Math.max(1,Math.floor(image.naturalWidth*scale));
-   canvas.height=Math.max(1,Math.floor(image.naturalHeight*scale));
+   const width=image.videoWidth||image.naturalWidth,height=image.videoHeight||image.naturalHeight;
+   const scale=Math.min(1,Math.sqrt(16000000/(width*height)));
+   canvas.width=Math.max(1,Math.floor(width*scale));
+   canvas.height=Math.max(1,Math.floor(height*scale));
    const context=canvas.getContext('2d');
    context.fillStyle='white';context.fillRect(0,0,canvas.width,canvas.height);
    context.drawImage(image,0,0,canvas.width,canvas.height);
@@ -64,8 +65,8 @@ export function createFigureCopyMenu({container,imageContainer,getState}) {
  }
  async function imageBlob(snapshot,token){
   assertCurrent(snapshot,token);
-  // GIF copying uses the selected image's poster frame; saving preserves its animation.
-  if(snapshot.image&&/\.gif(?:[?#]|$)/i.test(snapshot.imageSource)){
+  // Copy the displayed frame. Save still downloads the original animation.
+  if(snapshot.image&&(snapshot.image.videoWidth||/\.gif(?:[?#]|$)/i.test(snapshot.imageSource))){
    const blob=await imagePixels(snapshot.image);assertCurrent(snapshot,token);return blob;
   }
   const source=snapshot.imageSource||(snapshot.pdfDocument?.numPages===1?snapshot.entry.image:null);
