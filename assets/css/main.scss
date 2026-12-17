@@ -702,7 +702,13 @@ a[href] {
   }
 }
 
-// Introduction links wrap as text; their line boxes retain the shared interaction.
+// Reserve the square portrait before it decodes and let links wrap the same
+// way before and after the per-line hover effect is attached.
+.author__avatar img[src$="/profile.jpg"] {
+  aspect-ratio: 1;
+}
+
+#main .home-page > p:nth-of-type(-n+5) a,
 #main .home-page a.inline-wrapped-link {
   display: inline;
   hyphens: manual;

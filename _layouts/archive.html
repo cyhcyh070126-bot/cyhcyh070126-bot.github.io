@@ -22,3 +22,18 @@ layout: default
     {{ content }}
   </div>
 </div>
+{% if page.cv_page %}
+<script>
+/* Resolve deep links during parsing, before the browser positions the target.
+   The full disclosure script still restores history and handles later jumps. */
+(function () {
+  if (!location.hash) return;
+  var target;
+  try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); }
+  catch (_) { return; }
+  for (var group = target && target.closest("details.project-figures"); group; group = group.parentElement.closest("details.project-figures")) {
+    group.open = true;
+  }
+})();
+</script>
+{% endif %}
