@@ -23,7 +23,7 @@ Academic Background
 </div>
 
 - B.Eng. in Engineering Mechanics, School of Aerospace Engineering and Applied Mechanics
-- Sep. 2023 - Present (Expected Jun. 2027)
+- Sep. 2023 - Present <span style="margin-inline-start: min(4px, 0.7vw); white-space: nowrap">(Expected Jun. 2027)</span>
 - GPA: 87.22/100
 
 <div class="cv-school">
@@ -32,7 +32,7 @@ Academic Background
 </div>
 
 - Visiting Research Intern, Department of Civil and Systems Engineering
-- Jan. 2026 – Present (On-site: Jul–Sep 2026)
+- Jan. 2026 – Present <span style="margin-inline-start: min(4px, 0.7vw); white-space: nowrap">(On-site: Jul–Sep 2026)</span>
 - Research Focus: GPU-accelerated FEM and Hybrid Finite Element–Neural Operator Solvers
 
 Research Interests
