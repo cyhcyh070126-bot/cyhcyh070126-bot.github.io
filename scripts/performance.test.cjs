@@ -5,6 +5,23 @@ const path = require('node:path');
 const { gzipSync } = require('node:zlib');
 const root = path.join(__dirname, '..');
 
+test('initial icon preloads only fetch the small site fonts with full icon fallbacks', () => {
+  const hints = fs.readFileSync(path.join(root, '_includes/priority-assets.html'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'assets/css/main.scss'), 'utf8');
+  const names = [...hints.matchAll(/\/assets\/webfonts\/([\w.-]+\.woff2)/g)].map(m => m[1]);
+  assert.equal(names.length, 2);
+  let size = 0;
+  for (const name of names) {
+    assert.match(name, /^site-(solid|brands)-v\d+\.woff2$/);
+    const face = css.match(/@font-face\s*\{[^}]+\}/g).find(rule => rule.includes(name));
+    assert.ok(face && face.includes('unicode-range:'), name);
+    const file = fs.readFileSync(path.join(root,'assets/webfonts',name));
+    assert.equal(file.toString('ascii',0,4),'wOF2');
+    size += file.length;
+  }
+  assert.ok(size < 8192, 'Combined initial icon font size: ' + size);
+});
+
 test('the two battery fields can display a distinct preview before either image request completes',()=>{
   const cv=fs.readFileSync(path.join(root,'_pages/cv.md'),'utf8');
   const previews=JSON.parse(fs.readFileSync(path.join(root,'_data/image_previews.json'),'utf8'));

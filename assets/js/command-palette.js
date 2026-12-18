@@ -17,6 +17,8 @@
       reader.searchParams.set("file", file.pathname + file.search + file.hash);
       reader.searchParams.set("from", "site");
       if (file.searchParams.get("v")) reader.searchParams.set("v", file.searchParams.get("v"));
+      // Use the same URL as the eventual navigation, including the return anchor.
+      reader.searchParams.set("return", here.pathname + here.search + here.hash);
       return reader.href;
     } catch (_) { return null; }
   }
@@ -234,12 +236,10 @@
     var destination = applicationPdfReader(link.href, location.href);
     if (!destination) return false;
     event.preventDefault();
-    var reader = new URL(destination);
-    reader.searchParams.set("return", location.pathname + location.search + location.hash);
     try {
       sessionStorage.setItem("research-reader-context", JSON.stringify({returnPosition:{url:location.href,x:window.scrollX || 0,y:window.scrollY || 0}}));
     } catch (_) {}
-    location.assign(reader.href);
+    location.assign(destination);
     return true;
   }
   document.addEventListener("click", function (event) {
@@ -247,7 +247,10 @@
   });
   function prepareApplicationPdf(event) {
     var link = event.target.closest && event.target.closest("a[href]");
-    if (!link || link.hasAttribute("download") || !window.siteWarmLink) return;
+    if (!link || link.hasAttribute("download") || link.hasAttribute("data-no-prefetch") || !window.siteWarmLink) return;
+    // Do not prefetch arbitrary query strings or deep-link fragments.
+    if ((location.search && !/^\?v=[\w.-]+$/.test(location.search)) ||
+        (location.hash && !/^#[\w-]+$/.test(location.hash))) return;
     var reader = applicationPdfReader(link.href, location.href);
     if (reader) window.siteWarmLink(reader);
   }

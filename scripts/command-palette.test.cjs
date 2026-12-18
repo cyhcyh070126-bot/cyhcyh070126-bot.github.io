@@ -47,11 +47,34 @@ test('all application PDF links share the reader route while unrelated and exter
       assert.equal(reader.searchParams.get('document'),key);
       assert.equal(reader.searchParams.get('from'),'site');
       assert.equal(reader.searchParams.get('v'),'release');
+      assert.equal(reader.searchParams.get('return'),'/cv/?v=current#academic-background');
     }
   }
   for (const href of ['https://other.com/files/Yanghao_Chen_CV.pdf','/files/research/a.pdf','/cv/','mailto:a@example.com','javascript:void(0)']) {
     assert.equal(applicationPdfReader(href,current),null);
   }
+});
+test('PDF link intent and normal clicks use an identical reader URL and preserve native modified clicks', () => {
+  const handlers = {}, warmed = [], navigated = [];
+  const location = Object.assign(new URL('https://example.com/cv/#research-projects'), {assign: url => navigated.push(url)});
+  const document = {
+    addEventListener(name, handler) { handlers[name]=handler; },
+    getElementById() { return null; },
+    querySelector() { return null; }
+  };
+  const js=fs.readFileSync(path.join(root,'assets/js/command-palette.js'),'utf8');
+  require('node:vm').runInNewContext(js,{document, location, URL, window:{siteWarmLink: url => warmed.push(url)}});
+  const link={href:'/files/Yanghao_Chen_Personal_Statement.pdf?v=abc123',hasAttribute:()=>false};
+  const event={target:{closest:()=>link},button:0,preventDefault(){}};
+  handlers.pointerover(event);
+  handlers.click(event);
+  handlers.click({...event,ctrlKey:true});
+  assert.equal(warmed.length,1);
+  assert.deepEqual(warmed,navigated);
+  assert.equal(new URL(warmed[0]).searchParams.get('return'),'/cv/#research-projects');
+  location.search='?extra=other';
+  handlers.focusin(event);
+  assert.equal(warmed.length,1);
 });
 test('blank query preserves order and never changes project titles', () => {
   assert.deepEqual(searchEntries(records, '').map(e => e.title), records.map(e => e.title));
