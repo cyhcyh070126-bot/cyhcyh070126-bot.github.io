@@ -32,7 +32,7 @@ Academic Background
 </div>
 
 - Visiting Research Intern, Department of Civil and Systems Engineering
-- Jan. 2026 – Oct. 2026 (Remote: Jan.–Jul. 2026; On-site: Jul.–Oct. 2026)
+- Remote internship from January to July 2026, on-site internship from July to September 2026, and continued remote collaboration
 - Research Focus: GPU-accelerated FEM and Hybrid Finite Element–Neural Operator Solvers
 
 Research Interests
@@ -427,7 +427,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="cv-project">
   <div class="cv-project__header">
     <div class="cv-project__title" id="burgers-pinn">3. Physics-Informed Neural Networks for Shock Capturing</div>
-    <div class="cv-project__term">Nov. 2025 - Mar. 2026</div>
+    <div class="cv-project__term">Dec. 2025 - Mar. 2026</div>
   </div>
   <div class="cv-project__meta">
     <span><em>Undergraduate Researcher<span class="cv-project__separator">|</span>Advisor: <a href="https://aero-mech.tongji.edu.cn/50/cc/c22274a348364/page.htm" target="_blank" rel="noopener noreferrer">Prof. Xianyang (Tom) Chen</a></em></span>
