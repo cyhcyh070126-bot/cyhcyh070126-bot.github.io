@@ -32,7 +32,7 @@ Academic Background
 </div>
 
 - Visiting Research Intern, Department of Civil and Systems Engineering
-- Jan. 2026 – Sep. 2026 (Remote: Jan.–Jul. 2026; On-site: Jul.–Sep. 2026)
+- Jan. 2026 – Present (Remote internship, Jan.–Jul. 2026 · On-site internship, Jul.–Sep. 2026 · Remote collaboration thereafter)
 - Research Focus: GPU-accelerated FEM and Hybrid Finite Element–Neural Operator Solvers
 
 Research Interests
