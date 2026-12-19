@@ -105,7 +105,7 @@ test('a closed ancestor blocks alternate cross-page sizes of its hidden figure',
 test('display copies exist, materially reduce downloads, and preserve original link destinations', () => {
   const variants = JSON.parse(fs.readFileSync(path.join(root,'_data/image_variants.json')));
   let originalBytes=0, displayBytes=0;
-  assert.equal(Object.keys(variants).length,25);
+  assert.equal(Object.keys(variants).length,32);
   for (const [src, item] of Object.entries(variants)) {
     assert.ok(fs.existsSync(path.join(root,src)));
     const sourceWidth=fs.readFileSync(path.join(root,src)).readUInt32BE(16);
@@ -121,8 +121,8 @@ test('display copies exist, materially reduce downloads, and preserve original l
   const sealBytes=fs.statSync(path.join(root,'images/schools/tongji-university-seal-128.png')).size;
   assert.ok(sealBytes<25000);
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'_data/navigation_images.json')));
-  assert.equal(manifest.length,36);
-  assert.equal(new Set(manifest.map(item=>item.src)).size,36);
+  assert.equal(manifest.length,43);
+  assert.equal(new Set(manifest.map(item=>item.src)).size,43);
   assert.ok(manifest.some(item=>item.src==='/images/research/llm_finetuning_cover_poster.webp' && !item.srcset));
   const hybrid = fs.readFileSync(path.join(root,'_data/projects.yml'),'utf8').split('\n- id:')[0];
   assert.match(hybrid,/preview: \/images\/research\/fiber100_workflow_overview_v3\.png/);
@@ -148,6 +148,11 @@ test('display copies exist, materially reduce downloads, and preserve original l
       const firstDetail = expected.indexOf('/files/research/cylinder_subdomain_supports_1234.pdf');
       assert.ok(firstDetail >= 0);
       expected.splice(firstDetail,0,overview);
+      const plate = ['plate_workflow_overview', 'grf_hole_extraction_preview', 'plate_domain_split',
+        'plate_mesh_orders', 'plate_boundary_displacements', 'plate_pointcloud_inputs', 'prediction']
+        .map(name => '/files/research/'+name+'.pdf');
+      for (const url of plate) if (expected.includes(url)) expected.splice(expected.indexOf(url),1);
+      expected.splice(expected.indexOf(overview),0,...plate);
       const bracketLinks = ['full', 'inner'].map(part=>`/files/research/bracket_hex8_${part}_mesh.pdf`)
         .concat('/files/research/bracket_pointcloud_inputs.pdf','/files/research/bracket_grf_stress_comparison_v1.pdf');
       for (let i=expected.length-1;i>=0;i--) {

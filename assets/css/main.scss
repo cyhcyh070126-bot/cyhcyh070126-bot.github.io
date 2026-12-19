@@ -1400,6 +1400,19 @@ ul + .cv-project {
   pointer-events: none;
 }
 
+.research-gallery--plate .research-card {
+  display: block;
+}
+
+.research-gallery--plate .research-card img {
+  height: auto;
+  aspect-ratio: 8 / 5;
+}
+
+.research-gallery--plate .research-card:nth-child(-n+2) img {
+  aspect-ratio: 6 / 5;
+}
+
 .research-gallery--overview {
   width: min(100%, 1000px);
   margin-inline: auto;

@@ -124,21 +124,30 @@ test('each solver case starts with its static overview and retains all other CV 
     .replace(' COMSOL frames illustrate both the prediction and the feedback sequence.','');
   const before=execFileSync('git',['show','HEAD:_pages/cv.md'],{cwd:root,encoding:'utf8'});
   const after=fs.readFileSync(path.join(root,'_pages/cv.md'),'utf8');
-  assert.equal(normalize(after),normalize(before));
+  const plateGroup = /<details class="project-figures project-figures--group" id="fem-neural-operator-plate-figures">[\s\S]*?<\/details>\n\n/;
+  const current=normalize(after), previous=normalize(before);
+  assert.equal(plateGroup.test(previous) ? current : current.replace(plateGroup, ''), previous);
   const cards=s=>[...s.matchAll(/<figure class="research-card[\s\S]*?<\/figure>/g)].map(m=>m[0]);
-  assert.equal(cards(after).length,35);
+  assert.equal(cards(after).length,42);
   for (const card of cards(after)) assert.match(card,/<a\b[^>]*href="[^"]+"[^>]*target="_self"/);
-  assert.deepEqual([...after.matchAll(/--research-figure-start:(\d+)/g)].map(m=>Number(m[1])),[0,7,14]);
+  assert.deepEqual([...after.matchAll(/--research-figure-start:(\d+)/g)].map(m=>Number(m[1])),[0,7,14,21]);
   const folds=[],stack=[];
   for(const match of after.matchAll(/<details\b[^>]*>|<\/details>/g)){
     if(match[0].startsWith('</')){const fold=stack.pop();fold.body=after.slice(fold.start,match.index);folds.push(fold);}
     else stack.push({start:match.index+match[0].length,group:match[0].includes('project-figures--group')});
   }
-  assert.equal(folds.length,7);
-  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[19,9,5,2]);
-  assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[7,7,5]);
-  for(const [fold,name] of folds.filter(f=>f.group).map((fold,i)=>[fold,['cylinder','bracket','fiber100'][i]])){
+  assert.equal(folds.length,8);
+  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[26,9,5,2]);
+  assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[7,7,7,5]);
+  for(const [fold,name] of folds.filter(f=>f.group).map((fold,i)=>[fold,['plate','cylinder','bracket','fiber100'][i]])){
     const [overview]=cards(fold.body);
+    if (name==='plate') {
+      assert.match(overview, /class="research-card research-card--overview" id="plate-workflow-overview"/);
+      for (const card of cards(fold.body)) {
+        assert.match(card, /href="\/files\/research\/[\w-]+\.pdf"/);
+        assert.match(card, /<picture>.*loading="lazy"/);
+      }
+    }
     assert.doesNotMatch(fold.body,/data-animation-src=|solver-animation|\.gif"/);
     assert(overview.includes('/'+name+'_workflow_overview'+(name==='cylinder'?'_v2':name==='fiber100'?'_v3':'')+'.pdf'));
     assert.equal(fold.body.match(/<div class="research-gallery[^\"]*">/)[0],'<div class="research-gallery research-gallery--single research-gallery--overview">');

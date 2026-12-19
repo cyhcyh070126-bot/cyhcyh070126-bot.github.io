@@ -76,9 +76,89 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <details class="project-figures project-figures--nested" id="fem-neural-operator-figures">
   <summary aria-controls="fem-neural-operator-figure-content" aria-describedby="fem-neural-operator"><span class="project-figures__show">Show figures</span><span class="project-figures__hide">Hide figures</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="fem-neural-operator-figure-content">
+<details class="project-figures project-figures--group" id="fem-neural-operator-plate-figures">
+  <summary aria-controls="fem-neural-operator-plate-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">2D Plate</span><span class="project-figures__count"></span></summary>
+  <div class="project-figures__body" id="fem-neural-operator-plate-figures-content" style="--research-figure-start:0">
+<div class="research-gallery research-gallery--single research-gallery--overview">
+  <figure class="research-card research-card--overview" id="plate-workflow-overview">
+    <a href="/files/research/plate_workflow_overview.pdf" target="_self" rel="noopener noreferrer">
+      <picture><source type="image/webp" srcset="/images/research/plate_workflow_overview.display-640.webp 640w, /images/research/plate_workflow_overview.display-1280.webp 1280w, /images/research/plate_workflow_overview.display-1920.webp 1920w, /images/research/plate_workflow_overview.webp 3200w" sizes="(max-width: 1048px) calc(100vw - 48px), 1000px" /><img src="/images/research/plate_workflow_overview.png" alt="A plate split along a shared interface, its nodal point cloud, the seven input features and the two displacement outputs." loading="lazy" decoding="async" width="3200" height="1407" style="background-image:url('data:image/webp;base64,UklGRhIDAABXRUJQVlA4IAYDAABwFACdASp4ADUAPt1kqVGopSOiphK86RAbiUAZrTK/gcD7bU87xpom8/PukyouDh6rk4VvhZGE5Q2qDyDLPeh2Pt/na/6QHOBOrPGAIsaDffXMp63wkRPw6QCO85ud2fiH1Z4uQgmbXVZT6HsxYFUaV2iDOnqvMnV+mW2/OG//yqi8jYuGGY6VAAC5qGCFlN+jnpqoUOrYIls5pHWjwLiJUoev3UQbIwbdJq6QAP76GqnDZtYp58J657PvUu9Ad+/k3MEHAD6vWnInSkbyL2bCJZXIw0FDJ8iXvTvPo6xUOI6IQFbY6gzHaan/OOVmu5ec3EtkyTX+ZTqNyKxpMhaysVTPnwQtia8hIXrKjDtuBiUg0jCb/QOIiYc9DSvHyOrPHYcZsybljmQ0Gpe1HbMa15MKV2qkRpEaNvW1KyauySEQw1lTcBibA+7NrOBTPJTV12yVxrecPUhgDsh6LXUNU0AyfvtMFSOJPQyV8trE+g0cqesbmP9L+JjKYlY5hTJyTvcJDvb98qJIYZThc8uh6hi81I1XVjcsyCmDkzpol2okjf9FNIP96UqZl//EGntnzw1Q198BjEv7JbcEGbVmUlMKVLBqXsCcN1r7ZzjZb/8J4FFf6vJVVjJx+OcOhB3NcuaUhSecKtymIcvJGoASZIHHcUNW5nLKlPyImQDbak+BL4Q7IMbn+jvoPfD1b95+MZUmjbUuwqI3Xaw3kIFHZrRbaBotr9FuNYIPRIFZM+vovc5QeZDxCwUOmsUGuaxh+gC7It9M+bAl253xWNj1qq1yW29nQFnYlUzAVnkrNEfNdVM4Sb67eX6kV+03PggDPZ7LJBeoXD0nlsVOgpVqkeSt5L0fL/GWlt6IGIM7cfvcUOXQKuNkYnH6eAfw6yb3ybvGZpKUSHlKsyjfn+XcV/kxbCxHG/gp/duczpZzU8vAEEineiicJTD/oqh6B2LB3oE24xDz4OEfN4FgUispDDqpqilbcvAzJxdULSVHG1gv5rappmoOQAGeUb+JdMmGCCj04AA=');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
+    </a>
+    <figcaption>
+      <strong>2D Plate Displacement Prediction Workflow</strong><br>
+      Transolver predicts horizontal and vertical displacements at each subdomain node from seven input features.
+    </figcaption>
+  </figure>
+</div>
+
+<div class="research-gallery research-gallery--plate">
+  <figure class="research-card" id="plate-grf-geometry">
+    <a href="/files/research/grf_hole_extraction_preview.pdf" target="_self" rel="noopener noreferrer">
+      <picture><source type="image/webp" srcset="/images/research/grf_hole_extraction_preview.display-640.webp 640w, /images/research/grf_hole_extraction_preview.display-1280.webp 1280w, /images/research/grf_hole_extraction_preview.display-1920.webp 1920w, /images/research/grf_hole_extraction_preview.webp 2400w" sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 50vw, 640px" /><img src="/images/research/grf_hole_extraction_preview.png" alt="Four panels show the random field, the threshold plane, the extracted contour and its position on the plate." loading="lazy" decoding="async" width="2400" height="2121" style="background-image:url('data:image/webp;base64,UklGRtwEAABXRUJQVlA4INAEAACQGQCdASpmAFoAPt1qqFCopiOip7ZrwRAbiUAaJTPIAfPHOA2y3O5emHeR/QA6WF+JmPnxWbEDxZTCtlwW/gVTfp3IVoefP8aGEGDtXPzngcciljp6m7J7f/FEv1gPm+YJi1Qq6Qi6KHqk6YzCEFpvou3Sr+w03I2GGnlczkwAHXWEoRC85U2hKnW64BbfNd9ijy/H1/RuYpUBcByO77OVEWOlfDoiX5kkZ4fPJsk08H93un7fcBlsg0cRdY77L+UbVNlFFliEWo0Xu/sb6JL3M5oMeQAA/vlIMVPNScMjclycK3g0+o2MopOe91Flx1gp1Qg/iQIgyks0kWY1OXja/f/zlc8irlvQkROSWKrhDLHbibv6TZuLtDM1DRMAMMhLo8AUPyb+CzlL5oCkMSL7nqEB0uWjC5N3Ad2zzrsiB0SG0n3KdQNGLml6ZwurHx2N699V0pxdwEfmOaBbzK1Nwqdy/Bkasz9lQh/xBOUvw4EYFHLAiwyV/4Amwu0vYgQ4E6i5hjFyzRvzQ2IoGQzcfmupMMIuZvFJZ9WTS1X6jIX1tLlLidsYsUU+dQhKvChv7hbJaIVnru/eh7vFhTBFZYwSoItxBid6M7pbG+k3tIDBoOelgq8ie0zbxf2qCsg+EBXY1wFcBjOBP4Oy9UBijH7j8kvusKQUqhqtyM0cbkuVZv1oyufruZZx58N1ukvi6TwQCH8vK+K6eYeF/o9eOtPcPTXz+14XFPkHQHD5cigytzqUOVld4vKJZbji8cXnB0aYazpMfxc5RuQxEzXkP78TDFRDGmvPgaM78TNFpQu8j0zEn2MURDZBzqVk5ap0p/mz4XFLlyUi12Hn+ewgm+Qjct3exDUYJTHt+qwQ9OPel0Sl4l6ebWfGsSqr7fIbJFHQgBb+yEawc6SNgye2SQxphFKgvOZetZTXTdN5Tfs1gugHE6MBw3ZrwRZRzgwqP5RTlggllwf3avhQHIwgjGzZ8jHWx747XtXEj4wNJO4cgg3A3lzDIzGzoShF4a/t71yYH4Yi1Yqg230+bEr/2FxHoSp+pVQKh5D5PYbw0+9KPc+/jBDeFbwZvRr89TWw3oLI9oUzlFt56vNQYxboddV04CqEd/pm76oXeECO14e0nkcdzN1GaHR23R9IWmnRI+3Srbh+rL+4WefGGps7k7OaeAVRYY5Os5nhmdqTSYSn4eXAoIe9eYJzJxU5uXVnbdvxo9qbk/h6wAujfR3xEzyvVgPOAOSWq3psRqoEH+bX94fsE7ZpXrwSqXPDcypLz83Ga6JJZxwauE2BxMVe+kXQ2IzfoeJI1exYcCI89LNO2u50NCIBru0ANeU5piFAhtaag8dxLptA6ZVW7ZJqgin+5wI1ngtIHPGASZo7v2cbfHPNNn2LV0uGvG7JQuEaOa8IqEXOVi2oza+PNoday05yhpoq9cMcxF+c5lZqfwIcwshbL/0We8qqoZgy3mBx3Nxn/b1HPnxotR4MIHXQM9ol8XVu0zJLzue9FhHw6UQ/YjXwSoxfhZrZzCC9eh/XcPY60b89+t9CJMAc1ZRiJwbJosZzZUbOIdTRTajWSjhToA7XmqBdS7GqziBWeq+/m+Kn60HhO+yWetzXqRDhftQiW+JAJ48MTNIkegAAAA==');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
+    </a>
+    <figcaption>
+      <strong>GRF-Based Subdomain Selection</strong><br>
+      A level contour of a windowed Gaussian random field (GRF) defines the inner subdomain in sample 043.
+    </figcaption>
+  </figure>
+
+  <figure class="research-card" id="plate-domain-decomposition">
+    <a href="/files/research/plate_domain_split.pdf" target="_self" rel="noopener noreferrer">
+      <picture><source type="image/webp" srcset="/images/research/plate_domain_split.display-640.webp 640w, /images/research/plate_domain_split.display-1280.webp 1280w, /images/research/plate_domain_split.display-1920.webp 1920w, /images/research/plate_domain_split.webp 3200w" sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 50vw, 640px" /><img src="/images/research/plate_domain_split.png" alt="The full triangular mesh separates into an outer mesh with an opening and a matching inner mesh." loading="lazy" decoding="async" width="3200" height="2596" style="background-image:url('data:image/webp;base64,UklGRugBAABXRUJQVlA4INwBAABwEACdASpvAFoAPt1cpkyopSQlrzWdcRAbiWdtolwnFVUOApg5LxLU5TZ+hx9WY/v8x0LRkGg14rguQyh8W5tGPQpL2rdLDS36Of25XU27MVfCc3eQ7g5gi77AzO/zPheSNJsoLJOlNgk9udw3x/1DhXT1MQ531MDjHH97Z1wr3FAucjjA4SF0lC9TAAD+9J1PeIHB5BUcbSA8JfxPGNdBfqNMdNJhRHcAxr8WKVbQx3MnDupUKxUKmGedm5osDwEDPQAFEd8pM9z82phpLl8C7ENadH9iX6y2oDFhDcr8Vhw8eo/faDhCuGz6AhYKXBR9pC7BA4cEaVFed2MaQ66sjKbLobJ6AUiA00y6HCiBWANSj8EiHXrzfL6IGXkQyvSO9dv8nHZwJpQdjZvddBmUhFJgwIuvN3ckSB/diMiN/XK1J2bASl83oZCCtPF/sMGUoMcg/1oXt4Ak+eH/NzFEnLPtdmmkdrGpB49DLL6NJPLPLWSKCdjuUBfhbJBDCqOiqbs0CYd4i/nmh8LHs/+aaysEQmCMtQ41BpToCZDzQGegPWHQNBLt1cDYtsnuvQD4teeatcOxSohQ2pKG/Z8KCnDc25YQBfk4bg8QLSn5sNbk34o8NT74yfxwAA==');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
+    </a>
+    <figcaption>
+      <strong>Non-Overlapping Domain Decomposition</strong><br>
+      The outer FEM mesh and the inner operator mesh share 100 vertices along the orange interface.
+    </figcaption>
+  </figure>
+
+  <figure class="research-card" id="plate-mesh-orders">
+    <a href="/files/research/plate_mesh_orders.pdf" target="_self" rel="noopener noreferrer">
+      <picture><source type="image/webp" srcset="/images/research/plate_mesh_orders.display-640.webp 640w, /images/research/plate_mesh_orders.display-1280.webp 1280w, /images/research/plate_mesh_orders.display-1920.webp 1920w, /images/research/plate_mesh_orders.webp 3200w" sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 50vw, 640px" /><img src="/images/research/plate_mesh_orders.png" alt="On the same 1,748 triangles, blue interior and red interface vertices form the P1 point cloud. Yellow midpoints bring the P2 count from 925 to 3,597." loading="lazy" decoding="async" width="3200" height="2009" style="background-image:url('data:image/webp;base64,UklGRuICAABXRUJQVlA4INYCAADwEwCdASp4AEsAPt1ip04opaOiLNUMURAbiWMAzaXfyk4Uk4bOsf3uxrtr903l7Tz5lrYwuqDUZ/ap1Xtmnz7L4TE+U/xP/7coxy3cP5foMO7mqgDdQVHsT1Vi987gXOBonLaIhpiWhCKCua1DJ7zMxYm5orO1o+sRCy3L/iIjvup5ffdTKnRQmjAOMDDJCEBKk4BJOtsHqVNEWWloudUOszmHErJT7QAA/vqnpoAQckBi9Bl85U2HUSNpqQtp6CflmhijpMzaubRb6pP2qQ4rIku9EV6DFqldPzPkkTNwqq31RFSHPRHj200irEp8csyQ2rtZqkZM/5nYO23KThebHkuXAeoQ3PcMfgOoxZQnuoFUEtSQC/qrWrLo9I/MAJE+NIY/FoLaaj3MOPJbZEQMUr/gWkTc+zSPmmaAB6sGRS4FFgKdEdEZTKIGMrw2ZoE6vd4jm7x0xgnXjkvfGzdhbsULgYCzZoUDS0UPVMa0/GmrrW+IXJ5qwdAkbnDoplw9b++VvhFwoyvwAvbxR1AFOdUCX1GFowBjVLf/mEY/m+TfuFKWpAwmZG2AYJ0Yn4+fVvYcaV77gjGH3aPolnL6MHQ4TAfaN7bXwHmSIO3tDkgE2nEKMDeuCEUP0sUJ91v/tdT+sc+o/8DbVHet83R/FOctyHuZDiauTDs6v/rkYJPQVIufUH5AAD3am2xkmEhM2NQSdSLiAa0sskKXc4CP+0RV0EGUVuo+Rj3sa0C4KpFGUFB1pbWi4hhd25zaBcgFam6+REcLrDo992Lv0tAQmtf03kb57UpKY7f866wYphxSo7sBHWPi+0sV+WGm5if0fS27w9Ij5k4B7YhQ9ZXt1WD6n/7Zo+wtdLYasSQW3g9olAbvFDbWjHLrGPIwOyuJprQy+w0GSACGJvrbO6WmA+h+/xkKyjig9i+EGiS++1dmMrMrmy/DFacjb8YNW7Fa6AAAAAA=');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
+    </a>
+    <figcaption>
+      <strong>Linear and Quadratic Meshes</strong><br>
+      The P2 mesh adds one node at the midpoint of each P1 edge, shown in yellow.
+    </figcaption>
+  </figure>
+
+  <figure class="research-card" id="plate-boundary-conditions">
+    <a href="/files/research/plate_boundary_displacements.pdf" target="_self" rel="noopener noreferrer">
+      <picture><source type="image/webp" srcset="/images/research/plate_boundary_displacements.display-640.webp 640w, /images/research/plate_boundary_displacements.display-1280.webp 1280w, /images/research/plate_boundary_displacements.display-1920.webp 1920w, /images/research/plate_boundary_displacements.webp 2400w" sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 50vw, 640px" /><img src="/images/research/plate_boundary_displacements.png" alt="Horizontal and vertical boundary displacements plotted against normalized arc length in sample 028." loading="lazy" decoding="async" width="2400" height="1496" style="background-image:url('data:image/webp;base64,UklGRhwDAABXRUJQVlA4IBADAACQFACdASp4AEsAPt1epk4opKMiLnOcuRAbiWdsbUvQYGwD/ArJjenZPLSB2cVRlX33/xA2X8Da2IxXo7YmV41Q/RGLiB30NxBZe581Fq5Lp4ExYdYO5ld+vYU4G+d9ajRmMNvT1jZKC4QcEkYiUfzaJKepuvSFXlfCBWzhAzwac1z4pHz93EGCygOd3cnjhr4wjwBPU90JtF7uEeLuPajlUpRhb+sh8V1OcAEAAAD++/HAI3bIq+Y0DIijLdSNJD7Voiz1harNIKBkdtSt6ICmFcFO2d8r5FQJLdK8xC/+1UNa5yJxkJf74q87DTA5a8+JIK8SBlr1GnztmVujpXrqdWowB36j9+ZgH/zMaadbFH90k3L6bgI+l2Q2nGdo0TY2DRZ06l0uTmByURoCf7OdeHMYKIrNYItga4RWXF01mibaO4H9rw6izAnaPuh8THOS8D3zDDB7sBJfJF8zrDidNfP1C0utzUtaiCvcBwA00QMaUTp2gjCwV2YR82/SwN/ZJ3FwM4izWVZkFGRD6/ainScTJiElREoxkY2NwNdqoomeyDgw5NcpgwwGX5UKNSnRWbEPyXeeqZrgOlxjZs5umWqd8RV1Ne2cx68vsjEKsrzu6lvNOgJ04sSw/3H/hFiRynBmvhiFoAC2ykAagYHyiHqSEHtff4j3TumVyE5T7DIOvyDRD+wEJbgJZonQjS1bGJvlw1fkAQBwd2ro40uVSc4z84WIidO3tWDg0rbBsJlHIBm6glUrGfVCLFphrL6t6lS9MkHIFFo+iQ4By2uho7AQMJjncnCAxmn3BDCr3KbGpID682kfpvbe4x4Dv7Pbu3Tnwk2IBBXBo3T1Hy7m8zLTmjWanSmkTgu20xgTqV0MgxuWFEzLymnbJNVOptUiRbCK7ci/6+OibmcrKhC8ednPRnkqGskoKNZbuk7YNvQWJJRsg0sfDcnoIVPDwQNiLqqWYM4fmTToIf3gvNqV8Dsl9VGkouokGvbrh2RFLwgZHlhSAxWhH5nx2QPWohNC+hjz70w55rEyP7FWUAAA');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
+    </a>
+    <figcaption>
+      <strong>Interface Displacements</strong><br>
+      Two periodic GRF profiles prescribe horizontal and vertical displacements along the interface of sample 028.
+    </figcaption>
+  </figure>
+
+  <figure class="research-card" id="plate-pointcloud-inputs">
+    <a href="/files/research/plate_pointcloud_inputs.pdf" target="_self" rel="noopener noreferrer">
+      <picture><source type="image/webp" srcset="/images/research/plate_pointcloud_inputs.display-640.webp 640w, /images/research/plate_pointcloud_inputs.display-1280.webp 1280w, /images/research/plate_pointcloud_inputs.display-1920.webp 1920w, /images/research/plate_pointcloud_inputs.webp 3200w" sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 50vw, 640px" /><img src="/images/research/plate_pointcloud_inputs.png" alt="An interface node carries both prescribed values. An interior node has a zero flag and two zero placeholders." loading="lazy" decoding="async" width="3200" height="2000" style="background-image:url('data:image/webp;base64,UklGRqwCAABXRUJQVlA4IKACAACwEgCdASp4AEsAPtVapEyoJSOiMBc+yQAaiWUAz0nr+UO2GaEDzKE2Jwoeg/qgUvEFXjvgG+kJmItfiZbED7XEQb4XPz4k2Dtm5cYJ61Lo3L7ydVsg8E5DLsIsN0sRswhhCwV2bENal4LR7Us7edZl7OXBtSLlh5rgvIzZJ3Eg8TbeQoOxiGGGxm9JPvijxaHzNYpayirlqG6TLBgoAAD++LK3VMJDvh7ZHsu3vbR/baQKx76DnSWBr8xTZ5PARhCB8Dm+xjdbirJv1KxAph92AZNawpyAGN6bRRDgUsm93hJOXvgE+VvAukGSmicELtV/7mqaMeZ+rJJ8RHlsYHONMEbJwLf4Ft30jHvL7MXMXZN3xgTtDXjVL+5ho1RAhebN8wwM2XQBWHmNU2KibjT1T9vZPHyHE0yX85B2QkAurc12wbhAjxQb4/oLhTmy3oqD1OvF3pr5jIBdxEme+XcmSpEE60LnH/g7LOnHEq2Ik0lesCopckPo4jxQXgvqNBQZmE909j+Eghkhk9/3HsjHvthn+XrhnHT2xUx2O9v3HZ1AG+FAihXPwYGKyQ+wXZlezPvxpIttpUH5WA5Md5WlTw6s2L+ChUxKJIJWJuIiZ998/AfNPnYZjNW4HwxbIb5ys1IA1XoaDSzu87rtJwq7V/nh+6oAgy2R68J94VMv+/1PNIkjYRrXoEx1BZF+LCw+k5VWEuKni1XyKaqTPtTFAuXceoCC5G2JgLRt/Yey2MTDpdCgJOgYQEN3IZDhOkgu3J1QZev3GL1Lh0TDCK+qUBbWqLx9cd4aue5Uc1Im1jfkQaXqJwS7rmG7ISt1GwXn1Rk43XPrdThXsb4lFl3Pwbf7wGu4qqGwK9S1cnr53FWaSAIEwqLEmFmmIgAAAAA=');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
+    </a>
+    <figcaption>
+      <strong>Point-Cloud Inputs</strong><br>
+      Each node carries its coordinates, a boundary flag, two prescribed displacement values and two material properties.
+    </figcaption>
+  </figure>
+
+  <figure class="research-card" id="plate-displacement-prediction">
+    <a href="/files/research/prediction.pdf" target="_self" rel="noopener noreferrer">
+      <picture><source type="image/webp" srcset="/images/research/prediction.display-640.webp 640w, /images/research/prediction.display-1280.webp 1280w, /images/research/prediction.display-1920.webp 1920w, /images/research/prediction.webp 2400w" sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1280px) 50vw, 640px" /><img src="/images/research/prediction.png" alt="FEM reference, Transolver prediction and signed error for horizontal and vertical displacements in sample 275, function 005." loading="lazy" decoding="async" width="2400" height="1422" style="background-image:url('data:image/webp;base64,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');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
+    </a>
+    <figcaption>
+      <strong>Displacement Prediction and Error</strong><br>
+      For sample 275, the two rows compare the predicted displacement components with their finite element references.
+    </figcaption>
+  </figure>
+</div>
+
+  </div>
+</details>
+
 <details class="project-figures project-figures--group" id="fem-neural-operator-cylinder-figures">
   <summary aria-controls="fem-neural-operator-cylinder-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Cylinder</span><span class="project-figures__count"></span></summary>
-  <div class="project-figures__body" id="fem-neural-operator-cylinder-figures-content" style="--research-figure-start:0">
+  <div class="project-figures__body" id="fem-neural-operator-cylinder-figures-content" style="--research-figure-start:7">
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card research-card--overview" id="cylinder-workflow-overview">
     <a href="/files/research/cylinder_workflow_overview_v2.pdf" target="_self" rel="noopener noreferrer">
@@ -158,7 +238,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <details class="project-figures project-figures--group" id="fem-neural-operator-bracket-figures">
   <summary aria-controls="fem-neural-operator-bracket-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Bracket</span><span class="project-figures__count"></span></summary>
-  <div class="project-figures__body" id="fem-neural-operator-bracket-figures-content" style="--research-figure-start:7">
+  <div class="project-figures__body" id="fem-neural-operator-bracket-figures-content" style="--research-figure-start:14">
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="bracket-coupling-workflow">
     <a href="/files/research/bracket_workflow_overview.pdf" target="_self" rel="noopener noreferrer">
@@ -241,7 +321,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <details class="project-figures project-figures--group" id="fem-neural-operator-fiber-figures">
   <summary aria-controls="fem-neural-operator-fiber-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Fiber-reinforced Composites &middot; Ongoing</span><span class="project-figures__count"></span></summary>
-  <div class="project-figures__body" id="fem-neural-operator-fiber-figures-content" style="--research-figure-start:14">
+  <div class="project-figures__body" id="fem-neural-operator-fiber-figures-content" style="--research-figure-start:21">
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="fiber-coupling-workflow">
     <a href="/files/research/fiber100_workflow_overview_v3.pdf" target="_self" rel="noopener noreferrer">
