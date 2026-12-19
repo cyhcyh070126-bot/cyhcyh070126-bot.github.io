@@ -126,9 +126,23 @@ test('versioned application PDF readers warm the same engine and the versioned r
     app.window.siteWarmLink('/research-viewer/?document=cv&file='+encodeURIComponent('/files/Yanghao_Chen_'+name+'.pdf?v=release')+'&from=site&v=release');
   }
   assert.equal(app.links.filter(l=>l.href.includes('/pdfjs-')).length,4);
+  assert.equal(app.links.filter(l=>l.href===origin+'/files/Yanghao_Chen_CV.pdf?v=release').length,1);
   assert.equal(app.links.find(l=>l.rel==='modulepreload').href,origin+'/research-viewer/reader.js?v=release');
   const external=setup();external.window.siteWarmLink('/research-viewer/?file='+encodeURIComponent('https://other.test/files/Yanghao_Chen_CV.pdf'));
   assert.equal(external.links.filter(l=>l.href.includes('/pdfjs-')).length,0);
+});
+
+test('research PDF hover prepares exactly the selected file and respects the per-page budget',()=>{
+  const app=setup();
+  for(let n=0;n<12;n++) {
+    const reader='/research-viewer/?project=p&file='+encodeURIComponent('/files/research/mesh-'+n+'.pdf');
+    app.window.siteWarmLink(reader);
+    app.window.siteWarmLink(reader);
+  }
+  const hints=app.links.filter(l=>l.href.startsWith(origin+'/files/research/'));
+  assert.equal(hints.length,8);
+  assert.deepEqual(hints.map(h=>h.href),Array.from({length:8},(_,i)=>origin+'/files/research/mesh-'+i+'.pdf'));
+  assert.ok(hints.every(h=>h.rel==='prefetch'));
 });
 
 test('link intent inside an open inner group stays cold while an outer group is closed',()=>{

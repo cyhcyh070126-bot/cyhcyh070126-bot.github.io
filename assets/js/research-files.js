@@ -42,52 +42,21 @@ if (Object.keys(groups).length) {
     if (version) url.searchParams.set('v', version);
     return url.href;
   }
-  // Expanding a gallery only reveals its responsive cards. A pass over a
-  // figure while scrolling should not download a reader or the PDF engine.
-  const cardLink=event=>event.target.closest?.('.research-card > a[href]');
-  let pending, hoverTimer;
-  function cancelHover(){
-    if(!pending)return;
-    clearTimeout(hoverTimer);
-    pending=null;
-  }
-  function prepareReader(link){
-    const entry=entries.get(link);
-    if(!entry || document.hidden || link.isConnected===false ||
-       link.closest('details.project-figures:not([open])'))return;
+  // Only a visible link under the pointer or keyboard focus prepares its
+  // reader. Opening the group and scrolling past it do not fetch a PDF.
+  function prepareReader(event) {
+    if (document.hidden || event.pointerType === 'touch' ||
+        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (event.type === 'pointerdown' && event.button !== 0) return;
+    const link = event.target.closest?.('.research-card > a[href]');
+    const entry = entries.get(link);
+    if (!entry || link.isConnected === false || link.closest('details.project-figures:not([open])')) return;
+    if (event.type === 'focusin' && !link.matches(':focus-visible')) return;
+    if (/\.pdf$/i.test(entry.file) && link.hasAttribute?.('data-no-prefetch')) return;
     window.siteWarmLink?.(readerUrl(entry));
   }
-  document.addEventListener('pointerover',event=>{
-    const link=cardLink(event);
-    if(link===pending || event.pointerType!=='mouse')return;
-    cancelHover();
-    if(!entries.has(link) || link.closest('details.project-figures:not([open])'))return;
-    pending=link;
-    hoverTimer=setTimeout(()=>{
-      pending=null;
-      prepareReader(link);
-    },180);
-  },{passive:true});
-  document.addEventListener('pointerout',event=>{
-    if(pending && cardLink(event)===pending && !pending.contains(event.relatedTarget))cancelHover();
-  },{passive:true});
-  document.addEventListener('pointercancel',cancelHover,{passive:true});
-  document.addEventListener('visibilitychange',cancelHover);
-  document.addEventListener('toggle',event=>{
-    if(!event.target.open && pending && event.target.contains(pending))cancelHover();
-  },true);
-  document.addEventListener('pointerdown',event=>{
-    cancelHover();
-    if(event.pointerType==='touch' || event.button!==0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)return;
-    prepareReader(cardLink(event));
-  },{passive:true});
-  document.addEventListener('focusin',event=>{
-    const link=cardLink(event);
-    // Pointer activation already handled above. Touch can focus while scrolling.
-    if(!link?.matches(':focus-visible'))return;
-    cancelHover();
-    prepareReader(link);
-  });
+  ['pointerover', 'pointerdown', 'focusin'].forEach(name =>
+    document.addEventListener(name, prepareReader, {passive:true}));
   document.addEventListener('click', event => {
     const link = event.target.closest?.('.research-card > a[href]');
     const entry = entries.get(link);

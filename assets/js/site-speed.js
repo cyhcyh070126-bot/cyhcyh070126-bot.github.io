@@ -13,8 +13,8 @@
       // The cards have responsive previews. Leave their full-resolution
       // originals to the reader, including links reached through search.
       if (/^\/(?:files|images)\/research\//i.test(url.pathname)) return null;
-      // These documents open in the viewer. The PDF handler waits for intent
-      // and prepares the viewer rather than downloading the file on a flyby.
+      // Only the reader warm-up should request these documents, so keyboard
+      // search selection and touch scrolling don't prefetch raw files.
       if (/^\/files\/Yanghao_Chen_(?:CV|Personal_Statement|Research_Statement)\.pdf$/i.test(url.pathname)) return null;
       if (/^\/(images|files)\//.test(url.pathname) && /\.(png|jpe?g|gif|webp|svg|pdf)$/i.test(url.pathname)) {
         return { url: url.href, type: "asset" };
@@ -74,6 +74,18 @@
       }
     }
     if (readerFile && readerFile.origin === new URL(location.href).origin && /^\/files\/(?:research\/[^/]+|Yanghao_Chen_(?:CV|Research_Statement|Personal_Statement))\.pdf$/i.test(readerFile.pathname)) {
+      // Match the exact URL used by fetch() in the reader, including the CV
+      // revision. This shares the asset budget and never prefetches a gallery.
+      readerFile.hash = "";
+      if (assetCount < 8 && !warmed.has(readerFile.href)) {
+        warmed.add(readerFile.href);
+        assetCount++;
+        var documentHint = document.createElement("link");
+        documentHint.rel = "prefetch";
+        documentHint.href = readerFile.href;
+        documentHint.setAttribute("fetchpriority", "low");
+        document.head.appendChild(documentHint);
+      }
       // Only a PDF intent warms the PDF engine; GIF/PNG readers never pay this cost.
       ["pdf.min.mjs", "pdf.worker.min.mjs", "pdf_viewer.mjs", "pdf_viewer.css"].forEach(function (file) {
         var asset = new URL("/assets/vendor/pdfjs-5.6.205/" + file, location.href).href;

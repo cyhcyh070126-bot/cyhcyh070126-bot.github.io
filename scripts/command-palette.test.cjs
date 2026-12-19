@@ -63,20 +63,14 @@ test('PDF link intent and normal clicks use an identical reader URL and preserve
     querySelector() { return null; }
   };
   const js=fs.readFileSync(path.join(root,'assets/js/command-palette.js'),'utf8');
-  let timer;
-  require('node:vm').runInNewContext(js,{document, location, URL, window:{siteWarmLink: url => warmed.push(url)},
-    setTimeout: fn => {timer=fn;return 1;},clearTimeout:()=>{timer=undefined;}});
+  require('node:vm').runInNewContext(js,{document, location, URL, window:{siteWarmLink: url => warmed.push(url)}});
   const link={href:'/files/Yanghao_Chen_Personal_Statement.pdf?v=abc123',hasAttribute:()=>false,
     matches:()=>true, isConnected:true,contains:n=>n===link};
   const event={target:{closest:()=>link},button:0,preventDefault(){}};
   handlers.pointerover({...event,type:'pointerover',pointerType:'touch'});
-  assert.equal(timer,undefined);
-  handlers.pointerover({...event,type:'pointerover',pointerType:'mouse'});
   assert.equal(warmed.length,0);
-  handlers.pointerout({relatedTarget:null});
-  assert.equal(timer,undefined);
   handlers.pointerover({...event,type:'pointerover',pointerType:'mouse'});
-  timer();
+  assert.equal(warmed.length,1);
   handlers.click(event);
   handlers.click({...event,ctrlKey:true});
   assert.equal(warmed.length,1);

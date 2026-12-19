@@ -245,12 +245,6 @@
   document.addEventListener("click", function (event) {
     openApplicationPdf(event, event.target.closest && event.target.closest("a[href]"));
   });
-  var pendingDocument = null, documentTimer;
-  function cancelDocument() {
-    if (!pendingDocument) return;
-    clearTimeout(documentTimer);
-    pendingDocument = null;
-  }
   function prepareApplicationPdf(event) {
     var link = event.target.closest && event.target.closest("a[href]");
     if (!link || link.hasAttribute("download") || link.hasAttribute("data-no-prefetch") || !window.siteWarmLink) return;
@@ -260,21 +254,9 @@
     if ((location.search && !/^\?v=[\w.-]+$/.test(location.search)) ||
         (location.hash && !/^#[\w-]+$/.test(location.hash))) return;
     var reader = applicationPdfReader(link.href, location.href);
-    if (!reader) return;
-    if (event.type === "pointerover" && pendingDocument === link) return;
-    cancelDocument();
-    if (event.type !== "pointerover") { window.siteWarmLink(reader); return; }
-    pendingDocument = link;
-    documentTimer = setTimeout(function () {
-      pendingDocument = null;
-      if (!document.hidden && link.isConnected && link.matches(":hover")) window.siteWarmLink(reader);
-    }, 180);
+    if (reader && !document.hidden) window.siteWarmLink(reader);
   }
   ["pointerover", "pointerdown", "focusin"].forEach(function (name) { document.addEventListener(name, prepareApplicationPdf, {passive:true}); });
-  document.addEventListener("pointerout", function (event) {
-    if (pendingDocument && !pendingDocument.contains(event.relatedTarget)) cancelDocument();
-  }, {passive:true});
-  document.addEventListener("visibilitychange", cancelDocument);
   var dialog = document.getElementById("site-search");
   var trigger = document.querySelector(".site-search-toggle");
   if (!dialog || !trigger || typeof dialog.showModal !== "function") return;
