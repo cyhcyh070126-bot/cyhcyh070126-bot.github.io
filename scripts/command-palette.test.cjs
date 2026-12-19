@@ -63,10 +63,20 @@ test('PDF link intent and normal clicks use an identical reader URL and preserve
     querySelector() { return null; }
   };
   const js=fs.readFileSync(path.join(root,'assets/js/command-palette.js'),'utf8');
-  require('node:vm').runInNewContext(js,{document, location, URL, window:{siteWarmLink: url => warmed.push(url)}});
-  const link={href:'/files/Yanghao_Chen_Personal_Statement.pdf?v=abc123',hasAttribute:()=>false};
+  let timer;
+  require('node:vm').runInNewContext(js,{document, location, URL, window:{siteWarmLink: url => warmed.push(url)},
+    setTimeout: fn => {timer=fn;return 1;},clearTimeout:()=>{timer=undefined;}});
+  const link={href:'/files/Yanghao_Chen_Personal_Statement.pdf?v=abc123',hasAttribute:()=>false,
+    matches:()=>true, isConnected:true,contains:n=>n===link};
   const event={target:{closest:()=>link},button:0,preventDefault(){}};
-  handlers.pointerover(event);
+  handlers.pointerover({...event,type:'pointerover',pointerType:'touch'});
+  assert.equal(timer,undefined);
+  handlers.pointerover({...event,type:'pointerover',pointerType:'mouse'});
+  assert.equal(warmed.length,0);
+  handlers.pointerout({relatedTarget:null});
+  assert.equal(timer,undefined);
+  handlers.pointerover({...event,type:'pointerover',pointerType:'mouse'});
+  timer();
   handlers.click(event);
   handlers.click({...event,ctrlKey:true});
   assert.equal(warmed.length,1);
@@ -103,6 +113,129 @@ test('no clipboard action; no remote search provider; inert index parsing', () =
   assert.doesNotMatch(js, /navigator\.clipboard|execCommand|copy email/i);
   assert.match(js, /createElement\("template"\)/);
   assert.match(js, /fetch\(dialog\.dataset\.indexUrl/);
+});
+
+function searchPage({connection, cached, blocked = false} = {}) {
+  const requests = [], templates = [], scheduled = [], warmed = [], elements = new Map();
+  function element() {
+    return {
+      events: {}, attrs: {}, classList: { add() {}, remove() {} },
+      addEventListener(type, handler) { this.events[type] = handler; },
+      setAttribute(name, value) { this.attrs[name] = value; },
+      removeAttribute(name) { delete this.attrs[name]; },
+      focus() {}, append() {}, replaceChildren() {},
+      querySelector: find, getElementById: find
+    };
+  }
+  function find(id) {
+    if (!elements.has(id)) elements.set(id, element());
+    return elements.get(id);
+  }
+  const project = { textContent: 'PINN project', matches: () => false, querySelectorAll: () => [] };
+  const heading = { id: 'burgers-pinn', textContent: 'PINN project', closest: () => project };
+  const document = Object.assign(element(), {
+    documentElement: element(),
+    createElement(tag) {
+      if (tag !== 'template') return element();
+      return { set innerHTML(html) {
+        templates.push(html);
+        this.content = { querySelector: () => null, querySelectorAll: selector =>
+          html === 'cv' && selector === '.cv-project__title[id]' ? [heading] : [] };
+      } };
+    },
+    createElementNS: element
+  });
+  const dialog = find('site-search');
+  dialog.dataset = {indexUrl:'/search-index.json?v=release'};
+  dialog.showModal = () => { dialog.open = true; };
+  dialog.close = () => { dialog.open = false; dialog.events.close(); };
+  const sessionStorage = {
+    getItem() { if (blocked) throw Error('blocked'); return cached; },
+    setItem(key, value) { if (blocked) throw Error('blocked'); cached = value; }
+  };
+  const schedule = callback => scheduled.push(callback);
+  const js = fs.readFileSync(path.join(root, 'assets/js/command-palette.js'), 'utf8');
+  require('node:vm').runInNewContext(js, {
+    URL, document, navigator: {connection}, sessionStorage, AbortController,
+    window: {requestIdleCallback:schedule, setTimeout:schedule, siteWarmLink:href => warmed.push(href)},
+    setTimeout:schedule, clearTimeout() {},
+    fetch: url => new Promise(resolve => requests.push({url, resolve}))
+  });
+  return {
+    requests, templates, scheduled, warmed, dialog, trigger: find('.site-search-toggle').events,
+    results: find('site-search-results'), input: find('site-search-input'), retry: find('.site-search__retry'),
+    shortcut() { document.events.keydown({ctrlKey:true, key:'k', preventDefault(){}}); },
+    async respond(ok = true) {
+      requests.at(-1).resolve({ok, json: () => ({home:{url:'/',html:'home'}, cv:{url:'/cv/',html:'cv'}})});
+      await new Promise(resolve => setImmediate(resolve));
+    }
+  };
+}
+
+test('search stays cold on page load, then shares one intent request and parses only when opened', async () => {
+  const page = searchPage({blocked:true});
+  assert.equal(page.requests.length, 0);
+  assert.equal(page.scheduled.length, 0);
+  page.trigger.pointerenter();
+  page.trigger.focus();
+  assert.deepEqual(page.requests.map(r => r.url), ['/search-index.json?v=release']);
+  await page.respond();
+  assert.deepEqual(page.templates, []);
+  page.trigger.click();
+  assert.deepEqual(page.templates, ['home', 'cv']);
+  page.shortcut();
+  page.shortcut();
+  assert.equal(page.requests.length, 1);
+  assert.equal(page.templates.length, 2);
+});
+
+test('typing during an in-flight warm-up filters the first render, with no duplicate fetch', async () => {
+  const page = searchPage();
+  page.trigger.focus();
+  page.shortcut();
+  assert.equal(page.results.attrs['aria-busy'], 'true');
+  page.input.value = '激波';
+  page.input.events.input({});
+  await page.respond();
+  assert.equal(page.requests.length, 1);
+  assert.equal(page.results.attrs['aria-busy'], undefined);
+  assert.equal(page.input.attrs['aria-activedescendant'], 'search-option-0');
+  assert.deepEqual(page.warmed, ['/cv/#burgers-pinn']);
+  page.input.value = 'no-such-result';
+  page.input.events.input({});
+  assert.equal(page.input.attrs['aria-activedescendant'], undefined);
+});
+
+test('the current search cache opens synchronously while stale data never replaces the new index', () => {
+  const data = {home:{url:'/',html:'home'}, cv:{url:'/cv/',html:'cv'}};
+  const page = searchPage({cached:JSON.stringify({version:'/search-index.json?v=release', data})});
+  page.trigger.focus();
+  assert.deepEqual(page.templates, []);
+  page.shortcut();
+  assert.equal(page.requests.length, 0);
+  assert.deepEqual(page.templates, ['home','cv']);
+  const stale = searchPage({cached:JSON.stringify({version:'/search-index.json?v=old', data})});
+  stale.shortcut();
+  assert.equal(stale.requests.length, 1);
+  assert.deepEqual(stale.templates, []);
+});
+
+test('data saver waits for explicit search, failed loads retry, and closed dialogs defer indexing', async () => {
+  const page = searchPage({connection:{saveData:true}});
+  page.trigger.pointerenter();
+  page.trigger.focus();
+  assert.equal(page.requests.length, 0);
+  page.shortcut();
+  await page.respond(false);
+  assert.equal(page.retry.hidden, false);
+  page.retry.events.click();
+  page.shortcut();
+  await page.respond();
+  assert.deepEqual(page.templates, []);
+  page.shortcut();
+  assert.equal(page.requests.length, 2);
+  assert.equal(page.retry.hidden, true);
+  assert.deepEqual(page.templates, ['home','cv']);
 });
 
 test('both CV search entries retain the versioned original and use the reader on normal clicks', () => {

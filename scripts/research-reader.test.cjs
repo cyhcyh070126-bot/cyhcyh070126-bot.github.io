@@ -367,6 +367,18 @@ test('switching away aborts pending PDF bytes; stale bytes and HTTP failures can
   assert.equal(failed.nodes.loading.dataset.state,'error');assert.equal(failed.nodes.loading.children.at(-1).href,pdf);
 });
 
+test('switching from an image to a PDF prepares the viewer while the file is still in flight',async()=>{
+  const app=setup({file:png,holdBytes:true});await app.ready;
+  assert.equal(app.styles.length,0);
+  app.key('ArrowLeft');await flush();
+  assert.equal(app.byteRequests.length,1);
+  assert.equal(app.styles.length,1);
+  assert.equal(app.imports.filter(url=>url.endsWith('/pdf_viewer.mjs')).length,1);
+  assert.equal(app.tasks.length,0);
+  app.bytesGate.resolve(new Uint8Array([37,80,68,70]).buffer);await flush();
+  assert.equal(app.document.body.dataset.ready,'true');
+});
+
 test('successive PDFs reuse one worker while old document tasks are released',async()=>{
   const app=setup({file:pdf});await app.ready;const worker=app.workers[0],old=app.tasks[0];
   app.key('ArrowRight');await flush();app.images.at(-1).onload();

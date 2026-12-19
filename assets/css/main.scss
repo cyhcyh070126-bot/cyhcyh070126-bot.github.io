@@ -1602,3 +1602,6 @@ ul + .cv-project {
     gap: 0.35rem;
   }
 }
+
+// Keep the search button and dialog in the same render-blocking request.
+{% include_relative command-palette.css %}

@@ -27,7 +27,7 @@ html[data-theme="dark"] {
   max-width: none;
   max-height: min(650px, calc(100vh - 120px));
   max-height: min(650px, calc(100dvh - 120px));
-  margin: min(11vh, 88px) auto auto;
+  margin: min(11vh, calc(88px)) auto auto;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--search-line);

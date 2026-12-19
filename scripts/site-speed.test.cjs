@@ -9,6 +9,9 @@ const origin = 'https://example.com';
 test('prefetch keeps document routes and file URLs while excluding external and current-page links', () => {
   assert.equal(destination('/cv/#academic-background', origin + '/').url, origin + '/cv/');
   assert.equal(destination('/files/CV.pdf?v=2', origin + '/').url, origin + '/files/CV.pdf?v=2');
+  for(const document of ['CV','Personal_Statement','Research_Statement']){
+    assert.equal(destination('/files/Yanghao_Chen_'+document+'.pdf?v=2',origin+'/'),null);
+  }
   for (const url of ['#news', '/', 'https://elsewhere.com/cv/', 'mailto:a@example.com', '/logout', 'javascript:alert(1)']) {
     assert.equal(destination(url, origin + '/'), null, url);
   }
@@ -50,7 +53,7 @@ test('idle warming only downloads the two other documents and deduplicates secti
 
 test('asset warming is bounded and respects data saver and slow connections', () => {
   const app = setup();
-  for (let i = 0; i < 30; i++) app.window.siteWarmLink('/images/research/' + i + '.png');
+  for (let i = 0; i < 30; i++) app.window.siteWarmLink('/images/schools/' + i + '.png');
   assert.equal(app.links.length, 8);
   for (const connection of [{ saveData: true }, { effectiveType: '2g' }, { effectiveType: 'slow-2g' }]) {
     const limited = setup(connection);
@@ -58,6 +61,20 @@ test('asset warming is bounded and respects data saver and slow connections', ()
     limited.window.siteWarmLink('/files/CV.pdf');
     assert.equal(limited.links.length, 0);
   }
+});
+
+test('gallery originals cannot bypass the reader via generic intent or explicit warming',()=>{
+  const app=setup();
+  for (const path of ['/files/research/mesh.pdf','/images/research/full.png','/images/research/workflow.gif',
+    '/images/research/figure.webp?v=13','/images/research/movie.mp4']) {
+    const link={href:origin+path,hasAttribute:()=>false,closest:()=>null,matches:selector=>selector==='.research-card > a[href]'};
+    for (const event of ['pointerover','pointerdown','focusin'])app.events[event]({target:{closest:()=>link}});
+    app.window.siteWarmLink(path);
+  }
+  assert.deepEqual(app.links,[]);
+  const ordinary={href:origin+'/cv/',hasAttribute:()=>false,closest:()=>null,matches:()=>false};
+  app.events.pointerover({target:{closest:()=>ordinary}});
+  assert.deepEqual(app.links.map(l=>l.href),[ordinary.href]);
 });
 
 test('external connections prepare only HTTPS origins, deduplicated and bounded', () => {
@@ -116,7 +133,7 @@ test('versioned application PDF readers warm the same engine and the versioned r
 
 test('link intent inside an open inner group stays cold while an outer group is closed',()=>{
   const app=setup();const outer={open:false},inner={open:true};
-  const link={href:origin+'/files/research/nested.pdf',hasAttribute:()=>false,
+  const link={href:origin+'/files/nested.pdf',hasAttribute:()=>false,
     closest:()=>!inner.open?inner:!outer.open?outer:null};
   for(const name of ['pointerover','pointerdown','focusin'])app.events[name]({target:{closest:()=>link}});
   assert.equal(app.links.length,0);

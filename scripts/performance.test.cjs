@@ -79,6 +79,42 @@ test('shared page JavaScript stays within the lightweight bundle budget', () => 
   assert.ok(gzipSync(bundle).length < 50_000, 'Compressed shared bundle exceeds 50 KB');
 });
 
+test('primary routes use one deferred UI bundle with no jQuery, duplicate slide helper or extra search stylesheet', () => {
+  const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+  const html = read('_includes/head/custom.html');
+  assert.match(html, /<script defer src="[^"]*\/assets\/js\/site-ui\.js\W/);
+  assert.match(read('_includes/scripts.html'), /unless page\.home_page or page\.cv_page or page\.projects_page/);
+  assert.doesNotMatch(read('_pages/projects.html'), /slides\/prefetch\.js/);
+  assert.doesNotMatch(html, /command-palette\.css/);
+  assert.match(read('assets/css/main.scss'), /include_relative command-palette\.css/);
+  const template = read('site-ui.js');
+  assert.match(template, /permalink: \/assets\/js\/site-ui\.js/);
+  const scripts = [...template.matchAll(/\{% include_relative (\S+) %\}/g)].map(m => m[1]);
+  assert.equal(scripts.length, new Set(scripts).size);
+  for (const file of ['site-controls', 'site-speed', 'command-palette', 'page-navigation', 'home-network']) {
+    assert.ok(scripts.includes('assets/js/' + file + '.js'));
+  }
+  const js = template.split('---')[2].replace(/\{% comment %\}.*?\{% endcomment %\}/g,'')
+    .replace(/\{% include_relative (\S+) %\}/g, (_, name) => read(name));
+  assert.doesNotMatch(js, /\{[{%]|\bjQuery\b/);
+  assert.doesNotThrow(() => new (require('node:vm').Script)(js));
+  assert.ok(gzipSync(js).length < 24000, 'Shared UI exceeds 24 kB compressed');
+});
+
+test('search omits inline placeholders and keeps all CV links, responsive attributes and text', () => {
+  const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+  const cv = read('_pages/cv.md');
+  const template = read('_pages/search-index.json');
+  const marker = template.match(/markdownify \| split: '([^']+)'/)[1];
+  const parts = cv.split(marker);
+  assert.ok(parts.length > 30);
+  const metadata = parts[0] + parts.slice(1).map(s => s.slice(s.indexOf('"') + 1)).join('');
+  assert.equal(metadata, cv.replace(/ style="background-image:url\('data:image\/webp;base64,[^"]+"/g, ''));
+  assert.doesNotMatch(metadata, /data:image\/webp;base64,/);
+  assert.match(template, /"html": \{\{ cv_metadata \| jsonify \}\}/);
+  assert.ok(gzipSync(metadata).length < gzipSync(cv).length / 2);
+});
+
 test('CV research images defer loading and reserve their intrinsic dimensions', () => {
   const cv = fs.readFileSync(path.join(root, '_pages/cv.md'), 'utf8');
   const images = [...cv.matchAll(/<img\b[^>]*src="(\/images\/research\/[^\"]+)"[^>]*>/g)];

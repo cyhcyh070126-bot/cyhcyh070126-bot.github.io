@@ -6,6 +6,18 @@ sitemap: false
 {% include cv-pdf-url.html %}
 {% assign search_home = site.pages | where: 'home_page', true | first %}
 {% assign search_cv = site.pages | where: 'cv_page', true | first %}
+{% comment %}Search and the reader need figure metadata, never inline placeholder pixels.{% endcomment %}
+{% assign cv_parts = search_cv.content | markdownify | split: ' style="background-image:url(' %}
+{% capture cv_metadata -%}
+  {%- for part in cv_parts -%}
+    {%- if forloop.first -%}
+      {{ part }}
+    {%- else -%}
+      {%- assign attribute = part | split: '"' | first | append: '"' -%}
+      {{ part | remove_first: attribute }}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture %}
 {
   "home": {
     "url": {{ '/' | relative_url | jsonify }},
@@ -16,7 +28,7 @@ sitemap: false
     "pdf_url": {{ cv_pdf_url | jsonify }},
     "research_statement_pdf_url": {{ '/files/Yanghao_Chen_Research_Statement.pdf' | relative_url | append: '?v=' | append: cv_pdf_version | jsonify }},
     "personal_statement_pdf_url": {{ '/files/Yanghao_Chen_Personal_Statement.pdf' | relative_url | append: '?v=' | append: cv_pdf_version | jsonify }},
-    "html": {{ search_cv.content | markdownify | jsonify }}
+    "html": {{ cv_metadata | jsonify }}
   },
   "projects": {
     "url": {{ '/projects/' | relative_url | jsonify }},

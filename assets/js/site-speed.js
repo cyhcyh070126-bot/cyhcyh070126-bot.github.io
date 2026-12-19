@@ -10,6 +10,12 @@
       if (url.pathname === here.pathname && url.search === here.search) return null;
       if (["/", "/cv/", "/projects/"].includes(url.pathname)) return { url: url.href, type: "document" };
       if (url.pathname === "/research-viewer/") return { url: url.href, type: "reader" };
+      // The cards have responsive previews. Leave their full-resolution
+      // originals to the reader, including links reached through search.
+      if (/^\/(?:files|images)\/research\//i.test(url.pathname)) return null;
+      // These documents open in the viewer. The PDF handler waits for intent
+      // and prepares the viewer rather than downloading the file on a flyby.
+      if (/^\/files\/Yanghao_Chen_(?:CV|Personal_Statement|Research_Statement)\.pdf$/i.test(url.pathname)) return null;
       if (/^\/(images|files)\//.test(url.pathname) && /\.(png|jpe?g|gif|webp|svg|pdf)$/i.test(url.pathname)) {
         return { url: url.href, type: "asset" };
       }
@@ -103,6 +109,8 @@
   window.siteWarmLink = warm;
   function intent(event) {
     var link = event.target.closest && event.target.closest("a[href]");
+    // research-files.js owns figure intent and targets the reader URL only.
+    if (link && link.matches && link.matches(".research-card > a[href]")) return;
     if (link && !(link.closest && link.closest("details.project-figures:not([open])")) &&
         !link.hasAttribute("download") && !link.hasAttribute("data-no-prefetch")) warm(link.href);
   }

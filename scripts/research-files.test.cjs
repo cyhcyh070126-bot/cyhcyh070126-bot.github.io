@@ -9,19 +9,35 @@ function setup({blockedStorage=false,nested=false,motion=false,animationAttrs={}
     if(!nested)return null;
     const group=groups[i<7?0:i<10?1:2];return !group.open?group:!outer.open?outer:null;
   }}));
+  outer.contains=link=>links.includes(link);
+  links.forEach(link=>{
+    link.contains=node=>node===link||node?.parentElement===link;
+    link.matches=selector=>selector===':focus-visible'&&!!link.keyboardFocus;
+  });
   outer.querySelectorAll=()=>links;
   groups.forEach((group,i)=>group.querySelectorAll=()=>links.slice([0,7,10][i],[7,10,13][i]));
+  groups.forEach(group=>group.contains=link=>group.querySelectorAll().includes(link));
   const nodes=[{classList:{contains:()=>true},querySelector:()=>({id:'project'})},...links.map((link,i)=>({
     id:'figure-'+i,classList:{contains:()=>false},querySelector:s=>s==='strong'?{textContent:'Figure '+i}:link
   }))];
   const events={},writes=[],navigations=[],warm=[];
-  vm.runInNewContext(source,{URL,Map,document:{querySelectorAll:()=>nodes,
+  const pending=new Map();
+  let now=0,nextTimer=0;
+  function advance(ms){
+    now+=ms;
+    for(const [id,timer] of pending)if(timer.at<=now){pending.delete(id);timer.fn();}
+  }
+  vm.runInNewContext(source,{URL,Map,
+    setTimeout(fn,delay){pending.set(++nextTimer,{fn,at:now+delay});return nextTimer;},
+    clearTimeout(id){pending.delete(id);},
+    document:{querySelectorAll:()=>nodes,
     scripts:[{src:'https://example.com/assets/js/research-files.js?v=abc'}],addEventListener:(name,fn)=>events[name]=fn},
     location:{origin:'https://example.com',assign(url){navigations.push({url,writesBeforeNavigation:writes.length});}},
     sessionStorage:{setItem(k,v){if(blockedStorage)throw new Error('blocked');writes.push([k,JSON.parse(v)]);}},
     window:{siteWarmLink:url=>warm.push(url),open(){throw new Error('Normal figure clicks must never create a tab');}}});
   const click=extra=>{const event={target:{closest:()=>links[0]},button:0,preventDefault(){this.prevented=true;},...extra};events.click(event);return event;};
-  return {click,writes,navigations,files,events,links,warm,outer,groups};
+  const fire=(name,i=0,extra={})=>events[name]({target:{closest:()=>links[i]},button:0,pointerType:'mouse',relatedTarget:null,...extra});
+  return {click,writes,navigations,files,events,links,warm,outer,groups,advance,fire};
 }
 test('normal figure clicks reuse the current tab and preserve ordered metadata',()=>{
   const app=setup(),event=app.click();
@@ -78,28 +94,55 @@ test('invalid rendition widths never reach the viewer',()=>{
     assert.equal(app.writes[0][1].items[0].animationWidth,undefined);
   }
 });
-test('intent prepares the exact reader URL without navigation or extra context writes',()=>{
-  const app=setup();for(const name of ['pointerover','pointerdown','focusin'])app.events[name]({target:{closest:()=>app.links[0]}});
-  assert.equal(app.warm.length,3);assert.equal(app.writes.length,0);assert.equal(app.navigations.length,0);
-  app.click();assert(app.warm.every(url=>url===app.navigations[0].url));
+test('a sustained mouse hover prepares only the exact reader URL, without storage or navigation',()=>{
+  const app=setup();
+  app.fire('pointerover');app.advance(130);
+  app.fire('pointerout',0,{relatedTarget:{parentElement:app.links[0]}});
+  app.fire('pointerover');app.advance(49);assert.deepEqual(app.warm,[]);
+  app.advance(1);assert.equal(app.warm.length,1);
+  assert.equal(app.writes.length,0);assert.equal(app.navigations.length,0);
+  app.click();assert.equal(app.warm[0],app.navigations[0].url);
 });
-test('expanding a project prepares only its first original and reader, never the entire gallery',()=>{
-  const app=setup();const panel={open:false,matches:()=>true,querySelectorAll:()=>app.links};
-  app.events.toggle({target:panel});assert.equal(app.warm.length,0);
-  panel.open=true;app.events.toggle({target:panel});
-  assert.equal(app.warm.length,2);assert.equal(app.warm[0],app.files[0]);
-  assert.equal(new URL(app.warm[1]).searchParams.get('file'),app.files[0]);
-  assert.equal(app.navigations.length,0);assert.equal(app.writes.length,0);
+test('a quick pass, hidden page or cancelled pointer leaves the reader cold',()=>{
+  for(const event of ['pointerout','pointercancel','visibilitychange']){
+    const app=setup();app.fire('pointerover');app.advance(120);
+    app.fire(event);app.advance(500);assert.deepEqual(app.warm,[],event);
+  }
+  const app=setup();app.fire('pointerover');app.advance(110);
+  app.fire('pointerover',1);app.advance(110);assert.deepEqual(app.warm,[]);
+  app.advance(80);assert.deepEqual(app.warm.map(url=>new URL(url).searchParams.get('file')),[app.files[1]]);
 });
-test('nested toggles warm only a visible group and parent visibility is required',()=>{
-  const app=setup({nested:true});app.outer.open=true;app.events.toggle({target:app.outer});
-  assert.equal(app.warm.length,0,'Opening only the outer disclosure must not fetch hidden children');
-  app.groups[2].open=true;app.events.toggle({target:app.groups[2]});
-  assert.equal(app.warm[0],app.files[10]);assert.equal(new URL(app.warm[1]).searchParams.get('file'),app.files[10]);
-  app.outer.open=false;app.events.toggle({target:app.groups[2]});
-  app.events.pointerover({target:{closest:()=>app.links[10]}});assert.equal(app.warm.length,2,'An open child under a closed parent remains cold');
-  app.outer.open=true;app.groups[1].open=true;app.events.toggle({target:app.outer});
-  assert.equal(app.warm[2],app.files[7],'The first visible group can be Bracket while Cylinder stays closed');
+test('keyboard focus and primary mouse press warm immediately and cancel any outstanding hover',()=>{
+  for(const name of ['focusin','pointerdown']){
+    const app=setup();app.fire('pointerover',1);app.advance(60);
+    app.links[1].keyboardFocus=name==='focusin';
+    app.fire(name,1);assert.equal(app.warm.length,1);
+    assert.equal(new URL(app.warm[0]).searchParams.get('file'),app.files[1]);
+    app.advance(500);assert.equal(app.warm.length,1);
+    assert.equal(app.writes.length,0);assert.equal(app.navigations.length,0);
+  }
+});
+test('touch scrolling, pointer-generated focus and modified presses never prepare readers',()=>{
+  const app=setup();
+  for(const name of ['pointerover','pointerdown','focusin'])app.fire(name,0,{pointerType:'touch'});
+  for(const extra of [{ctrlKey:true},{shiftKey:true},{altKey:true},{metaKey:true},{button:1}])app.fire('pointerdown',1,extra);
+  app.advance(500);assert.deepEqual(app.warm,[]);
+  assert.ok(app.click().prevented);
+});
+test('opening galleries never fetches originals or readers and folding cancels pending hover',()=>{
+  const app=setup({nested:true});
+  const toggle=(panel,open)=>{panel.open=open;app.events.toggle({target:panel});};
+  toggle(app.outer,true);toggle(app.groups[2],true);
+  app.advance(500);assert.deepEqual(app.warm,[]);
+  for(const panel of [app.outer,app.groups[2]]){
+    app.fire('pointerover',10);app.advance(130);toggle(panel,false);
+    app.fire('pointerdown',10);app.fire('pointerover',10);
+    toggle(panel,true);app.advance(500);assert.deepEqual(app.warm,[]);
+  }
+  app.fire('pointerover',10);app.groups[2].open=false;app.advance(200);
+  assert.deepEqual(app.warm,[],'re-check visibility before the captured toggle event fires');
+  toggle(app.groups[2],true);app.fire('pointerover',10);app.advance(200);
+  assert.deepEqual(app.warm.map(url=>new URL(url).searchParams.get('file')),[app.files[10]]);
 });
 test('nested wrappers preserve all thirteen ordered reader items across group boundaries',()=>{
   const app=setup({nested:true});app.outer.open=true;app.groups[1].open=true;

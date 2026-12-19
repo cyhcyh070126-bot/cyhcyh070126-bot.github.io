@@ -313,11 +313,15 @@ async function show(nextIndex) {
    if(!response.ok)throw new Error('Unable to load PDF ('+response.status+')');
    return response.arrayBuffer();
   });
+  // A gallery may start on an image or a video. Only on the first PDF,
+  // overlap the viewer styles and module with the file and worker startup.
+  const viewerReady=loadPdfViewer();
+  viewerReady.catch(()=>{}); // Also handle a rejection if this selection is abandoned.
   const [pdfjs,bytes,worker]=await Promise.all([loadPdfApi(),bytesRequest,loadPdfWorker()]);
   if(generation!==revision)return;
   const loadingTask=pdfjs.getDocument({data:new Uint8Array(bytes),worker,docBaseUrl:new URL(entry.file,location.href).href,
    standardFontDataUrl:'/assets/vendor/pdfjs-5.6.205/standard_fonts/',isEvalSupported:false});task=loadingTask;
-  const [pdf]=await Promise.all([loadingTask.promise,loadPdfViewer()]);
+  const [pdf]=await Promise.all([loadingTask.promise,viewerReady]);
   if(generation!==revision){await loadingTask.destroy();return;}
   viewer.setDocument(pdf);linkService.setDocument(pdf);
  }catch(error){controller.abort();if(generation===revision){console.error(error);fail(entry,generation);}}

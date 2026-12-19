@@ -245,16 +245,36 @@
   document.addEventListener("click", function (event) {
     openApplicationPdf(event, event.target.closest && event.target.closest("a[href]"));
   });
+  var pendingDocument = null, documentTimer;
+  function cancelDocument() {
+    if (!pendingDocument) return;
+    clearTimeout(documentTimer);
+    pendingDocument = null;
+  }
   function prepareApplicationPdf(event) {
     var link = event.target.closest && event.target.closest("a[href]");
     if (!link || link.hasAttribute("download") || link.hasAttribute("data-no-prefetch") || !window.siteWarmLink) return;
+    if (event.pointerType === "touch" || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (event.type === "focusin" && !link.matches(":focus-visible")) return;
     // Do not prefetch arbitrary query strings or deep-link fragments.
     if ((location.search && !/^\?v=[\w.-]+$/.test(location.search)) ||
         (location.hash && !/^#[\w-]+$/.test(location.hash))) return;
     var reader = applicationPdfReader(link.href, location.href);
-    if (reader) window.siteWarmLink(reader);
+    if (!reader) return;
+    if (event.type === "pointerover" && pendingDocument === link) return;
+    cancelDocument();
+    if (event.type !== "pointerover") { window.siteWarmLink(reader); return; }
+    pendingDocument = link;
+    documentTimer = setTimeout(function () {
+      pendingDocument = null;
+      if (!document.hidden && link.isConnected && link.matches(":hover")) window.siteWarmLink(reader);
+    }, 180);
   }
   ["pointerover", "pointerdown", "focusin"].forEach(function (name) { document.addEventListener(name, prepareApplicationPdf, {passive:true}); });
+  document.addEventListener("pointerout", function (event) {
+    if (pendingDocument && !pendingDocument.contains(event.relatedTarget)) cancelDocument();
+  }, {passive:true});
+  document.addEventListener("visibilitychange", cancelDocument);
   var dialog = document.getElementById("site-search");
   var trigger = document.querySelector(".site-search-toggle");
   if (!dialog || !trigger || typeof dialog.showModal !== "function") return;
@@ -272,6 +292,7 @@
   var collection = null;
   var rootState = null;
   var entries = null;
+  var preparedIndex = null;
   var loading = null;
   var options = [];
   var optionEntries = [];
@@ -449,33 +470,42 @@
     body.scrollTop = 0;
     announce((collection ? collection.title + ": " : "") + matches.length + (matches.length === 1 ? " result" : " results"));
   }
+  function useIndex(index) {
+    // Hover/focus can fetch the data, but parsing the two HTML documents
+    // and ranking results only benefits someone who opens the palette.
+    if (!dialog.open) { preparedIndex = index; return; }
+    entries = buildEntries(index.data, document);
+    preparedIndex = null;
+    render();
+  }
   function load() {
     if (entries) { render(); return Promise.resolve(); }
+    if (dialog.open) {
+      clearResults();
+      message.hidden = false;
+      message.textContent = "Loading site search…";
+      retry.hidden = true;
+      results.setAttribute("aria-busy", "true");
+    }
     if (loading) return loading;
-    clearResults();
-    message.hidden = false;
-    message.textContent = "Loading site search…";
-    retry.hidden = true;
-    results.setAttribute("aria-busy", "true");
     // Reuse this release's data across Home/CV/Projects, even if storage is blocked.
     try {
-      var cached = JSON.parse(sessionStorage.getItem("site-search-index") || "null");
+      var cached = preparedIndex || JSON.parse(sessionStorage.getItem("site-search-index") || "null");
       if (cached && cached.version === dialog.dataset.indexUrl) {
-        entries = buildEntries(cached.data, document);
+        useIndex(cached);
         results.removeAttribute("aria-busy");
-        render();
         return Promise.resolve();
       }
-    } catch (_) { /* Storage disabled, full, or stale: use the normal network path. */ }
+    } catch (_) { preparedIndex = null; }
     var controller = new AbortController();
     var timeout = setTimeout(function () { controller.abort(); }, 12000);
     loading = fetch(dialog.dataset.indexUrl, { signal: controller.signal, credentials: "same-origin" })
       .then(function (response) { if (!response.ok) throw new Error("Index unavailable"); return response.json(); })
       .then(function (data) {
-        entries = buildEntries(data, document);
-        try { sessionStorage.setItem("site-search-index", JSON.stringify({ version: dialog.dataset.indexUrl, data: data })); }
+        var index = { version: dialog.dataset.indexUrl, data: data };
+        useIndex(index);
+        try { sessionStorage.setItem("site-search-index", JSON.stringify(index)); }
         catch (_) { /* Search still works without persistent storage. */ }
-        render();
       })
       .catch(function () {
         if (!dialog.open) return;
@@ -503,14 +533,14 @@
     load();
   }
   trigger.addEventListener("click", open);
-  trigger.addEventListener("pointerenter", load, { once: true });
-  trigger.addEventListener("focus", load, { once: true });
-  // Prepare search before Ctrl K, without competing with the first paint.
-  var connection = navigator.connection;
-  if (!connection || (!connection.saveData && !/(^|-)2g$/.test(connection.effectiveType))) {
-    if (window.requestIdleCallback) window.requestIdleCallback(load, { timeout: 1500 });
-    else window.setTimeout(load, 600);
+  function prepareSearch() {
+    if (entries || preparedIndex || loading || dialog.open) return;
+    var connection = navigator.connection;
+    if (connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType))) return;
+    load();
   }
+  trigger.addEventListener("pointerenter", prepareSearch, { once: true });
+  trigger.addEventListener("focus", prepareSearch, { once: true });
   dialog.querySelector(".site-search__close").addEventListener("click", function () { dialog.close(); });
   retry.addEventListener("click", load);
   back.addEventListener("click", goBack);
