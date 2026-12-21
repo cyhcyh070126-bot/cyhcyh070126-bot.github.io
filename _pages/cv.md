@@ -91,6 +91,18 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   </figure>
 </div>
 
+<div class="research-gallery research-gallery--single research-gallery--overview">
+  <figure class="research-card" id="plate-solver-animation">
+    <a href="/images/research/plate_transolver_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the animated 2D plate workflow" data-no-prefetch>
+      <img src="/images/research/plate_transolver_workflow.poster.webp" data-animation-src="/images/research/plate_transolver_workflow.display-motion.avif" data-animation-compact="/images/research/plate_transolver_workflow.inline-864.avif" data-animation-compact-width="864" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/plate_transolver_workflow.gif" alt="A Gaussian random field defines the plate subdomain. The animation traces interface displacements, builds nodal inputs and compares Transolver predictions with finite element results." loading="lazy" decoding="async" width="1440" height="810" />
+    </a>
+    <figcaption>
+      <strong>From Random Fields to Plate Displacements</strong><br>
+      A reconstructed Gaussian random field illustrates how the subdomain is selected. The animation then follows the boundary data through Transolver to the displacement predictions.
+    </figcaption>
+  </figure>
+</div>
+
 <div class="research-gallery research-gallery--plate">
   <figure class="research-card" id="plate-grf-geometry">
     <a href="/files/research/grf_hole_extraction_preview.pdf" target="_self" rel="noopener noreferrer">
@@ -158,7 +170,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <details class="project-figures project-figures--group" id="fem-neural-operator-cylinder-figures">
   <summary aria-controls="fem-neural-operator-cylinder-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Cylinder</span><span class="project-figures__count"></span></summary>
-  <div class="project-figures__body" id="fem-neural-operator-cylinder-figures-content" style="--research-figure-start:7">
+  <div class="project-figures__body" id="fem-neural-operator-cylinder-figures-content" style="--research-figure-start:8">
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card research-card--overview" id="cylinder-workflow-overview">
     <a href="/files/research/cylinder_workflow_overview_v2.pdf" target="_self" rel="noopener noreferrer">
@@ -238,7 +250,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <details class="project-figures project-figures--group" id="fem-neural-operator-bracket-figures">
   <summary aria-controls="fem-neural-operator-bracket-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Bracket</span><span class="project-figures__count"></span></summary>
-  <div class="project-figures__body" id="fem-neural-operator-bracket-figures-content" style="--research-figure-start:14">
+  <div class="project-figures__body" id="fem-neural-operator-bracket-figures-content" style="--research-figure-start:15">
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="bracket-coupling-workflow">
     <a href="/files/research/bracket_workflow_overview.pdf" target="_self" rel="noopener noreferrer">
@@ -321,7 +333,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <details class="project-figures project-figures--group" id="fem-neural-operator-fiber-figures">
   <summary aria-controls="fem-neural-operator-fiber-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Fiber-reinforced Composites &middot; Ongoing</span><span class="project-figures__count"></span></summary>
-  <div class="project-figures__body" id="fem-neural-operator-fiber-figures-content" style="--research-figure-start:21">
+  <div class="project-figures__body" id="fem-neural-operator-fiber-figures-content" style="--research-figure-start:22">
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="fiber-coupling-workflow">
     <a href="/files/research/fiber100_workflow_overview_v3.pdf" target="_self" rel="noopener noreferrer">
