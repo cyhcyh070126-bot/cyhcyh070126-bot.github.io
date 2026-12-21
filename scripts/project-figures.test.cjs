@@ -111,7 +111,7 @@ test('reader return restores the captured viewport once, after folded layout and
     const invalid=setup({readerContext:JSON.stringify({returnPosition:point})});invalid.events.pageshow({persisted:true});await Promise.resolve();assert.equal(invalid.scrolls.length,0);
   }
 });
-test('each solver case starts with its static overview and retains all other CV figures and prose',()=>{
+test('the plate animation leads its group, followed by the static overview and retains all other CV figures and prose',()=>{
   // The responsive delivery URLs are tested separately from the authored text.
   const normalize = text => text.replace(/\r\n/g,'\n')
     .replace(/ data-animation-compact="(?:\/images\/research\/(?:convlstm_(?:concentration_comsol_workflow|stress_workflow_web)\.inline-960|burgers_(?:standard|artificial_viscosity)_pinn_prediction\.inline-800)\.avif|{{ mechanics_llm.card_motion \| relative_url }})"/g,'')
@@ -141,10 +141,10 @@ test('each solver case starts with its static overview and retains all other CV 
   assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[27,9,5,2]);
   assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[8,7,7,5]);
   for(const [fold,name] of folds.filter(f=>f.group).map((fold,i)=>[fold,['plate','cylinder','bracket','fiber100'][i]])){
-    const [overview]=cards(fold.body);
+    const overview=cards(fold.body)[name==='plate' ? 1 : 0];
     if (name==='plate') {
       assert.match(overview, /class="research-card research-card--overview" id="plate-workflow-overview"/);
-      const [summary, animation, ...details] = cards(fold.body);
+      const [animation, summary, ...details] = cards(fold.body);
       assert.match(animation, /id="plate-solver-animation"/);
       assert.match(animation, /href="\/images\/research\/plate_transolver_workflow\.gif"/);
       assert.match(animation, /data-animation-compact-width="864"/);

@@ -152,7 +152,7 @@ test('display copies exist, materially reduce downloads, and preserve original l
       const plate = ['plate_workflow_overview', 'grf_hole_extraction_preview', 'plate_domain_split',
         'plate_mesh_orders', 'plate_boundary_displacements', 'plate_pointcloud_inputs', 'prediction']
         .map(name => '/files/research/'+name+'.pdf');
-      plate.splice(1,0,'/images/research/plate_transolver_workflow.gif');
+      plate.splice(0,0,'/images/research/plate_transolver_workflow.gif');
       for (const url of plate) if (expected.includes(url)) expected.splice(expected.indexOf(url),1);
       expected.splice(expected.indexOf(overview),0,...plate);
       const bracketLinks = ['full', 'inner'].map(part=>`/files/research/bracket_hex8_${part}_mesh.pdf`)

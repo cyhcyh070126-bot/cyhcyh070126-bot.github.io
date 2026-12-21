@@ -80,18 +80,6 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <summary aria-controls="fem-neural-operator-plate-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">2D Plate</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="fem-neural-operator-plate-figures-content" style="--research-figure-start:0">
 <div class="research-gallery research-gallery--single research-gallery--overview">
-  <figure class="research-card research-card--overview" id="plate-workflow-overview">
-    <a href="/files/research/plate_workflow_overview.pdf" target="_self" rel="noopener noreferrer">
-      <picture><source type="image/webp" srcset="/images/research/plate_workflow_overview.display-640.webp 640w, /images/research/plate_workflow_overview.display-1280.webp 1280w, /images/research/plate_workflow_overview.display-1920.webp 1920w, /images/research/plate_workflow_overview.webp 3200w" sizes="(max-width: 1048px) calc(100vw - 48px), 1000px" /><img src="/images/research/plate_workflow_overview.png" alt="The plate and its subdomain are shown on a coarser mesh. The two displacement predictions use the full mesh." loading="lazy" decoding="async" width="3200" height="1407" style="background-image:url('data:image/webp;base64,UklGRuoCAABXRUJQVlA4IN4CAAAQFACdASp4ADUAPt1kq1CopSOiphVcARAbiUAaO7PHgcCfbN3aBvQD71Mo7lsi0j7mmCG1FOmyXDqExd7yavG90wg0ABuwQpmc24bNUUR96NLAGsTFJjRYr97D31r4BSCxbivXZTwyvbG+i02PdA/I8Oej6p3Vq1DTpWBG7IQxf7xUyfHY1ZQlT4chSJKlAepQ575+BHKsvEcBalfh6D6G5qI0OKIPZmZ4AP75dPDYM5YOoN/3mzRePGECAyDZZJrE6lePODfjWlIEVhuLcYAIMp0+agqX7wcWUB0/CXLxL3525Vd2FMOr42j/awwHul/l7lnJ+P0rLFv8/dFrz0YQfeoEBYyeODQf4YlsKKH8+wcIClcOIM4r5eM2Pxymc1kiNCbYef8kwWtFda42YKVR8FLIcJt8MQId1dfiKhSeH4di1mamw94A7WYxABAc8ZmqDOTNAmlcaIh7sUeusm8ACiWUL26gLMfZoORofWQmdkM16WKr0udF4KzlD2ajq/7cA3DghXYUUhquSZ7CqImvPSVKCVsITJ9WHUcBgaF71zTuX1g8W4MRs5jHqMZU0WBMKT3PDoiAiZYZfEfWXqw9fVuYG+8PlCG3YDWumvv1a8g/M2Ar/QbEo1EcRhD9XI2gHFMlyF10R+NZpC/h9Om8jOOcLK12SVFpISdpPfnrqFZGqGS232sjIDWqTl2z0rx5paTD19Wloj6F1Wd701wN06UJxS6XfggdXmiSKrZ9hhG31rTFuG5Buj23WjjAapkxUnpkBfk7S4q/G67QonIIIJ9UwTwwixruFaiyBXjUFYbf8ho8xLuojABzUva/UvTLs9LlhlUAq3AOGQT27eCKq/vTbwQjOU/qQ0IknBc6KMQ1j2k4FmGZJu4RQZrEzVFGXhZotfOO7oEESlDEe8AVflbY//FEgHBqBCkghRij2cAADLVOpZR/STSMGTUAqvfe+T02Hzkp1EtIZAkAAA==');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
-    </a>
-    <figcaption>
-      <strong>2D Plate Displacement Prediction Workflow</strong><br>
-      Separate Transolver models predict horizontal and vertical displacements from eight features per node.
-    </figcaption>
-  </figure>
-</div>
-
-<div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="plate-solver-animation">
     <a href="/images/research/plate_transolver_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the animated 2D plate workflow" data-no-prefetch>
       <img src="/images/research/plate_transolver_workflow.poster.webp" data-animation-src="/images/research/plate_transolver_workflow.display-motion.avif" data-animation-compact="/images/research/plate_transolver_workflow.inline-864.avif" data-animation-compact-width="864" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/plate_transolver_workflow.gif" alt="A Gaussian random field defines the plate subdomain. The animation traces interface displacements, builds nodal inputs and compares Transolver predictions with finite element results." loading="lazy" decoding="async" width="1440" height="810" />
@@ -99,6 +87,18 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     <figcaption>
       <strong>From Random Fields to Plate Displacements</strong><br>
       A reconstructed Gaussian random field illustrates how the subdomain is selected. The animation then follows the boundary data through Transolver to the displacement predictions.
+    </figcaption>
+  </figure>
+</div>
+
+<div class="research-gallery research-gallery--single research-gallery--overview">
+  <figure class="research-card research-card--overview" id="plate-workflow-overview">
+    <a href="/files/research/plate_workflow_overview.pdf" target="_self" rel="noopener noreferrer">
+      <picture><source type="image/webp" srcset="/images/research/plate_workflow_overview.display-640.webp 640w, /images/research/plate_workflow_overview.display-1280.webp 1280w, /images/research/plate_workflow_overview.display-1920.webp 1920w, /images/research/plate_workflow_overview.webp 3200w" sizes="(max-width: 1048px) calc(100vw - 48px), 1000px" /><img src="/images/research/plate_workflow_overview.png" alt="The plate and its subdomain are shown on a coarser mesh. The two displacement predictions use the full mesh." loading="lazy" decoding="async" width="3200" height="1407" style="background-image:url('data:image/webp;base64,UklGRuoCAABXRUJQVlA4IN4CAAAQFACdASp4ADUAPt1kq1CopSOiphVcARAbiUAaO7PHgcCfbN3aBvQD71Mo7lsi0j7mmCG1FOmyXDqExd7yavG90wg0ABuwQpmc24bNUUR96NLAGsTFJjRYr97D31r4BSCxbivXZTwyvbG+i02PdA/I8Oej6p3Vq1DTpWBG7IQxf7xUyfHY1ZQlT4chSJKlAepQ575+BHKsvEcBalfh6D6G5qI0OKIPZmZ4AP75dPDYM5YOoN/3mzRePGECAyDZZJrE6lePODfjWlIEVhuLcYAIMp0+agqX7wcWUB0/CXLxL3525Vd2FMOr42j/awwHul/l7lnJ+P0rLFv8/dFrz0YQfeoEBYyeODQf4YlsKKH8+wcIClcOIM4r5eM2Pxymc1kiNCbYef8kwWtFda42YKVR8FLIcJt8MQId1dfiKhSeH4di1mamw94A7WYxABAc8ZmqDOTNAmlcaIh7sUeusm8ACiWUL26gLMfZoORofWQmdkM16WKr0udF4KzlD2ajq/7cA3DghXYUUhquSZ7CqImvPSVKCVsITJ9WHUcBgaF71zTuX1g8W4MRs5jHqMZU0WBMKT3PDoiAiZYZfEfWXqw9fVuYG+8PlCG3YDWumvv1a8g/M2Ar/QbEo1EcRhD9XI2gHFMlyF10R+NZpC/h9Om8jOOcLK12SVFpISdpPfnrqFZGqGS232sjIDWqTl2z0rx5paTD19Wloj6F1Wd701wN06UJxS6XfggdXmiSKrZ9hhG31rTFuG5Buj23WjjAapkxUnpkBfk7S4q/G67QonIIIJ9UwTwwixruFaiyBXjUFYbf8ho8xLuojABzUva/UvTLs9LlhlUAq3AOGQT27eCKq/vTbwQjOU/qQ0IknBc6KMQ1j2k4FmGZJu4RQZrEzVFGXhZotfOO7oEESlDEe8AVflbY//FEgHBqBCkghRij2cAADLVOpZR/STSMGTUAqvfe+T02Hzkp1EtIZAkAAA==');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
+    </a>
+    <figcaption>
+      <strong>2D Plate Displacement Prediction Workflow</strong><br>
+      Separate Transolver models predict horizontal and vertical displacements from eight features per node.
     </figcaption>
   </figure>
 </div>
