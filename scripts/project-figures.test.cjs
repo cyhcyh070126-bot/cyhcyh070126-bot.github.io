@@ -129,24 +129,25 @@ test('the plate animation leads its group, followed by the static overview and r
   const current=withoutPlateMotion(after), previous=withoutPlateMotion(before);
   assert.equal(plateGroup.test(previous) ? current : current.replace(plateGroup, ''), previous);
   const cards=s=>[...s.matchAll(/<figure class="research-card[\s\S]*?<\/figure>/g)].map(m=>m[0]);
-  assert.equal(cards(after).length,43);
+  assert.equal(cards(after).length,44);
   for (const card of cards(after)) assert.match(card,/<a\b[^>]*href="[^"]+"[^>]*target="_self"/);
-  assert.deepEqual([...after.matchAll(/--research-figure-start:(\d+)/g)].map(m=>Number(m[1])),[0,8,15,22]);
+  assert.deepEqual([...after.matchAll(/--research-figure-start:(\d+)/g)].map(m=>Number(m[1])),[0,8,16,23]);
   const folds=[],stack=[];
   for(const match of after.matchAll(/<details\b[^>]*>|<\/details>/g)){
     if(match[0].startsWith('</')){const fold=stack.pop();fold.body=after.slice(fold.start,match.index);folds.push(fold);}
     else stack.push({start:match.index+match[0].length,group:match[0].includes('project-figures--group')});
   }
   assert.equal(folds.length,8);
-  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[27,9,5,2]);
-  assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[8,7,7,5]);
+  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[28,9,5,2]);
+  assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[8,8,7,5]);
   for(const [fold,name] of folds.filter(f=>f.group).map((fold,i)=>[fold,['plate','cylinder','bracket','fiber100'][i]])){
-    const overview=cards(fold.body)[name==='plate' ? 1 : 0];
-    if (name==='plate') {
-      assert.match(overview, /class="research-card research-card--overview" id="plate-workflow-overview"/);
+    const animated = ['plate', 'cylinder'].includes(name);
+    const overview=cards(fold.body)[animated ? 1 : 0];
+    if (animated) {
+      assert.ok(overview.includes('class="research-card research-card--overview" id="'+name+'-workflow-overview"'));
       const [animation, summary, ...details] = cards(fold.body);
-      assert.match(animation, /id="plate-solver-animation"/);
-      assert.match(animation, /href="\/images\/research\/plate_transolver_workflow\.gif"/);
+      assert.ok(animation.includes('id="'+name+'-solver-animation"'));
+      assert.ok(animation.includes('href="/images/research/'+name+'_transolver_workflow.gif"'));
       assert.match(animation, /data-animation-compact-width="864"/);
       assert.match(animation, /data-animation-src="[^"]+\.avif"/);
       for (const card of [summary, ...details]) {
@@ -154,7 +155,7 @@ test('the plate animation leads its group, followed by the static overview and r
         assert.match(card, /<picture>.*loading="lazy"/);
       }
     }
-    if (name !== 'plate') assert.doesNotMatch(fold.body,/data-animation-src=|solver-animation|\.gif"/);
+    if (!animated) assert.doesNotMatch(fold.body,/data-animation-src=|solver-animation|\.gif"/);
     assert(overview.includes('/'+name+'_workflow_overview'+(name==='cylinder'?'_v2':name==='fiber100'?'_v3':'')+'.pdf'));
     assert.equal(fold.body.match(/<div class="research-gallery[^\"]*">/)[0],'<div class="research-gallery research-gallery--single research-gallery--overview">');
   }

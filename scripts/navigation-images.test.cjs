@@ -121,10 +121,11 @@ test('display copies exist, materially reduce downloads, and preserve original l
   const sealBytes=fs.statSync(path.join(root,'images/schools/tongji-university-seal-128.png')).size;
   assert.ok(sealBytes<25000);
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'_data/navigation_images.json')));
-  assert.equal(manifest.length,44);
-  assert.equal(new Set(manifest.map(item=>item.src)).size,44);
+  assert.equal(manifest.length,45);
+  assert.equal(new Set(manifest.map(item=>item.src)).size,45);
   assert.ok(manifest.some(item=>item.src==='/images/research/plate_transolver_workflow.poster.webp'));
   assert.ok(manifest.some(item=>item.src==='/images/research/llm_finetuning_cover_poster.webp' && !item.srcset));
+  assert.ok(manifest.some(item=>item.src==='/images/research/cylinder_transolver_workflow.poster.webp'));
   const hybrid = fs.readFileSync(path.join(root,'_data/projects.yml'),'utf8').split('\n- id:')[0];
   assert.match(hybrid,/preview: \/images\/research\/fiber100_workflow_overview_v3\.png/);
   assert.doesNotMatch(hybrid,/preview_poster:|preview_fallback:|card_motion:/);
@@ -154,7 +155,9 @@ test('display copies exist, materially reduce downloads, and preserve original l
         .map(name => '/files/research/'+name+'.pdf');
       plate.splice(0,0,'/images/research/plate_transolver_workflow.gif');
       for (const url of plate) if (expected.includes(url)) expected.splice(expected.indexOf(url),1);
-      expected.splice(expected.indexOf(overview),0,...plate);
+      const cylinderAnimation = '/images/research/cylinder_transolver_workflow.gif';
+      if (expected.includes(cylinderAnimation)) expected.splice(expected.indexOf(cylinderAnimation),1);
+      expected.splice(expected.indexOf(overview),0,...plate,cylinderAnimation);
       const bracketLinks = ['full', 'inner'].map(part=>`/files/research/bracket_hex8_${part}_mesh.pdf`)
         .concat('/files/research/bracket_pointcloud_inputs.pdf','/files/research/bracket_grf_stress_comparison_v1.pdf');
       for (let i=expected.length-1;i>=0;i--) {

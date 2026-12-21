@@ -172,6 +172,18 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <summary aria-controls="fem-neural-operator-cylinder-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Cylinder</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="fem-neural-operator-cylinder-figures-content" style="--research-figure-start:8">
 <div class="research-gallery research-gallery--single research-gallery--overview">
+  <figure class="research-card" id="cylinder-solver-animation">
+    <a href="/images/research/cylinder_transolver_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the animated cylinder workflow" data-no-prefetch>
+      <img src="/images/research/cylinder_transolver_workflow.poster.webp" data-animation-src="/images/research/cylinder_transolver_workflow.display-motion.avif" data-animation-compact="/images/research/cylinder_transolver_workflow.inline-864.avif" data-animation-compact-width="864" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/cylinder_transolver_workflow.gif" alt="A quarter cylinder splits into two domains. Displacements travel to the neural operator and reaction forces return to the finite element mesh." loading="lazy" decoding="async" width="1440" height="810" />
+    </a>
+    <figcaption>
+      <strong>From Interface Displacements to Cylinder Stresses</strong><br>
+      Three Transolver models predict the stress components from boundary displacements. The solver assembles the resulting interface forces and returns them to the FEM domain.
+    </figcaption>
+  </figure>
+</div>
+
+<div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card research-card--overview" id="cylinder-workflow-overview">
     <a href="/files/research/cylinder_workflow_overview_v2.pdf" target="_self" rel="noopener noreferrer">
       <picture><source type="image/webp" srcset="/images/research/cylinder_workflow_overview_v2.display-640.webp 640w, /images/research/cylinder_workflow_overview_v2.display-1280.webp 1280w, /images/research/cylinder_workflow_overview_v2.display-1920.webp 1920w, /images/research/cylinder_workflow_overview_v2.webp 3200w" sizes="(max-width: 1048px) calc(100vw - 48px), 1000px" /><img src="/images/research/cylinder_workflow_overview_v2.png" alt="Cylinder FEM–neural operator coupling workflow: interface displacements, three frozen Transolvers, Gauss-point stresses, force assembly, and IQN-ILS acceleration." loading="lazy" decoding="async" width="3200" height="1362" style="background-image:url('data:image/webp;base64,UklGRigCAABXRUJQVlA4IBwCAAAwEACdASp4ADMAPt1gqE+opSOiKRccgRAbiWUA03mgNtebvcwGH1IVQwdpQZDU5tAaUW/R5Das8iDfJ5ECIK+yKEwFjjg/FecwRir7dfliy0Yf2mPs+6WThytOqYWo8Ik+7O32vqj9rxx6yfG187pYzcOV1H3MEZd0+epNKBnhSee/aIoemDEvWwAA/vcG5MOQfHncw4cWTZpGVumCSOQhw+mHCtRmaWwepJgo7VwPSwKtzuopOdo97IC8sRGuUxJU698Pa62noJd+w7tVCh9YJ3rywnoCc9thX6MI1hVo9XmnaGofeCPQCvuVPGaAiEfH+/JvgFrQbkjzNINdQuRDuLTzx3wd2cOux0bRs/PF+wzQkfl87D5FzBh+0v2znnYrdXMTO3ZqXoXO6ZhRf+E3CdftGgjFfbFo4HwjzBad4rSozL8/VNtnua80vq8S02C/jeDD19iGvX76bIDNYkPjzNZHwAwQuqYfCy7OO2uztLKtvzddGMMemTp9EePicPIu7mPBgCPlBjqUVlIxJYfnxJRpzL0MHTahAPQVNWKcY8nwhRyxDEeiM2q7+lX70J4dcR+tKd4JR8Ijh4Z6nTLTeHfoqsrrWWj8he69CQ39aEzrXCnOnTYIi+mH2lfITJqlyuxDQiviZMrv8zggrUdNK2KGMlb30eIXbUyP0LxXt64lyAvjKImodaLmeeJb8QSqe5XM/F6BLm4AAAA=');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
@@ -250,7 +262,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <details class="project-figures project-figures--group" id="fem-neural-operator-bracket-figures">
   <summary aria-controls="fem-neural-operator-bracket-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Bracket</span><span class="project-figures__count"></span></summary>
-  <div class="project-figures__body" id="fem-neural-operator-bracket-figures-content" style="--research-figure-start:15">
+  <div class="project-figures__body" id="fem-neural-operator-bracket-figures-content" style="--research-figure-start:16">
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="bracket-coupling-workflow">
     <a href="/files/research/bracket_workflow_overview.pdf" target="_self" rel="noopener noreferrer">
@@ -333,7 +345,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <details class="project-figures project-figures--group" id="fem-neural-operator-fiber-figures">
   <summary aria-controls="fem-neural-operator-fiber-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Fiber-reinforced Composites &middot; Ongoing</span><span class="project-figures__count"></span></summary>
-  <div class="project-figures__body" id="fem-neural-operator-fiber-figures-content" style="--research-figure-start:22">
+  <div class="project-figures__body" id="fem-neural-operator-fiber-figures-content" style="--research-figure-start:23">
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="fiber-coupling-workflow">
     <a href="/files/research/fiber100_workflow_overview_v3.pdf" target="_self" rel="noopener noreferrer">
