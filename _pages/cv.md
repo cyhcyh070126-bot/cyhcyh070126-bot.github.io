@@ -359,6 +359,18 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <summary aria-controls="fem-neural-operator-fiber-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Fiber-reinforced Composites &middot; Ongoing</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="fem-neural-operator-fiber-figures-content" style="--research-figure-start:24">
 <div class="research-gallery research-gallery--single research-gallery--overview">
+  <figure class="research-card" id="fiber-solver-animation">
+    <a href="/images/research/fiber100_transolver_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the animated 100-fiber composite workflow" data-no-prefetch>
+      <img src="/images/research/fiber100_transolver_workflow.poster.webp" data-animation-src="/images/research/fiber100_transolver_workflow.display-motion.avif" data-animation-compact="/images/research/fiber100_transolver_workflow.inline-864.avif" data-animation-compact-width="864" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/fiber100_transolver_workflow.gif" alt="One fiber is lifted from a 100-fiber composite. Its sidewall displacement drives six stress predictions, which provide interface forces for the matrix." loading="lazy" decoding="async" width="1440" height="810" />
+    </a>
+    <figcaption>
+      <strong>From Interface Displacements to Fiber Reactions</strong><br>
+      Follow one fiber from boundary sampling to stress prediction and see how all 100 fibers return forces to the FEM matrix.
+    </figcaption>
+  </figure>
+</div>
+
+<div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="fiber-coupling-workflow">
     <a href="/files/research/fiber100_workflow_overview_v3.pdf" target="_self" rel="noopener noreferrer">
       <picture><source type="image/webp" srcset="/images/research/fiber100_workflow_overview_v3.display-640.webp 640w, /images/research/fiber100_workflow_overview_v3.display-1280.webp 1280w, /images/research/fiber100_workflow_overview_v3.display-1920.webp 1920w, /images/research/fiber100_workflow_overview_v3.webp 3200w" sizes="(max-width: 1048px) calc(100vw - 48px), 1000px" /><img src="/images/research/fiber100_workflow_overview_v3.png" alt="Six stress-component operators are shared across 100 fiber subdomains; assembled interface reaction forces are returned to the FEM matrix through IQN-ILS acceleration." loading="lazy" decoding="async" width="3200" height="1593" style="background-image:url('data:image/webp;base64,UklGRiYCAABXRUJQVlA4IBoCAABQDwCdASp4ADwAPt1epU0opSMiMBYMeRAbiWcA0jnEZYlYpCIoZw02yNsSC+esIqP/OiaqHOmrTfiSatbzHlCGDSB683XKnxmZzH5zaWg3KfJpPXSr1+S8f/9zR+SNZf4JKc1wv0bsxZF/ZqLEKrHYd3AiU3Pw+PYYAy3w8oDcC91JGAD+9+ekQB1ziRxeadAnjKbmOtPXV5QEAH2KKWlPIWiQ7fTAzdHXdNwpEHC2OvSv/gyP4iVJFhgQzcFikp8F1QB/hqd606IqwVJpXaF8woQOPTLoIGreOXHlku0PiqNcAjdnhB7t/LZ2dEisWK2RwhV0rxIel1Z7b0EtbRdqV1rP0ycGeneP+uIa6VUko5pWgFBM2ODTYCuakaakW4Iq2GetMXvWAPJ13HEMcQeKpCF2GmmGANnZ2hYVx/BkgJm6lPJGZHnzHWtNDcCYP+RbSrxh0SW34GSvIgBzBedUIw8qQqv/Uo/lI9sZGFZ9V7prJ7CHwMCWitQWx0krs92sO2t6atwbqcvoSqjwq9BSA85EkTViOsoS9ipndxAKexjkBtRvKnSdZuRBzks/ZRdYF3nWCkYoNWvY9PeVIxWMWBxSPE9GfFEr1aZXr/DX3AWDyQIiZR/leeRNwgCY8ZwFelb04O90DP+ji2Zpp5ytMDggUmv0NH+VLw2pESfthMeVY1vpnipsSnBaXO+M1ujXpbssBLu9WzAA');background-size:contain;background-position:center;background-repeat:no-repeat;aspect-ratio:auto 3200 / 1593" /></picture>

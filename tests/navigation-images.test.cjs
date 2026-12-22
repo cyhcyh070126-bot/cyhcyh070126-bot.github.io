@@ -121,8 +121,9 @@ test('display copies exist, materially reduce downloads, and preserve original l
   const sealBytes=fs.statSync(path.join(root,'images/schools/tongji-university-seal-128.png')).size;
   assert.ok(sealBytes<25000);
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'_data/navigation_images.json')));
-  assert.equal(manifest.length,46);
-  assert.equal(new Set(manifest.map(item=>item.src)).size,46);
+  assert.equal(manifest.length,47);
+  assert.equal(new Set(manifest.map(item=>item.src)).size,47);
+  assert.ok(manifest.some(item=>item.src==='/images/research/fiber100_transolver_workflow.poster.webp'));
   assert.ok(manifest.some(item=>item.src==='/images/research/bracket_transolver_workflow.poster.webp'));
   assert.ok(manifest.some(item=>item.src==='/images/research/plate_transolver_workflow.poster.webp'));
   assert.ok(manifest.some(item=>item.src==='/images/research/llm_finetuning_cover_poster.webp' && !item.srcset));
@@ -198,6 +199,9 @@ test('display copies exist, materially reduce downloads, and preserve original l
       const bracketAnimation='/images/research/bracket_transolver_workflow.gif';
       if (expected.includes(bracketAnimation)) expected.splice(expected.indexOf(bracketAnimation),1);
       expected.splice(expected.indexOf('/files/research/bracket_workflow_overview.pdf'),0,bracketAnimation);
+      const fiberAnimation='/images/research/fiber100_transolver_workflow.gif';
+      if (expected.includes(fiberAnimation)) expected.splice(expected.indexOf(fiberAnimation),1);
+      expected.splice(expected.indexOf('/files/research/fiber100_workflow_overview_v3.pdf'),0,fiberAnimation);
       const workflows = [['01-Quarter-Cylinder', 'cylinder_workflow_overview_v2'],
         ['02-Bracket', 'bracket_workflow_overview'],['03-Fiber-Composite', 'fiber100_workflow_overview_v3']];
       for(const [stem, diagram] of workflows){
