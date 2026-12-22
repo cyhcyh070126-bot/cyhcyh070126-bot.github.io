@@ -1,6 +1,6 @@
 """Build seekable, silent reader renditions from the original downloadable GIFs.
 
-Usage: python scripts/prepare-reader-motion.py [--ffmpeg ...] [--ffprobe ...] [name ...]
+Usage: python scripts/media/prepare-reader-motion.py [--ffmpeg ...] [--ffprobe ...] [name ...]
 The nine original files, page images, and their timing remain unchanged.
 """
 import argparse
@@ -11,7 +11,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 MEDIA = ROOT / "images" / "research"
 NAMES = (
     "battery_concentration", "battery_von_mises",

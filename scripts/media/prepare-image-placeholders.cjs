@@ -1,9 +1,9 @@
 // Embed tiny previews so a cold image request never starts as an empty white frame.
-// Usage: node scripts/prepare-image-placeholders.cjs [path-to-sharp]
+// Usage: node scripts/media/prepare-image-placeholders.cjs [path-to-sharp]
 const fs = require('node:fs');
 const path = require('node:path');
 const sharp = require(process.argv[2] || 'sharp');
-const root = path.join(__dirname, '..');
+const root = path.join(__dirname, '../..');
 const only = process.argv.find(arg => arg.startsWith('--only='))?.slice(7).split(',');
 (async () => {
   const cvPath = path.join(root, '_pages/cv.md');

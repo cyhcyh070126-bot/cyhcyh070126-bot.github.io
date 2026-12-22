@@ -34,6 +34,8 @@
     "uglify-js": "^3.17.4"
   },
   "scripts": {
+    "test": "node --test",
+    "index:research": "node scripts/media/index-research.cjs",
     "uglify": "node scripts/build-js.cjs",
     "watch:js": "onchange \"assets/js/**/*.js\" -e \"assets/js/main.min.js\" -- npm run build:js",
     "build:js": "npm run uglify"

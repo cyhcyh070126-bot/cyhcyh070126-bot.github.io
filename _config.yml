@@ -176,22 +176,14 @@ exclude:
   - assets/js/_main.js
   - assets/js/plugins
   - assets/js/vendor
-  # Unlinked animation working copies stay in Git, outside the Pages build.
-  - images/research/battery_convlstm_comsol_workflows.display-motion.webp
-  - images/research/battery_convlstm_comsol_workflows.webp
-  - images/research/battery_convlstm_sampling_sequence.webp
-  - images/research/battery_convlstm_sampling_workflows.webp
-  - images/research/convlstm_concentration_sampling_workflow.gif
-  - images/research/convlstm_concentration_scheduled_sampling.gif
-  - images/research/convlstm_concentration_scheduled_sampling_three_rounds.gif
-  - images/research/convlstm_workflow_pair.gif
-  - images/research/convlstm_concentration_workflow_4k.gif
-  - images/research/convlstm_stress_workflow_4k.gif
-  - scripts/prepare-reader-motion.py
+  # Repository guides, working copies and development tools stay off Pages.
+  - .devcontainer
+  - resources
+  - scripts
+  - tests
   - CHANGELOG
   - Capfile
   - config
-  - Dockerfile
   - Gemfile
   - Gruntfile.js
   - gulpfile.js

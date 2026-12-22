@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const sharp = require(process.argv[2] || 'sharp');
-const root = path.join(__dirname, '..');
+const root = path.join(__dirname, '../..');
 const reuse = process.argv.includes('--reuse');
 const only = process.argv.find(arg => arg.startsWith('--only='))?.slice(7).split(',');
 (async () => {

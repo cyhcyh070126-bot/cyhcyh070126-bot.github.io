@@ -31,6 +31,8 @@ background, illustrated projects, code and model releases, and CV.
 | Project summaries and available code | [Research projects](https://cyhcyh070126-bot.github.io/projects/) |
 | Academic background, research experience, figures, and animations | [Web CV](https://cyhcyh070126-bot.github.io/cv/) |
 | Download a concise CV | [CV PDF](https://cyhcyh070126-bot.github.io/files/Yanghao_Chen_CV.pdf) |
+| Find a figure, animation, video or preview by project | [Research file index](resources/) |
+| Find a build script, figure generator or maintenance task | [Maintenance guide](scripts/) |
 | Run the website locally | [Local preview](#local-development) |
 
 The public website can be browsed without installing anything. To run a
@@ -52,6 +54,19 @@ The hybrid solver is an ongoing project presented through research figures and
 descriptions on the site. Its project card links to those details; it does not
 currently link to a released solver repository.
 
+## Repository map
+
+| Area | Where to look |
+| --- | --- |
+| Content | [Pages](_pages/) · [Structured data](_data/) · [Drafts](_drafts/) |
+| Design | [Layouts](_layouts/) · [Components](_includes/) · [Styles](_sass/) · [Browser assets](assets/) |
+| Research media | [Plate](resources/hybrid/plate/) · [Cylinder](resources/hybrid/cylinder/) · [Bracket](resources/hybrid/bracket/) · [Composite](resources/hybrid/fiber/) · [ConvLSTM](resources/convlstm/) · [PINNs](resources/pinn/) · [LLM](resources/llm/) |
+| Downloads | [CV and statements](files/) · [Figure PDFs](files/research/) |
+| Interactive pages | [Research viewer](research-viewer/) · [Slides](slides/) · [Talk map](talkmap/) |
+| Maintenance | [Scripts](scripts/) · [Tests](tests/) · [Local container](.devcontainer/) · [GitHub workflows](.github/workflows/) |
+
+Use [the file index](resources/) to browse related media together. Published files keep their paths under `images/` and `files/` so existing links continue to work.
+
 ## Local Development
 
 The site is built with Jekyll and published through GitHub Pages. With Ruby and
@@ -70,6 +85,8 @@ and watches for content changes. Restart the server after changing `_config.yml`
 The [`Gemfile`](Gemfile) defines the site dependencies. No research dataset,
 model checkpoint, MATLAB installation, or GPU is needed to preview the website.
 
+For a container preview, run `docker compose -f .devcontainer/docker-compose.yaml up --build` from the repository root.
+
 ### JavaScript changes
 
 The JavaScript bundles are included in the repository. If you edit the JavaScript sources, install Node.js and npm, then rebuild the bundles:
@@ -80,6 +97,8 @@ npm run build:js
 ```
 
 For continuous JavaScript rebuilding during development, use `npm run watch:js` in a separate terminal.
+
+Run `npm test` with a current version of Node.js to check navigation, media playback and the research viewer.
 
 ## Update the website
 
@@ -99,6 +118,7 @@ Choose the source file for the content you want to change:
 | [`_includes/`](_includes/) and [`_layouts/`](_layouts/) | Shared page components and layouts |
 | [`_sass/`](_sass/) and [`assets/`](assets/) | Styles, scripts, fonts, and other site assets |
 | [`scripts/build-js.cjs`](scripts/build-js.cjs) | JavaScript bundle generation |
+| [`site-ui.js`](site-ui.js) | Jekyll entry point for the browser scripts. Keep it at the repository root for its relative includes. |
 
 The project overview reads [`_data/projects.yml`](_data/projects.yml); the
 illustrated CV is maintained in [`_pages/cv.md`](_pages/cv.md). The downloadable

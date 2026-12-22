@@ -1,9 +1,9 @@
-// Usage: node scripts/optimize-research-images.cjs [path-to-sharp]
+// Usage: node scripts/media/optimize-research-images.cjs [path-to-sharp]
 // Lossless display copies only. Original downloadable PNGs/PDFs are preserved.
 const fs = require('node:fs');
 const path = require('node:path');
 const sharp = require(process.argv[2] || 'sharp');
-const root = path.join(__dirname, '..');
+const root = path.join(__dirname, '../..');
 const cv = fs.readFileSync(path.join(root, '_pages/cv.md'), 'utf8');
 const images = [...new Set([...cv.matchAll(/<img\b[^>]*src="(\/images\/research\/[^\"]+\.png)"/g)].map(m => m[1]))];
 (async () => {
