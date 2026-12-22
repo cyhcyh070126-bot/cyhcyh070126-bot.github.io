@@ -264,6 +264,18 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   <summary aria-controls="fem-neural-operator-bracket-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Bracket</span><span class="project-figures__count"></span></summary>
   <div class="project-figures__body" id="fem-neural-operator-bracket-figures-content" style="--research-figure-start:16">
 <div class="research-gallery research-gallery--single research-gallery--overview">
+  <figure class="research-card" id="bracket-solver-animation">
+    <a href="/images/research/bracket_transolver_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the animated 3D bracket workflow" data-no-prefetch>
+      <img src="/images/research/bracket_transolver_workflow.poster.webp" data-animation-src="/images/research/bracket_transolver_workflow.display-motion.avif" data-animation-compact="/images/research/bracket_transolver_workflow.inline-864.avif" data-animation-compact-width="864" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/bracket_transolver_workflow.gif" alt="The bracket separates into a finite element mesh and an annular subdomain. The animation follows interface displacements and bore traction through stress prediction and reaction assembly." loading="lazy" decoding="async" width="1440" height="810" />
+    </a>
+    <figcaption>
+      <strong>From Bore Traction to Bracket Stresses</strong><br>
+      Transolver predicts six stress components from bore traction and interface displacements. The resulting reaction forces return to the FEM mesh.
+    </figcaption>
+  </figure>
+</div>
+
+<div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="bracket-coupling-workflow">
     <a href="/files/research/bracket_workflow_overview.pdf" target="_self" rel="noopener noreferrer">
       <picture><source type="image/webp" srcset="/images/research/bracket_workflow_overview.display-640.webp 640w, /images/research/bracket_workflow_overview.display-1280.webp 1280w, /images/research/bracket_workflow_overview.display-1920.webp 1920w, /images/research/bracket_workflow_overview.webp 3200w" sizes="(max-width: 1048px) calc(100vw - 48px), 1000px" /><img src="/images/research/bracket_workflow_overview.png" alt="Interface displacements are mapped to six Gauss-point stress components; assembled interface reaction forces are returned to FEM through IQN-ILS acceleration." loading="lazy" decoding="async" width="3200" height="1624" style="background-image:url('data:image/webp;base64,UklGRoACAABXRUJQVlA4IHQCAABwEgCdASp4AD0APt1eqVCopKOiqhM8ARAbiWUfjImrqEHPtqco+Wv7ez2asEmNgiRtZrbmvezncuPRUvMX9HzmlincbfHIjjVc8v+hdaUsuU4Ty/O7MU9Dku5LvFcioIsYE+G8mnDPBO7UUm7PPRSp+p+5naFTMdgopUMOBt5hC3t3MY0s9QkqJGpEExQC3q+b9APFkYEWjdnloIAA/voRCCtABZF4qh872WkU7URUNCdMX1cO7f5EL4P3/ZLA4YBNnodSLVq1Jphm3LDbZ8yS7GNwnSNdp6AGm3FX1VbGtyS68FJu9+2ly88GmVTkstPVQr3ZBDG3AL9CvourBQCR1xYOsa15Fh6XpYSmKN3CweuHa4tHmpVmg4BVfPUGMT8Nqkc8kpRv2f44c4rk8i4sCNwQOwCk2er+bOYu26DUE40SrSYYz8BigxiXC2lpWK1pIi/o4d79TzZ0dZpzOAo/4O8dFbzXz7GNhzs/BB0tPhTT3eg8TJiZyy4L4XX7ZnGoH5fDeNaaOzPWPzqeCfp7T8EunStObNliPMg10Hyz3eyuhJoJHcDGJ4KXzTdrJdbWAA891RVAE+8BqNugTre0uIxgxpEVdfqIL8NUffRox61dCOMPBCA4+SY0tLa7oYNd9UqKC/XPh/ZPLW1ADjKEe++HOLWLOqOkTE95DuK4LoCKDcUHTe8hL0D+2KMAot7pitdJjCAa0X3Iuap/Tr2q66n7d1/4moPIFQ+XAdKzKUlT+qn9LK98FQ371xxhkqEEUYXfwzk/9+IzBcqAbu50KmtqGRCoJunxcKfsJRpPAM+aukiYdPHcupUV0nga8J9ZQAAA');background-size:contain;background-position:center;background-repeat:no-repeat" /></picture>
@@ -345,7 +357,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 <details class="project-figures project-figures--group" id="fem-neural-operator-fiber-figures">
   <summary aria-controls="fem-neural-operator-fiber-figures-content" aria-describedby="fem-neural-operator"><span class="project-figures__label">Fiber-reinforced Composites &middot; Ongoing</span><span class="project-figures__count"></span></summary>
-  <div class="project-figures__body" id="fem-neural-operator-fiber-figures-content" style="--research-figure-start:23">
+  <div class="project-figures__body" id="fem-neural-operator-fiber-figures-content" style="--research-figure-start:24">
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="fiber-coupling-workflow">
     <a href="/files/research/fiber100_workflow_overview_v3.pdf" target="_self" rel="noopener noreferrer">

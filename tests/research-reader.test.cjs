@@ -517,7 +517,8 @@ test('all active GIFs ship with their own fast-start videos, including the LLM t
   const llm=projects.split('- id: mechanics-llm')[1].match(/preview_fallback:\s+(\S+\.gif)/)[1];
   const links=[...cv.replace('{{ workflow_original }}',llm).matchAll(/href="(\/images\/research\/[^"]+\.gif)"/g)];
   const config=fs.readFileSync(path.join(root,'_config.yml'),'utf8');
-  assert.equal(links.length,11);
+  assert.equal(links.length,12);
+  assert.ok(links.some(([,src])=>src==='/images/research/bracket_transolver_workflow.gif'));
   for(const [,source] of links){
     const movie=source.replace(/\.gif$/,'.seek.mp4');
     assert.ok(!config.includes('- '+movie.slice(1)),movie+' is excluded from Pages');

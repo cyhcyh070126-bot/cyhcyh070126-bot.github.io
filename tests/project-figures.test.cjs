@@ -129,22 +129,23 @@ test('the plate animation leads its group, followed by the static overview and r
   const current=withoutPlateMotion(after), previous=withoutPlateMotion(before);
   assert.equal(plateGroup.test(previous) ? current : current.replace(plateGroup, ''), previous);
   const cards=s=>[...s.matchAll(/<figure class="research-card[\s\S]*?<\/figure>/g)].map(m=>m[0]);
-  assert.equal(cards(after).length,44);
+  assert.equal(cards(after).length,45);
   for (const card of cards(after)) assert.match(card,/<a\b[^>]*href="[^"]+"[^>]*target="_self"/);
-  assert.deepEqual([...after.matchAll(/--research-figure-start:(\d+)/g)].map(m=>Number(m[1])),[0,8,16,23]);
+  assert.deepEqual([...after.matchAll(/--research-figure-start:(\d+)/g)].map(m=>Number(m[1])),[0,8,16,24]);
   const folds=[],stack=[];
   for(const match of after.matchAll(/<details\b[^>]*>|<\/details>/g)){
     if(match[0].startsWith('</')){const fold=stack.pop();fold.body=after.slice(fold.start,match.index);folds.push(fold);}
     else stack.push({start:match.index+match[0].length,group:match[0].includes('project-figures--group')});
   }
   assert.equal(folds.length,8);
-  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[28,9,5,2]);
-  assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[8,8,7,5]);
+  assert.deepEqual(folds.filter(f=>!f.group).map(f=>cards(f.body).length),[29,9,5,2]);
+  assert.deepEqual(folds.filter(f=>f.group).map(f=>cards(f.body).length),[8,8,8,5]);
   for(const [fold,name] of folds.filter(f=>f.group).map((fold,i)=>[fold,['plate','cylinder','bracket','fiber100'][i]])){
-    const animated = ['plate', 'cylinder'].includes(name);
+    const animated = ['plate', 'cylinder', 'bracket'].includes(name);
     const overview=cards(fold.body)[animated ? 1 : 0];
     if (animated) {
-      assert.ok(overview.includes('class="research-card research-card--overview" id="'+name+'-workflow-overview"'));
+      if (name === 'bracket') assert.ok(overview.includes('id="bracket-coupling-workflow"'));
+      else assert.ok(overview.includes('class="research-card research-card--overview" id="'+name+'-workflow-overview"'));
       const [animation, summary, ...details] = cards(fold.body);
       assert.ok(animation.includes('id="'+name+'-solver-animation"'));
       assert.ok(animation.includes('href="/images/research/'+name+'_transolver_workflow.gif"'));
