@@ -6,8 +6,10 @@ const imageContainer = document.getElementById('image-container');
 const motionControls = document.getElementById('motion-controls');
 const motionNotice = document.getElementById('motion-notice');
 const retryPlayer = document.getElementById('motion-retry');
-retryPlayer?.addEventListener('click',()=>location.reload());
-function playbackStatus(text='',retry=false){
+let retryMotion;
+retryPlayer?.addEventListener('click',()=>retryMotion?retryMotion():location.reload());
+function playbackStatus(text='',retry=false,action=null){
+ retryMotion=action;
  if(!motionNotice)return;
  motionNotice.hidden=!text;
  motionNotice.querySelector('span').textContent=text;
@@ -17,7 +19,13 @@ const message = document.getElementById('loading');
 const params = new URLSearchParams(location.search);
 const galleryVersion=buildVersion||params.get('v')||'';
 const galleryVersionQuery=galleryVersion?'?v='+encodeURIComponent(galleryVersion):'';
-function loadMotion(){return import('./motion.js'+galleryVersionQuery);}
+async function loadMotion(){
+ const [controls,stream]=await Promise.all([
+  import('./motion.js'+galleryVersionQuery),
+  window.MediaSource?import('./segments.js'+galleryVersionQuery).catch(()=>null):null
+ ]);
+ return {attachMotion:controls.attachMotion,startStream:stream?.startStream};
+}
 const documentFiles = {cv:'/files/Yanghao_Chen_CV.pdf',rs:'/files/Yanghao_Chen_Research_Statement.pdf',ps:'/files/Yanghao_Chen_Personal_Statement.pdf'};
 const documentFile = documentFiles[params.get('document')];
 let documentEntry=null;
@@ -276,10 +284,10 @@ async function show(nextIndex) {
     message.hidden=!!preview?.naturalWidth;
     requestNext();
    };
-   loadMotion().then(({attachMotion})=>{
+   loadMotion().then(({attachMotion,startStream})=>{
     if(generation!==revision)return;
     releaseMotion=attachMotion({
-     entry,controls:motionControls,container:imageContainer,fallback,playbackStatus,
+     entry,controls:motionControls,container:imageContainer,fallback,playbackStatus,startStream,
      reveal(movie){
       if(generation!==revision)return;
       if(preview&&imageContainer.classList.contains('enlarged')){

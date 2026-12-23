@@ -153,3 +153,133 @@ test('abort pending playback on gallery navigation and ignore late events',()=>{
  assert.equal(app.movie.src,undefined);
  assert.equal(app.controls.hidden,true);
 });
+
+test('the elapsed clock follows the presented frame, even after reversing a seek',()=>{
+ const app=setup(),elapsed=app.controls.querySelector('#motion-time strong');
+ let frame;
+ app.movie.requestVideoFrameCallback=fn=>{frame=fn;return 1;};
+ app.movie.fire('canplay');
+ app.move(117);
+ const oldFrame=frame;
+ app.move(19);
+ oldFrame(0,{mediaTime:117});
+ frame(0,{mediaTime:117});
+ assert.equal(app.seek.value,'19');
+ assert.equal(elapsed.textContent,'0:00');
+ app.tick(180);
+ assert.equal(app.hint.textContent,'Loading 0:19…');
+ frame(0,{mediaTime:19});
+ assert.equal(elapsed.textContent,'0:19');
+ assert.equal(app.hint.hidden,true);
+ app.stop();
+});
+
+test('a decoded drag preview does not wait for a duplicate paused frame',()=>{
+ const app=setup();
+ app.movie.requestVideoFrameCallback=()=>1;
+ app.movie.fire('canplay');app.toggle.fire('click');
+ app.drag();app.move(3);app.window.fire('pointerup');
+ app.tick(200);
+ assert.equal(app.controls.querySelector('#motion-time strong').textContent,'0:03');
+ assert.equal(app.controls.dataset.waiting,undefined);
+ assert.equal(app.movie.paused,true);
+ assert.deepEqual(app.seeks,[3]);
+ app.stop();
+});
+
+test('a stalled range recovers at the requested time with the chosen rate and play state',()=>{
+ for(const paused of [false,true]){
+  const app=setup(),elapsed=app.controls.querySelector('#motion-time strong');
+  app.movie.fire('canplay');
+  if(paused)app.toggle.fire('click');
+  const speed=app.controls.querySelector('#motion-speed');
+  speed.value='1.5';speed.fire('change');
+  app.drag();app.move(100);
+  app.movie.readyState=1;app.movie.seeking=true;app.window.fire('pointerup');
+  app.tick(200);
+  assert.equal(elapsed.textContent,'0:00');
+  assert.equal(app.seek.value,'100');
+  app.movie.fire('progress');app.tick(8000);
+  assert.equal(app.movie.loads,1);
+  app.movie.playbackRate=1;
+  app.movie.fire('loadedmetadata');
+  assert.equal(app.movie.currentTime,100);
+  assert.equal(app.movie.playbackRate,1.5);
+  app.movie.readyState=3;app.movie.seeking=false;app.movie.fire('seeked');
+  assert.equal(elapsed.textContent,'1:40');
+  assert.equal(app.movie.paused,paused);
+  assert.equal(app.hint.hidden,true);
+  app.stop();
+ }
+});
+
+test('a network error during a drag retries only at the final destination',()=>{
+ const app=setup();
+ app.movie.fire('canplay');app.drag();app.move(32);
+ app.movie.error={code:2};app.movie.fire('error');
+ assert.equal(app.movie.loads,0);
+ app.move(71);app.window.fire('pointerup');
+ assert.equal(app.movie.loads,1);
+ app.movie.fire('loadedmetadata');
+ assert.equal(app.movie.currentTime,71);
+ app.stop();
+});
+
+test('each seekable movie has a matching WebP timeline and range index',()=>{
+ const root=path.join(__dirname,'..');
+ const movies=fs.readdirSync(path.join(root,'images/research')).filter(name=>name.endsWith('.seek.mp4'));
+ assert.ok(movies.length>0);
+ for(const name of movies){
+  const file=path.join(root,'assets/seek-previews',name.replace('.seek.mp4','.webp'));
+  assert.equal(fs.readFileSync(file).toString('ascii',8,12),'WEBP',name);
+  const index=JSON.parse(fs.readFileSync(file.replace(/\.webp$/,'.json'),'utf8'));
+  assert.equal(index.size,fs.statSync(path.join(root,'images/research',name)).size,name);
+  assert.equal(index.segments[0][0],0);
+  assert.ok(index.end<=index.size);
+  for(const [i,[time,offset,encoded]] of index.segments.entries()){
+   const [next,end]=index.segments[i+1]||[index.duration,index.end];
+   const header=Buffer.from(encoded,'base64');
+   assert.ok(next>time&&end>offset);
+   assert.equal(header.toString('ascii',4,8),'moof');
+   assert.equal(header.toString('ascii',header.length-4),'mdat');
+   assert.equal(header.readUInt32BE(header.length-8),end-offset+8);
+  }
+ }
+});
+
+test('a hung request cannot block a return to buffered frames or cause their re-download',async()=>{
+ const moduleText=fs.readFileSync(path.join(__dirname,'../research-viewer/segments.js'),'utf8');
+ const movie=Object.assign(new EventTarget(),{paused:false,currentTime:0,readyState:3});
+ const track=Object.assign(new EventTarget(),{
+  buffered:{length:1,start:()=>0,end:()=>6},
+  appendBuffer(){queueMicrotask(()=>this.dispatchEvent(new Event('updateend')));}
+ });
+ class Source extends EventTarget{
+  static isTypeSupported(){return true;}
+  addSourceBuffer(){return track;}
+ }
+ const index={duration:50,segments:Array.from({length:50},(_,i)=>[i,100+i,'']),init:'',end:150};
+ const requests=[];
+ const start=vm.runInNewContext(moduleText.replace('export function','function')+';startStream',{
+  MediaSource:Source,performance,setTimeout,clearTimeout,AbortController,atob,
+  URL:{revokeObjectURL(){},createObjectURL(source){
+   movie.open=()=>source.dispatchEvent(new Event('sourceopen'));return 'blob:movie';
+  }},
+  fetch:async(url,options)=>{
+   if(url==='index')return {ok:true,json:async()=>index};
+   requests.push(options);
+   return new Promise(()=>{});
+  }
+ });
+ const player=start(movie,'movie','index',()=>assert.fail('native fallback'));
+ await new Promise(resolve=>setImmediate(resolve));
+ movie.open();
+ await new Promise(resolve=>setImmediate(resolve));
+ player.seek(40);
+ assert.equal(requests.at(-1).headers.Range,'bytes=140-149');
+ const before=requests.length;
+ player.seek(1.5);
+ assert.equal(requests.at(-1).signal.aborted,true);
+ assert.equal(requests.length,before);
+ player.stop();
+});

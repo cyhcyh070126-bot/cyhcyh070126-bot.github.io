@@ -87,6 +87,16 @@ body:not([data-ready="true"]) #pdf-pages,body:not([data-ready="true"]) #image-co
 .motion-timeline{position:relative;display:flex;min-width:0}
 #motion-hint{position:absolute;bottom:calc(100% - 2px);transform:translateX(-50%);pointer-events:none;
  padding:4px 8px;border-radius:5px;background:var(--viewer-text);color:var(--viewer-page);font-size:13px}
+#motion-hint[data-preview]{padding:3px 3px 5px;text-align:center;line-height:1.2;white-space:nowrap;
+ font-variant-numeric:tabular-nums;box-shadow:0 2px 12px #0002;z-index:2}
+#motion-hint[data-preview]::before{content:"";display:block;border-radius:3px;margin-bottom:4px;
+ width:min(200px,48vw,calc(25dvh * var(--aspect)));aspect-ratio:var(--aspect);
+ background:white var(--sheet) var(--tile-x) var(--tile-y) / 1000% calc(var(--rows) * 100%) no-repeat}
+#motion-controls[data-waiting] #motion-time strong{color:var(--viewer-muted)}
+#motion-controls[data-waiting] #motion-toggle svg{display:none}
+#motion-controls[data-waiting] #motion-toggle::before{content:"";width:16px;height:16px;
+ border:2px solid var(--viewer-line);border-top-color:currentColor;border-radius:50%;animation:reader-spin .8s linear infinite}
+@media(prefers-reduced-motion:reduce){#motion-controls[data-waiting] #motion-toggle::before{animation:none}}
 #motion-seek{
  --loaded:var(--viewer-muted);
  --track:linear-gradient(to right,var(--viewer-link) var(--progress,0%),transparent var(--progress,0%)),var(--buffered,none),var(--viewer-line);
@@ -174,6 +184,12 @@ if (/\.gif$/i.test(readerParams.get('file') || '')) {
  hint.rel='modulepreload';
  hint.href='motion.js?v={{ site.github.build_revision }}';
  document.head.appendChild(hint);
+  if(window.MediaSource){
+   const stream=document.createElement('link');
+   stream.rel='modulepreload';
+   stream.href='segments.js?v={{ site.github.build_revision }}';
+   document.head.appendChild(stream);
+  }
 }
 var inlineReader=readerFrom==='cv'||readerFrom==='site';
 var fromCv=false;
