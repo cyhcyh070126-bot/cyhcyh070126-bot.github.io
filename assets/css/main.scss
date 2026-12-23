@@ -421,6 +421,23 @@ body.network-page {
 
 // Dock the controls when the right gutter or space above the menu is too small.
 @media (max-width: 1600px), (max-height: 520px) {
+  .masthead {
+    display: flex;
+    align-items: center;
+    padding-inline: max(0px, calc((100% - #{$x-large}) / 2));
+  }
+
+  .masthead::after {
+    left: 0;
+  }
+
+  .masthead__inner-wrap {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+  }
+
   .page-navigation {
     display: flex;
     align-items: center;
@@ -456,23 +473,6 @@ body.network-page {
   }
 
   @media (min-width: 901px) {
-    .network-page .masthead {
-      display: flex;
-      align-items: center;
-      padding-inline: max(0px, calc((100% - #{$x-large}) / 2));
-    }
-
-    .network-page .masthead::after {
-      left: 0;
-    }
-
-    .network-page .masthead__inner-wrap {
-      flex: 1;
-      min-width: 0;
-      max-width: none;
-      margin: 0;
-    }
-
     .page-navigation .page-contents__toggle,
     .page-navigation .back-to-top {
       box-shadow: none;
@@ -485,7 +485,12 @@ body.network-page {
     padding-top: calc(max(44px, 2.5rem + 2px) + 45px + 1.6rem);
   }
 
-  .page-navigation {
+  // Only pages with a Contents menu need the additional row.
+  .network-page .masthead {
+    display: block;
+  }
+
+  .network-page .page-navigation {
     padding-block: 0.3rem;
     padding-left: max(1rem, env(safe-area-inset-left));
     border-top: 1px solid var(--global-border-color);
