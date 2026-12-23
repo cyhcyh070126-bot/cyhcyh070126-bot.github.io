@@ -138,6 +138,147 @@ test('a long project stream resumes in place and falls back to the full animatio
   app.setVisibility('visible');
   assert.equal(app.hosts[3].child, app.requests[1].img);
 });
+test('the lead cover plays the lightweight opening once and hands off without a restart',()=>{
+  const app=setup(undefined,true,3,[],false,true);
+  const poster=app.images[3];
+  poster.setAttribute('loading','eager');
+  Object.assign(poster.dataset,{animationOpening:'/start.mp4',animationStream:'/film.mp4',animationSrc:'/film.avif'});
+  app.intersect([3],1);
+  assert.deepEqual(app.requests.map(t=>t.src),['/start.mp4']);
+  const intro=app.requests[0].img;
+  intro.duration=16;
+  intro.onplaying();
+  assert.deepEqual(app.requests.map(t=>t.src),['/start.mp4','/film.mp4']);
+  const full=app.requests[1].img;
+  assert.equal(full.currentTime,16);
+  assert.equal(full.paused,true);
+  app.setVisibility('hidden');
+  assert.equal(intro.paused,true);
+  app.setVisibility('visible');
+  assert.equal(intro.paused,false);
+  intro.onended();
+  assert.equal(app.hosts[3].child,intro);
+  full.onplaying();
+  assert.equal(app.hosts[3].child,full);
+  assert.equal(full.loop,true);
+  assert.equal(full.currentTime,16);
+  assert.equal(full.paused,false);
+});
+
+test('a missing opening clip falls through to the full cover at the beginning',()=>{
+  const app=setup(undefined,true,3,[],false,true);
+  const poster=app.images[3];
+  poster.setAttribute('loading','eager');
+  Object.assign(poster.dataset,{animationOpening:'/start.mp4',animationStream:'/film.mp4',animationSrc:'/film.avif'});
+  app.intersect([3],1);
+  app.requests[0].img.onerror();
+  assert.equal(app.requests[1].src,'/film.mp4');
+  const full=app.requests[1].img;
+  full.onplaying();
+  assert.equal(app.hosts[3].child,full);
+  assert.ok(full.loop && !full.paused);
+});
+
+function galleryStream(href = '/images/research/plate_transolver_workflow.gif', reduce = false) {
+  const app = setup(undefined, true, 3, [], reduce);
+  const host = app.hosts[3], poster = app.images[3], classes = new Set();
+  const closest = poster.closest.bind(poster);
+  poster.closest = selector => selector === '.research-card > a[href]' ? host : closest(selector);
+  poster.dataset.animationSrc = '/images/research/plate_transolver_workflow.display-motion.avif';
+  poster.dataset.animationCompact = '/images/research/plate_transolver_workflow.inline-864.avif';
+  poster.clientWidth = 640;
+  host.getAttribute = name => name === 'href' ? href : null;
+  host.classList = { add: key => classes.add(key), remove: key => classes.delete(key) };
+  host.appendChild = video => { host.overlay = video; };
+  let start;
+  app.window.setTimeout = (fn, ms) => { assert.equal(ms, 90); start = fn; return 1; };
+  app.window.clearTimeout = () => { start = null; };
+  function enter() {
+    app.intersect([3], 1);
+    if (start) { start(); start = null; }
+    const video = app.requests[0].img;
+    video.animate = (_, options) => { video.fade = options; };
+    video.load = () => { video.released = !video.src; };
+    video.remove = () => { delete host.overlay; };
+    return video;
+  }
+  return {app, host, poster, classes, enter};
+}
+
+test('visible long CV workflows stream once over their original reader image and resume in place', () => {
+  for (const reduce of [false, true]) {
+    const {app, host, poster, classes, enter} = galleryStream(undefined, reduce);
+    const original = {...poster.dataset};
+    poster.finish();
+    app.intersect([3], 2);
+    app.intersect([3], 1);
+    app.intersect([3], 1, false);
+    assert.equal(app.requests.length, 0);
+    assert.equal(app.hints.length, 0);
+    const video = enter();
+    assert.equal(video.src, '/images/research/plate_transolver_workflow.seek.mp4');
+    assert.ok(video.muted && video.playsInline && video.loop);
+    assert.equal(video.getAttribute('aria-hidden'), 'true');
+    assert.equal(host.overlay, undefined);
+    video.onplaying();
+    assert.ok(classes.has('research-card__stream'));
+    assert.equal(host.overlay, video);
+    assert.equal(host.child, poster);
+    assert.equal(poster.src, '/preview-poster.webp');
+    assert.deepEqual(poster.dataset, original);
+    assert.equal(video.fade?.duration, reduce ? undefined : 240);
+    video.currentTime = 41;
+    app.intersect([3], 1, false);
+    assert.ok(video.paused);
+    app.intersect([3], 1);
+    assert.ok(!video.paused);
+    host.closed = true;
+    app.events.toggle({ target: { matches: () => true, open: false } });
+    assert.ok(video.paused);
+    host.closed = false;
+    app.events.toggle({ target: { matches: () => true, open: true, querySelectorAll: () => [poster] } });
+    assert.ok(!video.paused);
+    app.setVisibility('hidden');
+    assert.ok(video.paused);
+    app.setVisibility('visible');
+    assert.ok(!video.paused);
+    assert.equal(video.currentTime, 41);
+    assert.equal(app.requests.length, 1);
+  }
+});
+
+test('CV stream failure releases the video and requests its responsive fallback only when visible', async () => {
+  for (const started of [false, true]) {
+    const {app, host, poster, classes, enter} = galleryStream();
+    const video = enter();
+    if (started) video.onplaying();
+    app.intersect([3], 1, false);
+    video.onerror();
+    assert.ok(video.paused && video.released);
+    assert.equal(host.overlay, undefined);
+    assert.equal(classes.size, 0);
+    assert.equal(host.child, poster);
+    assert.equal(app.requests.length, 1);
+    app.intersect([3], 1);
+    assert.equal(app.requests[1].src, poster.dataset.animationCompact);
+    app.requests[1].img.finish();
+    await Promise.resolve();
+    assert.equal(host.child, app.requests[1].img);
+    assert.equal(app.requests.length, 2);
+  }
+});
+
+test('short CV animations and unrelated links do not request a workflow MP4', () => {
+  for (const path of ['/images/research/a.pdf', 'https://example.org/a.gif', '/other/a.gif']) {
+    const {enter, poster} = galleryStream(path);
+    assert.equal(enter().src, poster.dataset.animationCompact);
+  }
+  const {enter, poster} = galleryStream('/images/research/battery_concentration.gif');
+  poster.dataset.animationSrc = '/images/research/battery_concentration.display-motion.webp';
+  delete poster.dataset.animationCompact;
+  assert.equal(enter().src, poster.dataset.animationSrc);
+});
+
 test('a decoded preview fades the still once and survives cancellation and re-entry', async () => {
   for (const ending of ['onfinish', 'oncancel', 'reduced']) {
     const app = setup(undefined, true, 3, [], ending === 'reduced');

@@ -134,8 +134,17 @@
     if (state.motion) {
       state.motion.fetchPriority = visible ? "high" : "low";
       if (state.stream) {
+        state.motion.preload = visible ? "auto" : "metadata";
         if (!visible) state.motion.pause();
-        else if (state.motion.paused) resumeStream(state, state.motion);
+        else if (state.motion.paused) {
+          if (state.parked) {
+            reserveConnection(state);
+            state.motion.src = state.parked.src;
+            state.motion.currentTime = state.parked.time;
+            state.parked = null;
+          }
+          resumeStream(state, state.motion);
+        }
       }
       return;
     }
@@ -144,9 +153,9 @@
       state.timer = null;
       return;
     }
-    // Skip cards crossed during a fast scroll or a section jump. Never tear
-    // down a started download or replace a playing image on re-entry.
-    if (!state.requested && isAvifWorkflow(state)) {
+    // Start the lead project immediately. Ignore cards crossed in a fast scroll.
+    var leadStream = state.poster.dataset.animationStream && state.poster.getAttribute("loading") === "eager";
+    if (!state.requested && !leadStream && isAvifWorkflow(state)) {
       if (state.timer == null) state.timer = window.setTimeout(function () {
         state.timer = null;
         if (visiblePreview(state) && !state.motion && !state.failed) loadMotion(state);
@@ -182,18 +191,84 @@
       if (error.name !== "AbortError" && state.motion === video) video.onerror();
     });
   }
-  function startStream(state) {
+  // An HTTP/1 connection can remain occupied by a paused range request.
+  // Keep the video element and its position. Release a single idle transfer
+  // only when several would otherwise block a newly visible card.
+  function reserveConnection(current) {
+    var navigation = window.performance?.getEntriesByType?.("navigation")[0];
+    if (navigation && /^(h2|h3)/.test(navigation.nextHopProtocol)) return;
+    var transfers = 0, idle;
+    previewStates.forEach(function (state) {
+      if (state === current || !state.stream || state.parked) return;
+      var ranges=state.motion.buffered;
+      // NETWORK_IDLE can still hold a suspended HTTP/1 response open.
+      if (ranges?.length === 1 && ranges.start(0) === 0 &&
+          ranges.end(0) >= state.motion.duration - 0.01) return;
+      transfers++;
+      if (!idle && state.motion.paused && !visiblePreview(state)) idle = state;
+    });
+    if (!idle || transfers < 4) return;
+    var movie = idle.motion;
+    idle.parked = {src: movie.src, time: movie.currentTime};
+    movie.hidden = true;
+    movie.addEventListener("playing", function () { movie.hidden = false; }, {once: true});
+    movie.removeAttribute("src");
+    movie.load();
+  }
+  // The first 480 frames are copied from the full film at a keyframe boundary.
+  // Let a visitor see those frames while the CDN prepares the 20-minute file.
+  function openCover(state, film) {
+    var intro = document.createElement("video");
     var poster = state.poster;
+    state.motion = intro;
+    intro.muted = intro.playsInline = intro.disablePictureInPicture = true;
+    intro.setAttribute("aria-label", poster.alt);
+    intro.onplaying = function () {
+      if (state.motion !== intro) return;
+      intro.onplaying = null;
+      poster.replaceWith(intro);
+      state.playing = true;
+      syncBackground();
+      film.src = poster.dataset.animationStream;
+      film.currentTime = intro.duration;
+    };
+    intro.onerror = intro.onended = function () {
+      if (state.motion !== intro) return;
+      intro.onerror = intro.onended = intro.onplaying = null;
+      if (!film.src) film.src = poster.dataset.animationStream;
+      else if (intro.error) film.currentTime = intro.currentTime;
+      state.motion = film;
+      if (film.error) film.onerror();
+      else if (visiblePreview(state)) resumeStream(state, film);
+    };
+    intro.src = poster.dataset.animationOpening;
+    resumeStream(state, intro);
+    return intro;
+  }
+  function startStream(state, gallerySource) {
+    var poster = state.poster;
+    if (gallerySource) reserveConnection(state);
     var video = document.createElement("video");
+    var opening;
     state.motion = video;
     state.stream = state.requested = true;
     video.loop = video.muted = video.playsInline = true;
     video.disablePictureInPicture = true;
-    video.setAttribute("aria-label", poster.alt);
+    if (gallerySource) video.setAttribute("aria-hidden", "true");
+    else video.setAttribute("aria-label", poster.alt);
     video.onplaying = function () {
       if (state.motion !== video) return;
       video.onplaying = null;
-      showMotion(state, video);
+      if (gallerySource) {
+        // Leave the original image first so the reader always finds its
+        // dimensions, alt text, poster and fallback sources, even mid-play.
+        state.host.classList.add("research-card__stream");
+        state.host.appendChild(video);
+        if (poster.naturalWidth && video.animate && !reducedMotion) {
+          video.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-in-out" });
+        }
+      } else if (opening?.parentElement) opening.replaceWith(video);
+      else showMotion(state, video);
       state.playing = true;
       syncBackground();
       preloadNearby();
@@ -202,14 +277,28 @@
       if (state.motion !== video) return;
       video.onplaying = video.onerror = null;
       video.pause();
-      if (state.playing) video.replaceWith(poster);
+      if (gallerySource) {
+        // A rejected autoplay can leave a media request running. Release it
+        // before requesting the existing responsive animated image instead.
+        video.removeAttribute("src");
+        video.load();
+        video.remove();
+        state.host.classList.remove("research-card__stream");
+      } else if (state.playing) {
+        (opening?.parentElement ? opening : video).replaceWith(poster);
+      }
       state.motion = null;
       state.stream = false;
       state.playing = false;
       syncBackground();
       updateAnimation(state);
     };
-    video.src = poster.dataset.animationStream;
+    if (!gallerySource && poster.dataset.animationOpening) {
+      video.preload = "auto";
+      opening = openCover(state, video);
+      return;
+    }
+    video.src = gallerySource || poster.dataset.animationStream;
     resumeStream(state, video);
   }
   function loadMotion(state) {
@@ -218,6 +307,16 @@
     if (state.poster.dataset.animationStream && !state.requested) {
       startStream(state);
       return;
+    }
+    // Only the long CV workflows need a streamed preview. Use the reader's
+    // fast-start file and let the browser request just the ranges it needs.
+    if (!state.requested && isAvifWorkflow(state)) {
+      var link = state.poster.closest(".research-card > a[href]");
+      var file = link && link.getAttribute("href");
+      if (/^\/images\/research\/[\w.-]+\.gif$/i.test(file)) {
+        startStream(state, file.replace(/\.gif$/i, ".seek.mp4"));
+        return;
+      }
     }
     // Keep the still visible through the download and first decode. Streaming
     // directly into the card can leave a partially drawn frame on screen.

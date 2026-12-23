@@ -20,10 +20,10 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  const speed=controls.querySelector('#motion-speed');
  const hint=controls.querySelector('#motion-hint');
  const fullscreen=controls.querySelector('#motion-fullscreen');
- let frame,drag,bufferTimer,previewTimer,lastPosition=-1,lastPaint=0,ready=false;
+ let frame,drag,bufferTimer,stallTimer,lastPosition=-1,lastPaint=0,ready=false;
  const stage=container.parentElement;
  let intendedPlay=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- let fileURL,request,startTimer,attempt=0;
+ let retryAt=null,retried=false;
  function sizeStage(){
   const width=movie.videoWidth||entry.originalWidth||1080;
   const height=movie.videoHeight||entry.originalHeight||width*9/16;
@@ -38,10 +38,18 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  window.addEventListener('resize',sizeStage,{signal});
  function clearBuffering(){
   clearTimeout(bufferTimer);
+  clearTimeout(stallTimer);
   playbackStatus();
+ }
+ function watchProgress(){
+  clearTimeout(stallTimer);
+  stallTimer=setTimeout(()=>{
+   if(!ready||movie.seeking||movie.readyState<3)playbackStatus('Still loading…',true);
+  },15000);
  }
  function showBuffering(){
   clearTimeout(bufferTimer);
+  watchProgress();
   bufferTimer=setTimeout(()=>{
    if(ready&&!drag&&(movie.seeking||movie.readyState<3))playbackStatus('Buffering…');
   },400);
@@ -91,6 +99,7 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  }
  function play(){
   if(!ready||!intendedPlay||drag||movie.seeking||!movie.paused||signal.aborted)return;
+  if(movie.readyState<3){showBuffering();return;}
   movie.play().catch(error=>{
    if(signal.aborted||drag||!movie.paused||error.name==='AbortError')return;
    intendedPlay=false;transport(false);
@@ -125,17 +134,15 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   drag.target=t;
   paint(t);
   showHint(t/movie.duration);
-  clearTimeout(previewTimer);
-  // Never stack decoder work while the pointer is moving quickly.
+  // Preview cached frames only. A drag across the timeline should result in
+  // one remote seek on release, not a succession of abandoned range requests.
   const buffered=movie.buffered;
   for(let i=0;i<buffered.length;i++){
    if(buffered.start(i)<=t&&t<buffered.end(i)&&!movie.seeking)return seek(t);
   }
-  previewTimer=setTimeout(()=>seek(t),150);
  }
  function finishDrag(event){
   if(!drag||(event.pointerId!=null&&event.pointerId!==drag.id))return;
-  clearTimeout(previewTimer);
   const {target}=drag;
   drag=null;
   hint.hidden=true;
@@ -150,6 +157,7 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  transport(false);
  slider.value='0';
  slider.style.setProperty('--progress','0%');
+ slider.style.setProperty('--buffered','none');
  slider.removeAttribute('aria-valuetext');
  speed.value='1';
  total.textContent='Loading…';
@@ -157,14 +165,24 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  for(const button of [back,forward])button.querySelector('text').textContent='';
  controls.hidden=false;
 
+ function updateBuffered(){
+  if(!(movie.duration>0&&Number.isFinite(movie.duration)))return;
+  const ranges=movie.buffered,stops=[];
+  for(let i=0;i<ranges.length;i++){
+   const from=(ranges.start(i)/movie.duration*100).toFixed(2)+'%';
+   const to=(ranges.end(i)/movie.duration*100).toFixed(2)+'%';
+   stops.push('transparent '+from,'var(--loaded) '+from+' '+to,'transparent '+to);
+  }
+  slider.style.setProperty('--buffered',stops.length?'linear-gradient(to right,'+stops.join(',')+')':'none');
+ }
  function prepared(){
-  if(ready||!fileURL)return;
+  if(movie.seeking||movie.readyState<3||retryAt!==null)return;
+  clearBuffering();
+  if(ready){play();return;}
   if(!(movie.duration>0&&Number.isFinite(movie.duration)))return fallback();
-  clearTimeout(startTimer);
   ready=true;
   sizeStage();
   controls.removeAttribute('aria-busy');
-  clearBuffering();
   const jump=movie.duration<10?1:5;
   jumpButton(back,-jump);jumpButton(forward,jump);
   slider.max=String(movie.duration);
@@ -172,13 +190,33 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   elapsed.textContent='';
   reveal(movie);
   enable(true);
+  updateBuffered();
   sync();
   play();
  }
- movie.addEventListener('canplay',prepared,{once:true,signal});
- movie.addEventListener('loadeddata',prepared,{once:true,signal});
+ movie.addEventListener('canplay',prepared,{signal});
+ movie.addEventListener('progress',()=>{
+  updateBuffered();
+  if(!ready||movie.seeking||movie.readyState<3)watchProgress();
+ },{signal});
+ movie.addEventListener('loadedmetadata',()=>{
+  if(retryAt===null)return;
+  const t=retryAt;
+  retryAt=null;
+  movie.playbackRate=Number(speed.value);
+  if(t>0)movie.currentTime=clamp(t);
+ },{signal});
  movie.addEventListener('click',togglePlay,{signal});
- movie.addEventListener('error',fallback,{once:true,signal});
+ movie.addEventListener('error',()=>{
+  // Retry a dropped connection once at the requested timestamp. A missing
+  // or unsupported MP4 can use the original animated image immediately.
+  if(movie.error?.code!==2||retried)return fallback();
+  retried=true;
+  retryAt=movie.currentTime;
+  playbackStatus('Reconnecting…');
+  watchProgress();
+  movie.load();
+ },{signal});
  movie.addEventListener('play',()=>transport(true),{signal});
  movie.addEventListener('playing',()=>{clearBuffering();cancelAnimationFrame(frame);tick();},{signal});
  movie.addEventListener('pause',()=>{
@@ -190,10 +228,11 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  movie.addEventListener('seeking',showBuffering,{signal});
  movie.addEventListener('seeked',()=>{
   if(movie.seeking||drag)return;
-  clearBuffering();sync();play();
+  updateBuffered();
+  if(movie.readyState<3){showBuffering();return;}
+  prepared();sync();
   if(!movie.paused){cancelAnimationFrame(frame);tick();}
  },{signal});
- movie.addEventListener('canplay',clearBuffering,{signal});
  movie.addEventListener('timeupdate',sync,{signal});
  toggle.addEventListener('click',togglePlay,{signal});
  speed.addEventListener('change',()=>{movie.playbackRate=Number(speed.value);},{signal});
@@ -250,52 +289,13 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   if(!event.repeat)togglePlay();
  },{signal});
 
- // Only the open reader downloads a film. XHR provides byte progress and a
- // browser-managed Blob without building a second 90 MB copy in JavaScript.
- // A seek now reads the local file, independent of HTTP range latency.
- function download(){
-  if(signal.aborted)return;
-  const xhr=request=new XMLHttpRequest();
-  xhr.open('GET',entry.file.replace(/\.gif$/i,'.seek.mp4'));
-  xhr.responseType='blob';
-  function watch(){
-   clearTimeout(startTimer);
-   startTimer=setTimeout(()=>playbackStatus('Still loading…',true),15000);
-  }
-  function failed(){
-   if(signal.aborted||request!==xhr)return;
-   if(attempt++===0){
-    playbackStatus('Retrying video…');
-    download();
-   }else fallback();
-  }
-  watch();
-  xhr.onprogress=event=>{
-   if(signal.aborted||request!==xhr)return;
-   watch();playbackStatus();
-   if(!event.lengthComputable||!event.total)return;
-   const percent=Math.min(100,Math.floor(100*event.loaded/event.total))+'%';
-   total.textContent='Loading '+percent;
-   slider.style.setProperty('--progress',percent);
-  };
-  xhr.onerror=xhr.ontimeout=failed;
-  xhr.onload=()=>{
-   if(signal.aborted||request!==xhr)return;
-   if(xhr.status!==200||!xhr.response?.size)return failed();
-   total.textContent='Preparing…';
-   fileURL=URL.createObjectURL(xhr.response);
-   request=null;
-   movie.src=fileURL;
-   movie.load();
-  };
-  xhr.send();
- }
- download();
+ // These fast-start MP4s have the index at the front. Let the media stack
+ // fetch ranges and reuse its cache instead of waiting for a complete Blob.
+ watchProgress();
+ movie.src=entry.file.replace(/\.gif$/i,'.seek.mp4');
  return ()=>{
   controller.abort();
-  request?.abort();
-  clearTimeout(startTimer);
-  clearTimeout(previewTimer);
+  clearTimeout(stallTimer);
   clearTimeout(bufferTimer);
   cancelAnimationFrame(frame);
   if(document.fullscreenElement&&document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{});
@@ -305,6 +305,5 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   movie.pause();
   movie.removeAttribute('src');
   movie.load();
-  if(fileURL)URL.revokeObjectURL(fileURL);
  };
 }

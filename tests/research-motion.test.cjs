@@ -4,11 +4,11 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../research-viewer/motion.js'),'utf8')
  .replace('export function','function');
 
-function setup({pending=false}={}){
+function setup(){
  const nodes=new Map(),timers=new Map(),seeks=[],notices=[];
  function node(){
   return Object.assign(new EventTarget(),{
-   dataset:{},style:{setProperty(){}},classList:{remove(){}},
+   dataset:{},style:{setProperty(key,value){this[key]=value;}},classList:{remove(){}},
    setAttribute(name,value){this[name]=value;},removeAttribute(name){delete this[name];},
    querySelector(key){if(!nodes.has(key))nodes.set(key,node());return nodes.get(key);},
    fire(type,extra={}){this.dispatchEvent(Object.assign(new Event(type),extra));}
@@ -19,29 +19,21 @@ function setup({pending=false}={}){
  document.createElement=()=>movie;
  let time=0;
  Object.defineProperty(movie,'currentTime',{get(){return time;},set(t){seeks.push(t);time=t;}});
- Object.assign(movie,{duration:140,paused:true,buffered:{length:1,start:()=>0,end:()=>5},
+ Object.assign(movie,{duration:140,paused:true,readyState:3,buffered:{length:1,start:()=>0,end:()=>5},
   play(){this.paused=false;this.fire('play');return Promise.resolve();},
-  pause(){this.paused=true;this.fire('pause');},load(){}});
- const downloads=[],revoked=[];
- class Download{
-  open(method,url){this.url=url;}
-  send(){downloads.push(this);}
-  complete(status=200){this.status=status;this.response={size:100};this.onload();}
-  abort(){this.aborted=true;}
- }
+  pause(){this.paused=true;this.fire('pause');},loads:0,load(){this.loads++;time=0;this.paused=true;}});
+ const fallbacks=[],reveals=[];
  const attach=vm.runInNewContext(source+';attachMotion',{
   document,window,AbortController,cancelAnimationFrame(){},requestAnimationFrame(){},performance,
-  XMLHttpRequest:Download,URL:{createObjectURL:()=>'blob:movie',revokeObjectURL:url=>revoked.push(url)},
   setTimeout(fn,ms){timers.set(fn,ms);return fn;},clearTimeout:fn=>timers.delete(fn)
  });
  const stop=attach({entry:{file:'/images/research/test.gif'},container:Object.assign(node(),{parentElement:node()}),controls,
-  playbackStatus:(...args)=>notices.push(args),reveal(){},fallback:assert.fail});
+  playbackStatus:(...args)=>notices.push(args),reveal:v=>reveals.push(v),fallback:()=>fallbacks.push(true)});
  const seek=nodes.get('#motion-seek'),toggle=nodes.get('#motion-toggle'),hint=nodes.get('#motion-hint');
  const tick=delay=>{for(const [fn,ms] of timers)if(ms<=delay){timers.delete(fn);fn();}};
  const drag=()=>seek.fire('pointerdown',{button:0,isPrimary:true,pointerId:1});
  const move=t=>{seek.valueAsNumber=t;seek.fire('input');};
- if(!pending)downloads[0].complete();
- return {window,movie,stop,seek,toggle,hint,tick,drag,move,seeks,notices,downloads,revoked,controls};
+ return {window,movie,stop,seek,toggle,hint,tick,drag,move,seeks,notices,fallbacks,reveals,controls};
 }
 
 test('long drags update the displayed time without opening a range on every move',()=>{
@@ -63,14 +55,15 @@ test('long drags update the displayed time without opening a range on every move
  app.stop();
 });
 
-test('buffered frames seek immediately, resting previews once, and release respects pause',()=>{
+test('only buffered frames preview during a drag, and release respects pause',()=>{
  const app=setup();
  app.movie.fire('canplay');app.toggle.fire('click');
  app.drag();app.move(2);app.move(72);app.move(48);
  assert.deepEqual(app.seeks,[2]);
- app.tick(150);
- assert.deepEqual(app.seeks,[2,48]);
+ app.tick(1500);
+ assert.deepEqual(app.seeks,[2]);
  app.window.fire('blur');
+ assert.deepEqual(app.seeks,[2,48]);
  assert.equal(app.movie.paused,true);
  app.move(100); // No pointer held, e.g. keyboard or assistive technology.
  assert.deepEqual(app.seeks,[2,48,100]);
@@ -79,26 +72,30 @@ test('buffered frames seek immediately, resting previews once, and release respe
  assert.deepEqual(app.seeks,[2,48,100]);
 });
 
-test('a slow download does not play or seek until the full MP4 and a decoded frame are available',()=>{
- const app=setup({pending:true});
+test('play the original MP4 from its first playable range, never from a full-file Blob',()=>{
+ const app=setup();
+ assert.equal(app.movie.src,'/images/research/test.seek.mp4');
+ app.movie.readyState=2;
  assert.equal(app.toggle.disabled,true);
  assert.equal(app.seek.disabled,true);
  app.tick(15000);assert.equal(app.notices.at(-1)[1],true);
- assert.equal(app.downloads[0].url,'/images/research/test.seek.mp4');
- app.downloads[0].onprogress({loaded:40,total:100,lengthComputable:true});
+ app.movie.fire('progress');app.movie.fire('loadeddata');
  app.toggle.fire('click');app.move(11);
- assert.equal(app.movie.src,undefined);
  assert.equal(app.movie.paused,true);
  assert.deepEqual(app.seeks,[]);
- app.downloads[0].complete();
- assert.equal(app.movie.src,'blob:movie');
  assert.equal(app.seek.disabled,true);
- app.movie.fire('loadeddata');app.movie.fire('canplay');
+ assert.equal(app.reveals.length,0);
+ app.movie.readyState=3;app.movie.fire('canplay');app.movie.fire('canplay');
+ assert.equal(app.reveals.length,1);
  assert.equal(app.movie.paused,false);
  assert.equal(app.seek.disabled,false);
  assert.deepEqual(app.notices.at(-1),[]);
+ assert.match(app.seek.style['--buffered'],/3\.57%/);
+ app.movie.buffered={length:2,start:i=>i*70,end:i=>i*70+5};
+ app.movie.fire('progress');
+ assert.match(app.seek.style['--buffered'],/50\.00% 53\.57%/);
  app.stop();
- assert.deepEqual(app.revoked,['blob:movie']);
+ assert.equal(app.movie.src,undefined);
 });
 
 test('rapid repeated drags retain play intent until the final seek resolves',()=>{
@@ -119,13 +116,40 @@ test('rapid repeated drags retain play intent until the final seek resolves',()=
  app.stop();
 });
 
-test('retry a failed transfer once and abort it on gallery navigation',()=>{
- const app=setup({pending:true});
- app.downloads[0].complete(503);
- assert.equal(app.downloads.length,2);
+test('a seek waits for the target range, even if seeked precedes canplay',()=>{
+ const app=setup();
+ app.movie.fire('canplay');app.drag();app.move(63);
+ app.movie.readyState=2;app.movie.seeking=true;app.window.fire('pointerup');
+ app.movie.seeking=false;app.movie.fire('seeked');
+ assert.equal(app.movie.paused,true);
+ app.tick(400);
+ assert.equal(app.notices.at(-1)[0],'Buffering…');
+ app.movie.readyState=3;app.movie.fire('canplay');
+ assert.equal(app.movie.paused,false);
+ assert.equal(app.movie.currentTime,63);
  app.stop();
- assert.equal(app.downloads[1].aborted,true);
- app.downloads[1].complete();
+});
+
+test('resume after one network error, then fall back on repeated errors',()=>{
+ const app=setup();
+ app.movie.fire('canplay');app.move(43);
+ app.movie.error={code:2};app.movie.fire('error');
+ assert.equal(app.movie.loads,1);
+ app.movie.fire('loadedmetadata');app.movie.fire('canplay');
+ assert.equal(app.movie.currentTime,43);
+ assert.equal(app.movie.paused,false);
+ app.movie.fire('error');
+ assert.equal(app.fallbacks.length,1);
+ app.stop();
+});
+
+test('abort pending playback on gallery navigation and ignore late events',()=>{
+ const app=setup();
+ app.stop();
+ app.movie.fire('canplay');app.movie.fire('error');app.tick(15000);
+ assert.equal(app.movie.loads,1);
+ assert.equal(app.reveals.length,0);
+ assert.equal(app.fallbacks.length,0);
  assert.equal(app.movie.src,undefined);
  assert.equal(app.controls.hidden,true);
 });
