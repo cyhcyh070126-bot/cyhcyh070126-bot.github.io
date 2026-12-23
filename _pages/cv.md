@@ -49,7 +49,7 @@ Current Research
 
 - Hybrid Finite Element–Neural Operator Solvers based on Non-Overlapping Domain Decomposition
 - Neural Operator Learning for Subdomain Stress Prediction
-- Iterative Exchange of Interface Forces and Displacements
+- Neumann–Dirichlet Coupling via Interface Forces and Displacements
 - Shared Neural Operators for 3D Fiber-Reinforced Composites
 
 <h1 id="research-projects"><span id="research-experience">Research Projects</span></h1>
@@ -68,7 +68,7 @@ Current Research
 - **Non-Overlapping Domain Decomposition:** Used FEM to solve the outer subdomain and a neural operator to predict stress fields in the inner subdomain, coupling the two through a shared interface.
 - **GPU-accelerated Data Generation:** Generated paired training data by sampling interface displacement fields with Gaussian random fields and computing the corresponding subdomain stress fields using JAX-FEM.
 - **Neural Operator Training:** Trained Transolver models in JAX on the paired data to map interface displacement fields to subdomain stress fields, using a separate model with independently trained weights for each stress component.
-- **Iterative Interface Coupling:** Assembled interface reaction forces from neural-operator stress predictions and applied them to the outer FEM subdomain. The FEM solve updated interface displacements, which were returned to the neural operator for the next iteration. Used IQN-ILS to accelerate convergence of the interface coupling between FEM and Transolver.
+- **Iterative Interface Coupling:** Implemented Neumann–Dirichlet coupling for the cylinder and bracket. The outer FEM solver computed interface displacements from applied forces. Transolver used these displacements as boundary conditions to predict stresses at Gauss points. Assembled interface reactions from these stresses and used IQN-ILS to accelerate the force update.
 
 **Ongoing 3D Composite Extension:** We are extending the hybrid solver to a 100-fiber composite with non-overlapping fiber and matrix subdomains. FEM solves the matrix subdomain. Each neural operator takes a fiber’s interface displacement field as input and predicts one stress component. The same operator is reused for that component across all 100 fibers. The two solvers exchange interface forces and displacements iteratively. We apply periodic boundary conditions to eliminate fiber-end effects.<br>
 See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).

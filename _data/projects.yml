@@ -11,11 +11,13 @@
   preview_caption: Plate → Cylinder → Bracket → Fiber-Reinforced Composite
   status: Ongoing
   description: >-
-    Combines finite elements with Transolver models trained on GPU-accelerated
-    JAX-FEM simulations. For the plate, the model predicts displacements inside
-    a subdomain from displacements along its boundary. In the other three cases,
-    the models predict stresses at Gauss points. The finite element solver uses
-    the resulting nodal forces to update interface displacements at each coupling step.
+    GPU-accelerated JAX-FEM simulations provide training data for Transolver.
+    For the plate, the model predicts interior displacements from boundary data.
+    For the cylinder and bracket, a Neumann–Dirichlet iteration couples
+    non-overlapping subdomains. The FEM solver computes interface displacements
+    from nodal forces. Transolver uses these displacements to predict stresses
+    at Gauss points. The solver assembles new interface forces from these
+    stresses. In the composite, six shared models predict stresses in all 100 fibers.
   research_url: /cv/#fem-neural-operator
   slides_url: /slides/current-research/
   slides_cover: /slides/current-research/assets/slide-04.svg
