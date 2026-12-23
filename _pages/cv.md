@@ -65,10 +65,10 @@ Current Research
   </div>
 </div>
 
-- **Non-Overlapping Domain Decomposition:** Divided the domain into two subdomains with a shared interface. Used the finite element method (FEM) in the outer region and a neural operator to predict stresses in the inner region.
-- **GPU-accelerated Data Generation:** Sampled interface displacements from Gaussian random fields. Built training pairs by matching each sample with the corresponding stress field computed by JAX-FEM in the inner subdomain.
-- **Neural Operator Training:** Trained separate Transolver models in JAX. Each model independently maps displacements on the interface to a single component of the stress field at Gauss points.
-- **Iterative Interface Coupling:** Implemented a Neumann–Dirichlet Schwarz iteration for the cylinder and bracket. The FEM solver computed interface displacements from the applied forces and passed them to Transolver. Computed nodal reactions from the predicted Gauss-point stresses and used IQN-ILS to accelerate the force update.
+- **Non-Overlapping Domain Decomposition:** Used a neural operator to predict stresses in the inner subdomain and FEM to solve the outer subdomain. The two solvers exchange displacements and forces at the interface.
+- **GPU-accelerated Data Generation:** Drew samples of interface displacements from Gaussian random fields. Paired each sample with the corresponding subdomain stress field computed by JAX-FEM.
+- **Neural Operator Training:** Trained independent Transolver models in JAX for the different stress components. Each model predicts one component of the stress field within the subdomain from the prescribed interface displacements.
+- **Iterative Interface Coupling:** Implemented a non-overlapping Schwarz iteration with Neumann–Dirichlet transmission conditions for the cylinder and bracket. At each step, FEM computed displacements from interface forces and Transolver predicted Gauss-point stresses from those displacements. The solver assembled the nodal reactions from these stresses and used IQN-ILS to accelerate the force updates.
 
 **Ongoing 3D Composite Extension:** We are extending the hybrid solver to a 100-fiber composite with non-overlapping fiber and matrix subdomains. We use FEM for the matrix. Each neural operator predicts one stress component from the displacements on a fiber’s surface. All 100 fibers share the same set of operators. The two solvers exchange forces and displacements at each iteration. Periodic boundary conditions prevent artificial effects at the fiber ends.<br>
 See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
@@ -445,7 +445,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
 - **Automated Simulation and Data Generation:** Generated polycrystalline NMC microstructures for automated MATLAB–COMSOL simulations. Saved 25 frames per field, pairing lithium concentration and von Mises stress images at each time step.
 - **Conditional ConvLSTM Prediction:** Trained separate conditional ConvLSTM networks in PyTorch to predict lithium concentration and von Mises stress. Each predicts the next frame from five consecutive field images, a grain orientation map and a C-rate map.
-- **Training Strategy:** Trained each model with a combined MSE–SSIM loss. Scheduled sampling gradually replaced simulated frames with the model’s own predictions in each input window.
+- **Training Strategy:** Trained both models with a combined MSE–SSIM loss. Scheduled sampling gradually increased the share of predicted frames in each input window to help the models learn to predict from their own outputs.
 - **Autoregressive Prediction and Evaluation:** Started with five consecutive COMSOL frames for each field. At each step, dropped the oldest frame and appended the latest prediction to form the next input window. Compared the predicted lithium concentration and von Mises stress fields with the COMSOL sequences to track how errors accumulated over time.
 
 <details class="project-figures" id="convlstm-battery-figures">
@@ -564,9 +564,9 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 </div>
 
 - **Burgers Shock Problem:** Studied how PINNs capture the shock in the 1D inviscid Burgers equation with discontinuous initial data. The analytical solution served as the reference for the shock profile.
-- **Standard PINN:** Trained a PINN in PyTorch without solution labels. Computed the PDE residual at interior points by automatic differentiation and minimized it along with the initial and boundary condition errors.
-- **Artificial-Viscosity PINN:** Trained a second PINN with a fixed artificial-viscosity coefficient in the PDE residual. Examined how this term affected the sharpness of the predicted shock.
-- **Prediction Comparison:** Compared both PINNs against the analytical solution. Measured the shock location, transition width, relative <i>L</i><sup>2</sup> error, and maximum pointwise error.
+- **Standard PINN:** Used automatic differentiation in PyTorch to evaluate the PDE residual. Trained a physics-informed neural network on the residual and the initial and boundary conditions without precomputed solution labels.
+- **Artificial-Viscosity PINN:** Added a fixed artificial-viscosity term to the PDE residual and trained a second PINN to study its effect on the transition across the shock.
+- **Prediction Comparison:** Compared the predictions of both PINNs with the analytical inviscid solution. For each model, measured the shock location, transition width, relative <i>L</i><sup>2</sup> error, and maximum pointwise error.
 
 <details class="project-figures" id="burgers-pinn-figures">
   <summary aria-controls="burgers-pinn-figure-content" aria-describedby="burgers-pinn"><span class="project-figures__show">Show figures</span><span class="project-figures__hide">Hide figures</span><span class="project-figures__count"></span></summary>
@@ -640,10 +640,10 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
   </div>
 </div>
 
-- **Instruction Dataset Construction:** Developed instruction datasets from textbooks and technical literature on mechanics of materials. The examples cover stress analysis, constitutive relations, and theories of failure.
+- **Instruction Dataset Construction:** Built datasets of instructions and responses from textbooks and technical literature on mechanics of materials. The examples cover stress analysis, constitutive relations and theories of failure.
 - **Instruction Fine-Tuning:** Adapted the data loader for mechanics of materials questions and explanations. Fine-tuned Qwen2.5-7B on these instruction datasets with low-rank adaptation (LoRA) on Google Colab.
-- **Local Model Deployment:** Used lower numerical precision and revised the routines for saving and loading checkpoints to run the model locally with limited GPU memory.
-- **Public Release:** Published both datasets, [Material-mechanics](https://huggingface.co/datasets/CYHcyh66/Material-mechanics) and [Material-mechanics-merge](https://huggingface.co/datasets/CYHcyh66/Material-mechanics-merge), on Hugging Face. Released the [fine-tuned model](https://huggingface.co/CYHcyh66/AI_Material_mechanics_assistant) and its [merged version](https://huggingface.co/CYHcyh66/AI_Material_mechanics_assistant_merged) for local inference.
+- **Local Model Deployment:** Reduced numerical precision and updated the routines for saving and loading checkpoints to run the model locally with limited GPU memory.
+- **Public Release:** Released [Material-mechanics](https://huggingface.co/datasets/CYHcyh66/Material-mechanics) and [Material-mechanics-merge](https://huggingface.co/datasets/CYHcyh66/Material-mechanics-merge) on Hugging Face as instruction–response datasets. Also published the [fine-tuned model](https://huggingface.co/CYHcyh66/AI_Material_mechanics_assistant) and its [merged version](https://huggingface.co/CYHcyh66/AI_Material_mechanics_assistant_merged).
 
 {% assign mechanics_llm = site.data.projects | where: 'id', 'mechanics-llm' | first %}
 {% assign workflow_animation = mechanics_llm.preview | relative_url %}
