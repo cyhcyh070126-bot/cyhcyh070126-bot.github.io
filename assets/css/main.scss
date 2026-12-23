@@ -1418,6 +1418,23 @@ ul + .cv-project {
   margin-inline: auto;
 }
 
+// Each opening animation occupies the same frame as its workflow diagram.
+// Preserve the 16:9 film and let the white canvas absorb the extra width.
+@media (min-width: 901px) {
+  #plate-solver-animation { --workflow-ratio: 3200 / 1407; }
+  #cylinder-solver-animation { --workflow-ratio: 3200 / 1362; }
+  #bracket-solver-animation { --workflow-ratio: 3200 / 1624; }
+  #fiber-solver-animation { --workflow-ratio: 3200 / 1593; }
+
+  #fem-neural-operator-figures .research-gallery--overview [id$="-solver-animation"] img {
+    // Like the workflow's intrinsic ratio, apply this ratio inside the 1px border.
+    box-sizing: content-box;
+    width: calc(100% - 2px) !important;
+    aspect-ratio: var(--workflow-ratio);
+    object-fit: contain;
+  }
+}
+
 .research-card a {
   display: block;
   cursor: zoom-in;
