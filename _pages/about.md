@@ -75,7 +75,7 @@ I am developing GPU-accelerated hybrid finite element–neural operator solvers 
 - **Scientific Machine Learning:** PyTorch, JAX, Neural Operators, PINNs, ConvLSTM, Fine-tuning (LoRA)
 - **Numerical Simulation:** JAX-FEM, FEniCSx, Abaqus, COMSOL Multiphysics
 - **Programming & Tools:** Python, C/C++, MATLAB, Linux, Git, Matplotlib, Origin
-- **Languages:** Mandarin Chinese (native), Cantonese, English
+- **Languages:** Mandarin Chinese (native), Cantonese, English (IELTS 7.0)
 
 Quick Links
 ======
