@@ -568,10 +568,15 @@ body .page-contents__panel a:is(:hover, :focus-visible) {
 .project-list__description {
   margin: 0 0 0.45rem;
   line-height: 1.65;
-  text-align: justify;
-  text-justify: inter-word;
-  text-align-last: left;
+  text-align: left;
   hyphens: none;
+
+  // The full-width layout gives long technical terms enough room to justify.
+  @media (min-width: 1280px) {
+    text-align: justify;
+    text-justify: inter-word;
+    text-align-last: left;
+  }
 }
 
 .project-list__links {

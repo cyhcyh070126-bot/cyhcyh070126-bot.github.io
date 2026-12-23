@@ -11,13 +11,13 @@
   preview_caption: Plate → Cylinder → Bracket → Fiber-Reinforced Composite
   status: Ongoing
   description: >-
-    GPU-accelerated JAX-FEM simulations provide training data for Transolver.
-    For the plate, the model predicts interior displacements from boundary data.
-    For the cylinder and bracket, a Neumann–Dirichlet iteration couples
-    non-overlapping subdomains. The FEM solver computes interface displacements
-    from nodal forces. Transolver uses these displacements to predict stresses
-    at Gauss points. The solver assembles new interface forces from these
-    stresses. In the composite, six shared models predict stresses in all 100 fibers.
+    GPU-accelerated simulations in JAX-FEM generate training data for Transolver.
+    For the plate, the model maps boundary displacements to interior
+    displacements. The cylinder and bracket use a Neumann–Dirichlet iteration to
+    couple two non-overlapping subdomains. At each step, FEM computes interface
+    displacements from nodal forces. Transolver uses the displacements to predict
+    stresses at Gauss points. The solver assembles new interface forces from these
+    stresses. In the composite, six models predict stresses for all 100 fibers.
   research_url: /cv/#fem-neural-operator
   slides_url: /slides/current-research/
   slides_cover: /slides/current-research/assets/slide-04.svg
@@ -36,11 +36,11 @@
   preview_alt: The ConvLSTM prediction workflow for lithium concentration, followed by the corresponding workflow for von Mises stress.
   preview_caption: Lithium concentration → von Mises stress
   description: >-
-    Lithium concentration and von Mises stress in polycrystalline battery materials
-    are predicted by separate conditional ConvLSTM models. Each model uses five
-    consecutive images of its target field, a grain orientation map, and a C-rate
-    map to predict the next frame. Training in PyTorch uses MATLAB–COMSOL
-    simulations and a loss that combines MSE and SSIM.
+    Lithium concentration and von Mises stress in polycrystalline battery
+    materials are modeled with two separate conditional ConvLSTM networks. Each
+    model uses five consecutive images of its target field, a grain orientation
+    map, and a C-rate map to predict the next frame. Training in PyTorch uses
+    MATLAB–COMSOL simulations and a loss that combines MSE and SSIM.
   research_url: /cv/#convlstm-battery
   repository: https://github.com/cyhcyh070126-bot/convlstm-battery-field-prediction#readme
   slides_url: /slides/previous-research/?project=convlstm-battery
@@ -79,10 +79,10 @@
   preview_alt: Animated workflow from instruction dataset preparation and LoRA fine-tuning to model release and worked mechanics examples.
   preview_caption: Dataset preparation, LoRA fine-tuning, and mechanics Q&A
   description: >-
-    Adapts Qwen2.5-7B for question answering and concept explanation in mechanics
-    of materials through LoRA fine-tuning on Google Colab. Uses curated
-    instruction–response examples from textbooks and technical literature,
-    with datasets and fine-tuned models released on Hugging Face.
+    Qwen2.5-7B was fine-tuned with LoRA on Google Colab to answer questions and
+    explain concepts in mechanics of materials. Training used instruction–response
+    examples curated from textbooks and technical literature. The datasets and the
+    resulting models are available on Hugging Face.
   research_url: /cv/#mechanics-llm
   repository: https://huggingface.co/CYHcyh66
   repository_label: Hugging Face
