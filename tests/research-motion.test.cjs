@@ -247,7 +247,7 @@ test('each seekable movie has a matching WebP timeline and range index',()=>{
  }
 });
 
-test('a hung request cannot block a return to buffered frames or cause their re-download',async()=>{
+test('a hung request cannot block buffered frames, including a return to the end of a loop',async()=>{
  const moduleText=fs.readFileSync(path.join(__dirname,'../research-viewer/segments.js'),'utf8');
  const movie=Object.assign(new EventTarget(),{paused:false,currentTime:0,readyState:3});
  const track=Object.assign(new EventTarget(),{
@@ -256,6 +256,8 @@ test('a hung request cannot block a return to buffered frames or cause their re-
  });
  class Source extends EventTarget{
   static isTypeSupported(){return true;}
+  readyState='open';
+  endOfStream(){this.readyState='ended';}
   addSourceBuffer(){return track;}
  }
  const index={duration:50,segments:Array.from({length:50},(_,i)=>[i,100+i,'']),init:'',end:150};
@@ -263,6 +265,7 @@ test('a hung request cannot block a return to buffered frames or cause their re-
  const start=vm.runInNewContext(moduleText.replace('export function','function')+';startStream',{
   MediaSource:Source,performance,setTimeout,clearTimeout,AbortController,atob,
   URL:{revokeObjectURL(){},createObjectURL(source){
+   movie.source=source;
    movie.open=()=>source.dispatchEvent(new Event('sourceopen'));return 'blob:movie';
   }},
   fetch:async(url,options)=>{
@@ -280,6 +283,15 @@ test('a hung request cannot block a return to buffered frames or cause their re-
  const before=requests.length;
  player.seek(1.5);
  assert.equal(requests.at(-1).signal.aborted,true);
+ assert.equal(requests.length,before);
+ // A previously downloaded ending remains playable after an earlier append
+ // has opened the MediaSource again.
+ track.buffered={length:2,start:i=>i?49:0,end:i=>i?50:6};
+ player.seek(49);
+ assert.equal(movie.source.readyState,'ended');
+ movie.source.readyState='open';
+ track.dispatchEvent(new Event('updateend'));
+ assert.equal(movie.source.readyState,'ended');
  assert.equal(requests.length,before);
  player.stop();
 });

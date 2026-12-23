@@ -16,6 +16,13 @@ export function startStream(movie,url,indexUrl,onFallback){
   }
   return false;
  }
+ // Appending an earlier range reopens a previously ended MediaSource.
+ // Re-signal the end even when the last frame came from a previous seek.
+ function closeIfComplete(){
+  if(source.readyState==='open'&&!track.updating&&buffered(index.segments.length-1)){
+   source.endOfStream();
+  }
+ }
  function cancel(){
   active?.controller.abort();
   active=null;
@@ -77,7 +84,7 @@ export function startStream(movie,url,indexUrl,onFallback){
   }
   if(active!==job)return;
   active=null;
-  if(last===index.segments.length&&source.readyState==='open')source.endOfStream();
+  closeIfComplete();
  }
  function seek(at,force=false,background=false){
   if(!track||signal.aborted||source.readyState==='closed')return;
@@ -89,7 +96,8 @@ export function startStream(movie,url,indexUrl,onFallback){
   const target=i;
   while(i<count&&buffered(i))i++;
   if(active&&(force||active.next!==i))cancel();
-  if(active||i===count||time(i)>at+10)return;
+  if(i===count){closeIfComplete();return;}
+  if(active||time(i)>at+10)return;
   if(i>target&&!force){
    // Give a rapid series of cached seeks time to settle before reading
    // further ahead. Never defer the data needed for the current frame.
@@ -119,6 +127,7 @@ export function startStream(movie,url,indexUrl,onFallback){
   if(signal.aborted)return;
   track=source.addSourceBuffer(index.mime);
   track.addEventListener('error',fallback,{signal});
+  track.addEventListener('updateend',()=>{if(!active)closeIfComplete();},{signal});
   source.duration=index.duration;
   await append(bytes(index.init));
   if(signal.aborted)return;
