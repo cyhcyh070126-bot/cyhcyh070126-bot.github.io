@@ -33,7 +33,7 @@ Academic Background
 
 - Visiting Research Intern, Department of Civil and Systems Engineering
 - Jan. 2026 – Present <span style="margin-inline-start: min(4px, 0.7vw); white-space: nowrap">(On-site: Jul–Sep 2026)</span>
-- Research Focus: Operator Learning for Solid Mechanics
+- Research Focus: Operator Learning and Schwarz Methods for Solid Mechanics
 
 Research Interests
 ======
