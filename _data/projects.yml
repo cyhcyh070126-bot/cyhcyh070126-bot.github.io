@@ -6,8 +6,8 @@
   preview_poster: /images/research/plate_transolver_workflow.poster.webp
   preview_width: 960
   preview_height: 540
-  preview_alt: Four complete FEM–neural operator workflows for a plate, a cylinder, a bracket and a composite with 100 fibers.
-  preview_caption: Plate → Cylinder → Bracket → 100 fibers
+  preview_alt: Four FEM–neural operator workflows for a plate, a cylinder, a bracket and a unidirectional composite reinforced with 100 parallel fibers.
+  preview_caption: Plate → Cylinder → Bracket → Fiber-Reinforced Composite
   status: Ongoing
   description: >-
     Combines finite elements with Transolver models trained on GPU-accelerated
