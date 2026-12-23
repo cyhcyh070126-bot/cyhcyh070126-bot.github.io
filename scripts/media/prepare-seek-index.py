@@ -1,10 +1,10 @@
-"""Index video-only reader MP4s for exact range seeks without duplicating their media.
+"""Index video-only reader MP4s and pack a small, original-quality opening.
 
 Run python scripts/media/prepare-seek-index.py --previews [--ffmpeg PATH] [--ffprobe PATH] [stem ...].
 Regenerate the index and thumbnail sheet whenever a .seek.mp4 rendition changes.
 """
 import argparse
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from fractions import Fraction
 import json
 import math
@@ -48,6 +48,23 @@ def probe(tool, source, data=None):
 
 def encode(data):
     return b64encode(data).decode("ascii")
+
+
+def save_index(dest, index, original):
+    """The first few GOPs can play while a cold CDN fetches the larger MP4."""
+    if len(original) != index["size"]:
+        raise ValueError(f"{dest.stem}: stale seek index")
+    if index["duration"] >= 30:
+        segments = index["segments"]
+        seconds = min(9, 3 + math.ceil(len(original) / (16 * 1024**2)))
+        stop = next(i for i, row in enumerate(segments) if row[0] >= seconds)
+        opening = bytearray()
+        for i, (_, offset, header) in enumerate(segments[:stop]):
+            opening.extend(b64decode(header))
+            opening.extend(original[offset:segments[i + 1][1]])
+        dest.with_suffix(".m4s").write_bytes(opening)
+        index["opening"] = stop
+    dest.write_text(json.dumps(index, separators=(",", ":")), encoding="ascii")
 
 
 def preview(source, dest, duration, stream, ffmpeg):
@@ -116,7 +133,7 @@ def build(source, args):
     index = {"mime": f'video/mp4; codecs="avc1.{codec}"', "duration": duration,
              "size": len(original), "init": encode(init), "segments": segments, "end": end}
     dest = OUTPUT / (name + ".json")
-    dest.write_text(json.dumps(index, separators=(",", ":")), encoding="ascii")
+    save_index(dest, index, original)
     if args.previews:
         preview(source, dest.with_suffix(".webp"), duration, stream, args.ffmpeg)
     print(name, len(segments), "segments", len(packets), "frames", dest.stat().st_size, "bytes", flush=True)
@@ -127,10 +144,17 @@ if __name__ == "__main__":
     parser.add_argument("--ffmpeg", default="ffmpeg")
     parser.add_argument("--ffprobe", default="ffprobe")
     parser.add_argument("--previews", action="store_true", help="Rebuild timeline thumbnail sheets too")
+    parser.add_argument("--openings-only", action="store_true", help="Use matching existing indices without remuxing")
     parser.add_argument("names", nargs="*")
     args = parser.parse_args()
     files = {p.name.removesuffix(".seek.mp4"): p for p in sorted(MEDIA.glob("*.seek.mp4"))}
     for name in args.names or files:
         if name not in files:
             parser.error(f"Unknown movie name {name!r}")
-        build(files[name], args)
+        if args.openings_only:
+            dest = OUTPUT / (name + ".json")
+            index = json.loads(dest.read_text(encoding="ascii"))
+            if index["duration"] >= 30:
+                save_index(dest, index, memoryview(files[name].read_bytes()))
+        else:
+            build(files[name], args)

@@ -244,6 +244,16 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   hint.style.left='clamp('+edge+', '+(x*100)+'%, 100% - '+edge+')';
   hint.hidden=false;
  }
+ function previewBuffered(){
+  const t=drag?.target;
+  if(t==null||movie.seeking||retryAt!==null||Math.abs(movie.currentTime-t)<.001)return;
+  // Preview cached frames only. A drag across the timeline should result in
+  // one remote seek on release, not a succession of abandoned range requests.
+  const buffered=movie.buffered;
+  for(let i=0;i<buffered.length;i++){
+   if(buffered.start(i)<=t&&t<buffered.end(i))return seek(t);
+  }
+ }
  function scrub(){
   if(!ready)return;
   const t=clamp(slider.valueAsNumber);
@@ -251,12 +261,7 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   drag.target=t;
   paint(t,true);
   showHint(t/duration);
-  // Preview cached frames only. A drag across the timeline should result in
-  // one remote seek on release, not a succession of abandoned range requests.
-  const buffered=movie.buffered;
-  for(let i=0;i<buffered.length;i++){
-   if(buffered.start(i)<=t&&t<buffered.end(i)&&!movie.seeking&&retryAt===null)return seek(t);
-  }
+  previewBuffered();
  }
  function finishDrag(event){
   if(!drag||(event.pointerId!=null&&event.pointerId!==drag.id))return;
@@ -359,7 +364,10 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  movie.addEventListener('waiting',()=>{cancelAnimationFrame(frame);showBuffering();},{signal});
  movie.addEventListener('seeking',showBuffering,{signal});
  movie.addEventListener('seeked',()=>{
-  if(movie.seeking||drag)return;
+  if(movie.seeking)return;
+  // While one picture was decoding the thumb may have moved many times.
+  // Follow only the latest buffered destination, even if the finger stopped.
+  if(drag)return previewBuffered();
   updateBuffered();
   checkPicture();
   if(!intendedPlay&&movie.readyState>=2)return;
@@ -435,7 +443,7 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  }
  // Unsupported browsers retain the fast-start MP4 and its native byte ranges.
  if(startStream&&name){
-  try{stream=startStream(movie,url,'/assets/seek-previews/'+name+'.json',nativePlayback);}
+  try{stream=startStream(movie,url,'/assets/seek-previews/'+name+'.json',nativePlayback,updateBuffered);}
   catch{nativePlayback();}
  }else nativePlayback();
  return ()=>{

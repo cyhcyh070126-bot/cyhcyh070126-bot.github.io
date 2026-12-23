@@ -72,6 +72,25 @@ test('only buffered frames preview during a drag, and release respects pause',()
  assert.deepEqual(app.seeks,[2,48,100]);
 });
 
+test('a drag catches up to the latest cached target after a slow frame decodes',()=>{
+ const app=setup();
+ app.movie.fire('canplay');
+ app.drag();app.move(4);
+ app.movie.seeking=true;
+ app.move(65);app.move(2.5);app.move(1);
+ assert.deepEqual(app.seeks,[4]);
+ app.movie.seeking=false;app.movie.fire('seeked');
+ assert.deepEqual(app.seeks,[4,1]);
+ assert.equal(app.movie.paused,true);
+ app.movie.seeking=true;app.move(40);
+ app.movie.seeking=false;app.movie.fire('seeked');
+ assert.deepEqual(app.seeks,[4,1]);
+ app.window.fire('pointerup');
+ assert.deepEqual(app.seeks,[4,1,40]);
+ assert.equal(app.movie.paused,false);
+ app.stop();
+});
+
 test('play the original MP4 from its first playable range, never from a full-file Blob',()=>{
  const app=setup();
  assert.equal(app.movie.src,'/images/research/test.seek.mp4');
@@ -236,6 +255,24 @@ test('each seekable movie has a matching WebP timeline and range index',()=>{
   assert.equal(index.size,fs.statSync(path.join(root,'images/research',name)).size,name);
   assert.equal(index.segments[0][0],0);
   assert.ok(index.end<=index.size);
+  if(index.duration>=30){
+   const opening=fs.readFileSync(file.replace(/\.webp$/,'.m4s'));
+   const fd=fs.openSync(path.join(root,'images/research',name),'r');
+   try{
+    let pos=0;
+    for(let i=0;i<index.opening;i++){
+     const [,offset,encoded]=index.segments[i];
+     const header=Buffer.from(encoded,'base64');
+     const data=Buffer.alloc(index.segments[i+1][1]-offset);
+     assert.equal(fs.readSync(fd,data,0,data.length,offset),data.length);
+     assert.ok(opening.subarray(pos,pos+header.length).equals(header),name);
+     pos+=header.length;
+     assert.ok(opening.subarray(pos,pos+data.length).equals(data),name);
+     pos+=data.length;
+    }
+    assert.equal(pos,opening.length,name);
+   }finally{fs.closeSync(fd);}
+  }
   for(const [i,[time,offset,encoded]] of index.segments.entries()){
    const [next,end]=index.segments[i+1]||[index.duration,index.end];
    const header=Buffer.from(encoded,'base64');
@@ -245,6 +282,72 @@ test('each seekable movie has a matching WebP timeline and range index',()=>{
    assert.equal(header.readUInt32BE(header.length-8),end-offset+8);
   }
  }
+});
+
+test('missing opening, cold jumps and decoder eviction keep exact frames available offline',async()=>{
+ const code=fs.readFileSync(path.join(__dirname,'../research-viewer/segments.js'),'utf8');
+ const movie=Object.assign(new EventTarget(),{paused:true,currentTime:0,readyState:3});
+ const bytes=128*1024,count=20,ranges=[],resident=new Set(),removed=[];
+ const index={duration:count,segments:Array.from({length:count},(_,i)=>[i,100+i*bytes,'']),
+  init:'',end:100+count*bytes,size:100+count*bytes,opening:4};
+ let quota=false,updates=0;
+ const track=Object.assign(new EventTarget(),{
+  buffered:{get length(){return resident.size;},start:i=>[...resident][i],end:i=>[...resident][i]+1},
+  complete(){
+   this.updating=true;
+   queueMicrotask(()=>{this.updating=false;this.dispatchEvent(new Event('updateend'));});
+  },
+  appendBuffer(data){
+   assert.ok(!this.updating);
+   if(quota){quota=false;throw new DOMException('decoder full','QuotaExceededError');}
+   if(data.length)resident.add(data[0]);
+   this.complete();
+  },
+  remove(start,end){
+   removed.push([start,end]);
+   for(const i of resident)if(i>=start&&i<end)resident.delete(i);
+   this.complete();
+  }
+ });
+ class Source extends EventTarget{
+  static isTypeSupported(){return true;}
+  readyState='open';
+  addSourceBuffer(){return track;}
+ }
+ const start=vm.runInNewContext(code.replace('export function','function')+';startStream',{
+  MediaSource:Source,performance,setTimeout,clearTimeout,AbortController,atob,Blob,
+  URL:{revokeObjectURL(){},createObjectURL(source){
+   movie.open=()=>source.dispatchEvent(new Event('sourceopen'));return 'blob:movie';
+  }},
+  fetch:async(url,options)=>{
+   if(url==='movie.json')return {ok:true,json:async()=>index};
+   if(url==='movie.m4s')return {ok:false,status:404};
+   assert.equal(url,'movie.mp4');
+   const [a,b]=options.headers.Range.slice(6).split('-').map(Number);
+   const data=Buffer.alloc(b-a+1);
+   ranges.push([(a-100)/bytes,data.length/bytes]);
+   for(let i=0;i<data.length;i+=bytes)data.fill((a-100+i)/bytes,i,i+bytes);
+   return new Response(data,{status:206,headers:{'content-range':'bytes '+a+'-'+b+'/'+index.size}});
+  }
+ });
+ const settle=()=>new Promise(r=>setImmediate(r));
+ async function expectResident(i){
+  for(let n=0;n<100&&!resident.has(i);n++)await new Promise(r=>setTimeout(r,2));
+  assert.ok(resident.has(i),'no restored fragment '+i);
+ }
+ const player=start(movie,'movie.mp4','movie.json',()=>assert.fail('unexpected native fallback'),()=>updates++);
+ await settle();movie.open();await expectResident(1);
+ assert.deepEqual(ranges,[[0,2]]);
+ assert.deepEqual([...resident],[0,1]);
+ quota=true;
+ movie.currentTime=13.25;player.seek(13.25);await expectResident(14);
+ assert.deepEqual(ranges,[[0,2],[13,2]]);
+ assert.ok(removed.length>0&&!resident.has(0)&&resident.has(13));
+ movie.currentTime=.25;player.seek(.25);await expectResident(1);
+ assert.ok(resident.has(0)&&resident.has(1));
+ assert.ok(updates>=7);
+ assert.equal(ranges.length,2);
+ player.stop();
 });
 
 test('a hung request cannot block buffered frames, including a return to the end of a loop',async()=>{
