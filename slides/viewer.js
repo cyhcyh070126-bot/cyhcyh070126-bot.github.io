@@ -31,7 +31,9 @@ const indexForSlide = id => Math.max(1, 1 + slides.findIndex(slide => slide.id =
 const backgroundLoads = new WeakMap();
 let current = 1, playing = true, direction = 1, navigation = 0;
 let visibleSlide = slides.find(slide => !slide.hidden) || slides[0];
-const maxSlideZoom = 3;
+const minSlideZoom = .4, maxSlideZoom = 3;
+// Size of the whole sheet, relative to the largest uncropped 16:9 slide.
+let initialScale = 1, frameScale = null;
 let zoomScale = 1, zoomX = 0, zoomY = 0;
 let pan = null, skipSlideClick = false;
 
@@ -43,7 +45,14 @@ function endSlidePan() {
  if (slide.hasPointerCapture(pointerId)) slide.releasePointerCapture(pointerId);
 }
 
-function resetSlideZoom() {
+function setFrameScale(scale) {
+ if (frameScale === scale) return;
+ frameScale = scale;
+ if (scale === null) stage.style.removeProperty('--slide-scale');
+ else stage.style.setProperty('--slide-scale', scale);
+}
+
+function resetArtwork() {
  if (zoomScale === 1) return;
  endSlidePan();
  zoomScale = 1;
@@ -69,14 +78,23 @@ function positionArtwork(x, y) {
 }
 
 function zoomSlide(factor, anchor) {
- if (pan || !visibleSlide.classList.contains('loaded')) return;
- const scale = Math.max(1, Math.min(maxSlideZoom, zoomScale * factor));
- if (scale === zoomScale) return;
- if (scale <= 1.0001) { resetSlideZoom(); return; }
+ if (pan || !Number.isFinite(factor)) return;
+ const currentScale = (frameScale ?? initialScale) * zoomScale;
+ const scale = Math.max(minSlideZoom, Math.min(maxSlideZoom, currentScale * factor));
+ if (Math.abs(scale - currentScale) < .00001) return;
+ // Resize the entire page before magnifying anything inside it.
+ if (scale <= 1.0001) {
+  resetArtwork();
+  setFrameScale(Math.min(1, scale));
+  return;
+ }
 
+ setFrameScale(1);
  const frame = visibleSlide.getBoundingClientRect();
- const x = anchor ? (anchor.clientX - frame.left) / frame.width : 0.5;
- const y = anchor ? (anchor.clientY - frame.top) / frame.height : 0.5;
+ const overPage = anchor && anchor.clientX >= frame.left && anchor.clientX <= frame.right &&
+                  anchor.clientY >= frame.top && anchor.clientY <= frame.bottom;
+ const x = overPage ? (anchor.clientX - frame.left) / frame.width : 0.5;
+ const y = overPage ? (anchor.clientY - frame.top) / frame.height : 0.5;
  const ratio = scale / zoomScale;
  zoomScale = scale;
  visibleSlide.classList.add('is-zoomed');
@@ -139,7 +157,8 @@ function show(n, update = true) {
  const display = () => {
   visibleSlide.classList.remove('slide-pending');
   if (visibleSlide !== active) {
-   resetSlideZoom();
+   // Keep the reader's page size across slides, without carrying over a crop.
+   resetArtwork();
    visibleSlide.hidden = true;
    setAnimations(visibleSlide, false);
   }
@@ -249,11 +268,12 @@ window.addEventListener('blur', () => {
  viewer.classList.remove('zoom-key-held');
 });
 
-stage.addEventListener('wheel', event => {
- if ((!event.ctrlKey && !event.metaKey) || event.target.closest('.slide') !== visibleSlide) return;
+// Keep the gesture active even when the page shrinks away from the cursor.
+document.addEventListener('wheel', event => {
+ if ((!event.ctrlKey && !event.metaKey) || !event.deltaY) return;
  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? visibleSlide.clientHeight : 1;
  const pixels = Math.max(-500, Math.min(500, event.deltaY * unit));
- zoomSlide(Math.exp(-pixels * .002), event);
+ zoomSlide(Math.exp(-pixels * .001), event);
 }, {passive: true});
 
 function fitSlide() {
@@ -265,6 +285,11 @@ function fitSlide() {
  const border = parseFloat(viewerStyle.borderTopWidth) + parseFloat(viewerStyle.borderBottomWidth);
  const reserved = Math.ceil(top + toolbar.getBoundingClientRect().height + padding + border + (expanded ? 0 : 8));
  viewer.style.setProperty('--slide-reserved-height', reserved + 'px');
+ const available = Math.min(stage.clientWidth - parseFloat(stageStyle.paddingLeft) - parseFloat(stageStyle.paddingRight),
+                            (window.innerHeight - reserved) * 16 / 9);
+ // Leave breathing room on large screens. Keep all available space on phones.
+ initialScale = expanded || available <= 880 ? 1 : Math.max(.82, 880 / available);
+ stage.style.setProperty('--slide-default', initialScale);
 }
 
 const fitObserver = new ResizeObserver(fitSlide);
@@ -273,7 +298,15 @@ fitObserver.observe(toolbar);
 window.addEventListener('resize', fitSlide);
 fitSlide();
 
+let windowedScale = null, expandedView = false;
 function fullLabel() {
+ const expanded = !!document.fullscreenElement || viewer.classList.contains('expanded');
+ if (expanded !== expandedView) {
+  if (expanded) windowedScale = frameScale;
+  expandedView = expanded;
+  resetArtwork();
+  setFrameScale(expanded ? null : windowedScale);
+ }
  $('fullscreen').textContent = document.fullscreenElement || viewer.classList.contains('expanded') ? 'Exit full screen' : 'Full screen';
  fitSlide();
 }
@@ -302,8 +335,10 @@ document.addEventListener('keydown', e => {
  updateZoomCursor(e);
  if (e.key === 'Escape') { escapeViewer(e); return; }
  if ((e.ctrlKey || e.metaKey) && ['+', '=', '-', '0'].includes(e.key)) {
-  if (e.key === '0') resetSlideZoom();
-  else zoomSlide(e.key === '-' ? 1 / 1.2 : 1.2);
+  if (e.key === '0') {
+   resetArtwork();
+   setFrameScale(null);
+  } else zoomSlide(e.key === '-' ? 1 / 1.1 : 1.1);
   return;
  }
  if (e.target.matches('select,input,textarea')) return;
