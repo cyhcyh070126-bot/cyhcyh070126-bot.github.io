@@ -59,7 +59,7 @@
   description: >-
     Two PINNs in PyTorch model shock propagation in the one-dimensional Burgers
     equation. The loss combines the mean squared PDE residual with the mean
-    squared errors in the initial and boundary conditions. One model adds artificial
+    squared errors in the initial and boundary conditions. One PINN adds artificial
     viscosity with a fixed coefficient. Both predictions are compared with the
     analytical inviscid solution to assess how viscosity affects the shock profile.
   research_url: /cv/#burgers-pinn
