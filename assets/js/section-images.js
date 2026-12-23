@@ -133,6 +133,10 @@
     // continue from its current frame if the figure comes back into view.
     if (state.motion) {
       state.motion.fetchPriority = visible ? "high" : "low";
+      if (state.stream) {
+        if (!visible) state.motion.pause();
+        else if (state.motion.paused) resumeStream(state, state.motion);
+      }
       return;
     }
     if (!visible || state.failed) {
@@ -172,7 +176,49 @@
       state.host.classList.remove("research-card__dissolve");
     };
   }
+  function resumeStream(state, video) {
+    video.play().catch(function (error) {
+      // Leaving the viewport can interrupt play before the first frame.
+      if (error.name !== "AbortError" && state.motion === video) video.onerror();
+    });
+  }
+  function startStream(state) {
+    var poster = state.poster;
+    var video = document.createElement("video");
+    state.motion = video;
+    state.stream = state.requested = true;
+    video.loop = video.muted = video.playsInline = true;
+    video.disablePictureInPicture = true;
+    video.setAttribute("aria-label", poster.alt);
+    video.onplaying = function () {
+      if (state.motion !== video) return;
+      video.onplaying = null;
+      showMotion(state, video);
+      state.playing = true;
+      syncBackground();
+      preloadNearby();
+    };
+    video.onerror = function () {
+      if (state.motion !== video) return;
+      video.onplaying = video.onerror = null;
+      video.pause();
+      if (state.playing) video.replaceWith(poster);
+      state.motion = null;
+      state.stream = false;
+      state.playing = false;
+      syncBackground();
+      updateAnimation(state);
+    };
+    video.src = poster.dataset.animationStream;
+    resumeStream(state, video);
+  }
   function loadMotion(state) {
+    // The four-case cover is over twenty minutes long. Start at the first
+    // decoded frame and use its complete animated image if autoplay fails.
+    if (state.poster.dataset.animationStream && !state.requested) {
+      startStream(state);
+      return;
+    }
     // Keep the still visible through the download and first decode. Streaming
     // directly into the card can leave a partially drawn frame on screen.
     var poster = state.poster;

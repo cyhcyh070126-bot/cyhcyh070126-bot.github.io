@@ -129,8 +129,10 @@ test('display copies exist, materially reduce downloads, and preserve original l
   assert.ok(manifest.some(item=>item.src==='/images/research/llm_finetuning_cover_poster.webp' && !item.srcset));
   assert.ok(manifest.some(item=>item.src==='/images/research/cylinder_transolver_workflow.poster.webp'));
   const hybrid = fs.readFileSync(path.join(root,'_data/projects.yml'),'utf8').split('\n- id:')[0];
-  assert.match(hybrid,/preview: \/images\/research\/fiber100_workflow_overview_v3\.png/);
-  assert.doesNotMatch(hybrid,/preview_poster:|preview_fallback:|card_motion:/);
+  assert.match(hybrid,/preview: \/images\/research\/Projects-FEM-NO\.avif/);
+  assert.match(hybrid,/preview_stream: \/images\/research\/Projects-FEM-NO\.mp4/);
+  assert.match(hybrid,/preview_poster: \/images\/research\/plate_transolver_workflow\.poster\.webp/);
+  for(const ext of ['avif','mp4']) assert.ok(fs.statSync(path.join(root,'images/research/Projects-FEM-NO.'+ext)).size > 0);
   assert.ok(manifest.some(item=>item.src==='/images/research/fiber100_workflow_overview_v3.png'));
   assert.ok(manifest.every(item=>!/\.(avif|gif)$/.test(item.src)));
   manifest.forEach(item=>assert.ok(fs.existsSync(path.join(root,item.src)),item.src));

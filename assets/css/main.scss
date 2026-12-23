@@ -312,7 +312,8 @@ html[data-theme="dark"] .research-card figcaption strong {
   display: block;
 }
 
-#main .project-list__preview a img {
+#main .project-list__preview a img,
+#main .project-list__preview a video {
   display: block;
   width: 100%;
   height: auto;
@@ -320,6 +321,17 @@ html[data-theme="dark"] .research-card figcaption strong {
   object-fit: contain;
   object-position: center;
   box-shadow: none;
+}
+
+#main #project-fem-neural-operator .project-list__preview :is(img, video) {
+  aspect-ratio: 16 / 9;
+  pointer-events: none;
+}
+
+@media (min-width: 1000px) {
+  #project-fem-neural-operator {
+    grid-template-columns: minmax(240px, 41%) minmax(0, 1fr);
+  }
 }
 
 #project-convlstm-battery {

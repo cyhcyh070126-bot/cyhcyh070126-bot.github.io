@@ -85,6 +85,11 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     head: { appendChild(link) { hints.push(link); } },
     createElement(name) {
       if (name === 'link') return {remove() { this.removed = true; }};
+      if (name === 'video') return Object.assign(makeImage('stream'), {
+        paused: true,
+        pause() { this.paused = true; },
+        play() { this.paused = false; return Promise.resolve(); }
+      });
       assert.equal(name, 'img');
       return makeImage('motion');
     },
@@ -102,6 +107,37 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     intersect: (indexes, observer = 0, isIntersecting = true) =>
       observers[observer](indexes.map(i => ({target: observer === 0 ? images[i] : hosts[i], isIntersecting}))) };
 }
+test('a long project stream resumes in place and falls back to the full animation on error', async () => {
+  const app = setup(undefined, true, 3, [], false, true);
+  const poster = app.images[3];
+  poster.dataset.animationStream = '/four.mp4';
+  poster.dataset.animationSrc = '/four.avif';
+  let start;
+  app.window.setTimeout = fn => { start = fn; return 1; };
+  app.intersect([3], 2);
+  assert.equal(app.requests.length, 0);
+  app.intersect([3], 1);
+  start();
+  const video = app.requests[0].img;
+  assert.equal(video.src, '/four.mp4');
+  assert.ok(video.loop && video.muted && video.playsInline);
+  assert.equal(app.hosts[3].child, poster);
+  video.onplaying();
+  video.currentTime = 193;
+  app.intersect([3], 1, false);
+  assert.equal(video.paused, true);
+  app.intersect([3], 1);
+  assert.equal(video.paused, false);
+  assert.equal(video.currentTime, 193);
+  assert.equal(app.requests.length, 1);
+  video.onerror();
+  assert.equal(app.requests[1].src, '/four.avif');
+  app.requests[1].img.finish();
+  await Promise.resolve();
+  app.setVisibility('hidden');
+  app.setVisibility('visible');
+  assert.equal(app.hosts[3].child, app.requests[1].img);
+});
 test('a decoded preview fades the still once and survives cancellation and re-entry', async () => {
   for (const ending of ['onfinish', 'oncancel', 'reduced']) {
     const app = setup(undefined, true, 3, [], ending === 'reduced');

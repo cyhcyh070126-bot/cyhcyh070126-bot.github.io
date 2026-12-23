@@ -111,6 +111,32 @@ body{--motion-height:calc(64px + env(safe-area-inset-bottom,0px))}
  :root:not(:fullscreen) .motion-options{position:fixed;top:0;right:8px}
  :root:not(:fullscreen) body:has(#image-container.has-motion) #motion-notice{margin-right:124px}
 }
+/* Let the fitted film set the width of both rows, including the seek track.
+   Zoom, fullscreen and short landscape windows keep their fixed controls. */
+@media screen and (min-height:481px) {
+ :root:not(:fullscreen) #figure-stage:has(#image-container.has-motion:not(.enlarged)){
+  --motion-height:calc(84px + env(safe-area-inset-bottom,0px));
+  position:absolute;inset:44px 0 0;display:grid;place-content:center;
+  grid-template-columns:minmax(min(320px,100%),max-content);
+ }
+ :root:not(:fullscreen) #image-container.has-motion:not(.enlarged){
+  position:static;overflow:visible;grid-template-columns:minmax(0,1fr);
+  --available:calc(100dvh - 44px - var(--motion-height));
+ }
+ :root:not(:fullscreen) #image-container.has-motion:not(.enlarged) video[data-motion]{
+  max-width:min(100vw,1080px);
+ }
+ :root:not(:fullscreen) #image-container.has-motion:not(.enlarged) img[data-animation-width]{
+  width:min(100vw,1080px,calc(var(--available) * var(--poster-ratio)));
+ }
+ :root:not(:fullscreen) #image-container.has-motion:not(.enlarged) ~ #motion-controls:not([hidden]){
+  position:static;contain:inline-size;grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:40px 44px;gap:0;padding-inline:0;border:0;background:transparent;
+ }
+ :root:not(:fullscreen) #image-container.has-motion:not(.enlarged) ~ #motion-controls .motion-timeline{
+  grid-area:1 / 1 / 2 / -1;
+ }
+}
 @media(forced-colors:active){#motion-seek{appearance:auto}}
 @keyframes reader-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#loading[data-state="loading"]::before{animation:none}}
@@ -121,6 +147,7 @@ body{--motion-height:calc(64px + env(safe-area-inset-bottom,0px))}
  <div id="motion-notice" role="status" hidden><span></span> <button id="motion-retry" type="button" hidden>Retry player</button></div>
 </nav>
 <div id="document-container" tabindex="0" aria-label="PDF document" aria-description="Ctrl plus scroll over the page to zoom. Drag when zoomed. Hold Shift while dragging to select text. Ctrl plus zero to fit."><div class="pdfViewer" id="pdf-pages"></div></div>
+<div id="figure-stage">
 <div id="image-container" tabindex="0" aria-label="Research image" hidden></div><div id="loading" role="status" data-state="loading">Loading document…</div>
 <div id="motion-controls" role="group" aria-label="Animation playback" hidden>
  <div class="motion-transport">
@@ -151,6 +178,7 @@ body{--motion-height:calc(64px + env(safe-area-inset-bottom,0px))}
   </g></svg>
  </button>
  </div>
+</div>
 </div>
 <div id="figure-menu" role="menu" aria-label="Figure actions" hidden><button id="figure-copy" type="button" role="menuitem">Copy image</button><button id="figure-download" type="button" role="menuitem">Save original file</button></div>
 <div id="figure-copy-status" role="status" aria-live="polite" hidden></div>
