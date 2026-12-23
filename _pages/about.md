@@ -66,7 +66,7 @@ News
 Current Research
 ======
 
-I am developing GPU-accelerated hybrid finite element–neural operator solvers based on non-overlapping domain decomposition. For the cylinder and bracket, I couple the subdomains through a Schwarz iteration with Neumann–Dirichlet transmission conditions. At each step, the FEM solver computes interface displacements from the applied forces. Transolver uses these displacements as boundary conditions to predict stresses at Gauss points. I assemble interface reactions from the predicted stresses and use IQN-ILS to accelerate the force update for the next FEM solve.
+I develop GPU-accelerated solvers that couple finite elements and neural operators on non-overlapping subdomains. At each interface, displacements must match and forces must balance. For the cylinder and bracket, I use a Schwarz iteration with Neumann–Dirichlet transmission conditions. The FEM solver computes displacements from the forces applied at the interface. Transolver uses these displacements as boundary conditions to predict stresses at Gauss points. IQN-ILS accelerates the force update using the nodal reactions assembled from these stresses.
 
 [View Research Projects in CV](/cv/#research-projects).
 
