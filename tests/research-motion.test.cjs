@@ -278,7 +278,13 @@ test('a hung request cannot block buffered frames, including a return to the end
  await new Promise(resolve=>setImmediate(resolve));
  movie.open();
  await new Promise(resolve=>setImmediate(resolve));
+ player.seek(6);
+ assert.equal(requests[0].headers.Range,'bytes=106-137');
+ player.seek(9);
+ assert.equal(requests.length,1);
+ assert.equal(requests[0].signal.aborted,false);
  player.seek(40);
+ assert.equal(requests[0].signal.aborted,true);
  assert.equal(requests.at(-1).headers.Range,'bytes=140-149');
  const before=requests.length;
  player.seek(1.5);

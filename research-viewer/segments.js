@@ -95,6 +95,11 @@ export function startStream(movie,url,indexUrl,onFallback){
   // A small amount of read-ahead avoids a stall at a range boundary.
   const target=i;
   while(i<count&&buffered(i))i++;
+  // A small jump just beyond the buffered edge often lies in the next
+  // few packets already in flight. Keep those bytes and the intervening
+  // frames for rewind instead of starting a second overlapping request.
+  if(active&&!force&&i===target&&active.next<=i&&i<active.last&&
+     time(i)-time(active.next)<=6&&offset(i)-offset(active.next)<=512*1024)return;
   if(active&&(force||active.next!==i))cancel();
   if(i===count){closeIfComplete();return;}
   if(active||time(i)>at+10)return;
@@ -106,7 +111,7 @@ export function startStream(movie,url,indexUrl,onFallback){
   }
   let last=i+1;
   while(last<count&&time(last)<time(i)+32&&!buffered(last))last++;
-  const job=active={next:i,controller:new AbortController()};
+  const job=active={next:i,last,controller:new AbortController()};
   fill(job,last).catch(error=>{
    if(active!==job)return;
    cancel();
