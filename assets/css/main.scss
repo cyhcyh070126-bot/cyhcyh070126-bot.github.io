@@ -1536,6 +1536,11 @@ ul + .cv-project {
   margin-top: 0.8rem;
   font-size: 0.92rem;
   line-height: 1.65;
+  text-wrap: balance;
+
+  // Let the heading and description balance their lines independently.
+  > strong:first-child { display: block; }
+  > strong + br { display: none; }
 }
 
 .home-news {
