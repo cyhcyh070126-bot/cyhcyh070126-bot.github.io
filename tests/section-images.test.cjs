@@ -102,6 +102,43 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     intersect: (indexes, observer = 0, isIntersecting = true) =>
       observers[observer](indexes.map(i => ({target: observer === 0 ? images[i] : hosts[i], isIntersecting}))) };
 }
+test('a decoded preview fades the still once and survives cancellation and re-entry', async () => {
+  for (const ending of ['onfinish', 'oncancel', 'reduced']) {
+    const app = setup(undefined, true, 3, [], ending === 'reduced');
+    const poster = app.images[3], host = app.hosts[3];
+    const classes = new Set();
+    host.classList = { add: key => classes.add(key), remove: key => classes.delete(key) };
+    const closest = poster.closest.bind(poster);
+    poster.closest = selector => selector === '.research-card > a' ? host : closest(selector);
+    let fade, removed = false;
+    poster.before = motion => { host.child = motion; motion.parentElement = host; };
+    poster.remove = () => { poster.parentElement = null; removed = true; };
+    poster.animate = (frames, options) => (fade = {frames, options});
+    poster.finish();
+    app.intersect([3], 1);
+    const motion = app.requests[0].img;
+    motion.finish();
+    assert.equal(host.child, poster);
+    await Promise.resolve();
+    assert.equal(host.child, motion);
+    if (ending === 'reduced') {
+      assert.equal(fade, undefined);
+    } else {
+      assert.ok(classes.has('research-card__dissolve'));
+      assert.equal(poster.getAttribute('aria-hidden'), 'true');
+      assert.equal(fade.frames[1].opacity, 0);
+      assert.equal(fade.options.duration, 240);
+      fade[ending]();
+      assert.ok(removed);
+    }
+    assert.equal(classes.size, 0);
+    app.intersect([3], 1, false);
+    app.intersect([3], 1, true);
+    assert.equal(host.child, motion);
+    assert.equal(app.requests.length, 1);
+  }
+});
+
 test('no idle task fetches distant figures after the visible image decodes', async () => {
   const app = setup(undefined, true);
   assert.equal(app.idle.length, 0);

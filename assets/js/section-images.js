@@ -138,6 +138,27 @@
     }
     loadMotion(state);
   }
+  function showMotion(state, motion) {
+    var poster = state.poster;
+    if (!poster.naturalWidth || !poster.animate || !visiblePreview(state) ||
+        !poster.closest(".research-card > a") ||
+        (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      poster.replaceWith(motion);
+      return;
+    }
+    // The preview still often shows a later chapter. Dissolve it over the
+    // decoded opening. Keep the live image first for the figure reader.
+    state.host.classList.add("research-card__dissolve");
+    poster.setAttribute("aria-hidden", "true");
+    poster.before(motion);
+    var fade = poster.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 240, easing: "ease-in-out", fill: "forwards"
+    });
+    fade.onfinish = fade.oncancel = function () {
+      poster.remove();
+      state.host.classList.remove("research-card__dissolve");
+    };
+  }
   function loadMotion(state) {
     // Keep the still visible through the download and first decode. Streaming
     // directly into the card can leave a partially drawn frame on screen.
@@ -171,7 +192,7 @@
         if (state.motion !== motion || motion.src !== url || poster.parentElement !== state.host) return;
         motion.onload = motion.onerror = null;
         motion.style.removeProperty("background-image");
-        poster.replaceWith(motion);
+        showMotion(state, motion);
         state.playing = true;
         syncBackground();
         preloadNearby();

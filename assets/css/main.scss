@@ -1423,6 +1423,20 @@ ul + .cv-project {
   cursor: zoom-in;
 }
 
+.research-card > a.research-card__dissolve {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+
+  > img {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  > img[aria-hidden="true"] {
+    pointer-events: none;
+  }
+}
+
 .research-card :is(img, video, :where(.research-card__media-frame)) {
   display: block;
   width: 100%;
