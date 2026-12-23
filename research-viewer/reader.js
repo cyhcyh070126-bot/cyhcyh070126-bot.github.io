@@ -245,9 +245,6 @@ async function show(nextIndex) {
    const showing=()=>generation===revision&&imageContainer.querySelector('img')===preview;
    const posterReady=()=>{
     if(!showing())return;
-    if(useMotion&&entry.originalWidth&&preview.naturalHeight){
-     preview.style.setProperty('--poster-ratio',String(preview.naturalWidth/preview.naturalHeight));
-    }
     if(message.dataset.state==='loading')message.hidden=true;
    };
    const posterFailed=()=>{
@@ -255,10 +252,11 @@ async function show(nextIndex) {
     imageContainer.replaceChildren();releaseImage(preview);
     message.hidden=false;
    };
-   preview.alt=entry.title;preview.onclick=image.onclick;
-   // MP4s use the source GIF size, which can differ from both the AVIF and its poster.
+   preview.alt=entry.title;
+   if(!useMotion)preview.onclick=image.onclick;
+   // Gallery dimensions describe the MP4. A fallback GIF can be smaller.
    const width=useMotion?entry.originalWidth:entry.animationWidth;
-   if(width){preview.dataset.animationWidth=String(width);fitPoster(preview);}
+   if(width){preview.dataset.animationWidth=String(width);if(!useMotion)fitPoster(preview);}
    preview.onerror=posterFailed;
    preview.onload=()=>preview.decode?preview.decode().then(posterReady,posterFailed):posterReady();
    preview.src=entry.image;
@@ -271,6 +269,7 @@ async function show(nextIndex) {
     if(generation!==revision)return;
     releaseMotion?.();releaseMotion=null;
     imageContainer.classList.remove('has-motion');
+    if(preview)preview.onclick=image.onclick;
     playbackStatus('Playback controls unavailable.',true);
     document.body.dataset.ready='false';
     imageContainer.replaceChildren(preview||image);
@@ -286,7 +285,6 @@ async function show(nextIndex) {
       if(preview&&imageContainer.classList.contains('enlarged')){
        movie.style.width=preview.style.width;movie.style.height=preview.style.height;
       }
-      movie.onclick=image.onclick;
       imageContainer.replaceChildren(movie);
       message.hidden=true;document.body.dataset.ready='true';
      }
@@ -440,6 +438,7 @@ function readContext(){
      typeof entry.animationFallback==='string'&&/^\/images\/research\/[^/?#%\\]+\.webp$/i.test(entry.animationFallback)))&&
     (entry.animationWidth===undefined||(entry.animation&&Number.isInteger(entry.animationWidth)&&entry.animationWidth>0&&entry.animationWidth<=16384))&&
     (entry.originalWidth===undefined||(/\.gif$/i.test(entry.file)&&Number.isInteger(entry.originalWidth)&&entry.originalWidth>0&&entry.originalWidth<=16384))&&
+    (entry.originalHeight===undefined||(/\.gif$/i.test(entry.file)&&Number.isInteger(entry.originalHeight)&&entry.originalHeight>0&&entry.originalHeight<=16384))&&
     typeof entry.title==='string'&&typeof entry.anchor==='string'&&/^[\w-]+$/.test(entry.anchor)))return null;
   if(!context.items.some(entry=>entry.file===params.get('file')))return null;
   return context.items;

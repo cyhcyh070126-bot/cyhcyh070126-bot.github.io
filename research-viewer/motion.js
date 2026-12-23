@@ -21,8 +21,21 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  const hint=controls.querySelector('#motion-hint');
  const fullscreen=controls.querySelector('#motion-fullscreen');
  let frame,drag,bufferTimer,previewTimer,lastPosition=-1,lastPaint=0,ready=false;
- let manualStart=false;
- const startTimer=setTimeout(()=>playbackStatus('Still loading…',true),10000);
+ const stage=container.parentElement;
+ let intendedPlay=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let fileURL,request,startTimer,attempt=0;
+ function sizeStage(){
+  const width=movie.videoWidth||entry.originalWidth||1080;
+  const height=movie.videoHeight||entry.originalHeight||width*9/16;
+  // At 125% a 1440-wide movie gets 1152 CSS px, one source pixel per screen
+  // pixel. Do not shrink small figures or phone viewports to chase device DPR.
+  const density=Math.min(1.6,Math.max(1,window.devicePixelRatio||1));
+  const fit=Math.min(1152,width,Math.max(960,width/density));
+  stage.style.setProperty('--fit-width',fit+'px');
+  stage.style.setProperty('--ratio',String(width/height));
+ }
+ sizeStage();
+ window.addEventListener('resize',sizeStage,{signal});
  function clearBuffering(){
   clearTimeout(bufferTimer);
   playbackStatus();
@@ -69,7 +82,7 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   }
  }
  function sync(){
-  if(ready&&!drag)paint(movie.currentTime);
+  if(ready&&!drag&&!movie.seeking)paint(movie.currentTime);
  }
  function tick(now=performance.now()){
   if(movie.paused||signal.aborted)return;
@@ -77,11 +90,17 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   frame=requestAnimationFrame(tick);
  }
  function play(){
-  movie.play().catch(()=>{if(!signal.aborted)transport(!movie.paused);});
+  if(!ready||!intendedPlay||drag||movie.seeking||!movie.paused||signal.aborted)return;
+  movie.play().catch(error=>{
+   if(signal.aborted||drag||!movie.paused||error.name==='AbortError')return;
+   intendedPlay=false;transport(false);
+  });
  }
  function togglePlay(){
-  if(!ready)manualStart=true;
-  if(movie.paused)play();else movie.pause();
+  if(!ready||drag)return;
+  intendedPlay=!intendedPlay;
+  transport(intendedPlay);
+  if(intendedPlay)play();else movie.pause();
  }
  function clamp(value){
   // Seeking exactly to duration on a looping video can land on frame zero.
@@ -107,8 +126,7 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   paint(t);
   showHint(t/movie.duration);
   clearTimeout(previewTimer);
-  // Scrub buffered ranges immediately. For distant frames, wait for the
-  // pointer to settle instead of opening a new HTTP range on every pixel.
+  // Never stack decoder work while the pointer is moving quickly.
   const buffered=movie.buffered;
   for(let i=0;i<buffered.length;i++){
    if(buffered.start(i)<=t&&t<buffered.end(i)&&!movie.seeking)return seek(t);
@@ -118,17 +136,16 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  function finishDrag(event){
   if(!drag||(event.pointerId!=null&&event.pointerId!==drag.id))return;
   clearTimeout(previewTimer);
-  const {resume,target}=drag;
+  const {target}=drag;
   drag=null;
   hint.hidden=true;
   if(target!=null)seek(target);
-  if(resume)play();
-  else if(movie.seeking)showBuffering();
+  if(movie.seeking)showBuffering();
+  else play();
  }
 
  enable(false);
- // Some mobile browsers only fetch metadata until the first explicit play.
- toggle.disabled=false;
+ controls.setAttribute('aria-busy','true');
  hint.hidden=true;
  transport(false);
  slider.value='0';
@@ -140,10 +157,14 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  for(const button of [back,forward])button.querySelector('text').textContent='';
  controls.hidden=false;
 
- movie.addEventListener('canplay',()=>{
+ function prepared(){
+  if(ready||!fileURL)return;
   if(!(movie.duration>0&&Number.isFinite(movie.duration)))return fallback();
   clearTimeout(startTimer);
   ready=true;
+  sizeStage();
+  controls.removeAttribute('aria-busy');
+  clearBuffering();
   const jump=movie.duration<10?1:5;
   jumpButton(back,-jump);jumpButton(forward,jump);
   slider.max=String(movie.duration);
@@ -152,22 +173,34 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   reveal(movie);
   enable(true);
   sync();
-  if(!manualStart&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)play();
- },{once:true,signal});
+  play();
+ }
+ movie.addEventListener('canplay',prepared,{once:true,signal});
+ movie.addEventListener('loadeddata',prepared,{once:true,signal});
+ movie.addEventListener('click',togglePlay,{signal});
  movie.addEventListener('error',fallback,{once:true,signal});
  movie.addEventListener('play',()=>transport(true),{signal});
  movie.addEventListener('playing',()=>{clearBuffering();cancelAnimationFrame(frame);tick();},{signal});
- movie.addEventListener('pause',()=>{cancelAnimationFrame(frame);transport(false);sync();},{signal});
+ movie.addEventListener('pause',()=>{
+  cancelAnimationFrame(frame);
+  if(!drag&&!movie.seeking&&movie.paused&&!intendedPlay)transport(false);
+  sync();
+ },{signal});
  movie.addEventListener('waiting',()=>{cancelAnimationFrame(frame);showBuffering();},{signal});
  movie.addEventListener('seeking',showBuffering,{signal});
- movie.addEventListener('seeked',()=>{clearBuffering();sync();},{signal});
+ movie.addEventListener('seeked',()=>{
+  if(movie.seeking||drag)return;
+  clearBuffering();sync();play();
+  if(!movie.paused){cancelAnimationFrame(frame);tick();}
+ },{signal});
  movie.addEventListener('canplay',clearBuffering,{signal});
  movie.addEventListener('timeupdate',sync,{signal});
  toggle.addEventListener('click',togglePlay,{signal});
  speed.addEventListener('change',()=>{movie.playbackRate=Number(speed.value);},{signal});
  slider.addEventListener('pointerdown',event=>{
   if(event.button!==0||!event.isPrimary||!ready)return;
-  drag={id:event.pointerId,resume:!movie.paused};
+  drag={id:event.pointerId};
+  slider.setPointerCapture?.(event.pointerId);
   movie.pause();
   showHint(slider.valueAsNumber/movie.duration);
  },{signal});
@@ -178,6 +211,7 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   showHint((event.clientX-rect.left-7)/Math.max(1,rect.width-14));
  },{signal});
  slider.addEventListener('pointerleave',()=>{if(!drag)hint.hidden=true;},{signal});
+ slider.addEventListener('lostpointercapture',finishDrag,{signal});
  for(const name of ['pointerup','pointercancel','blur']){
   window.addEventListener(name,finishDrag,{signal});
  }
@@ -216,11 +250,50 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   if(!event.repeat)togglePlay();
  },{signal});
 
- // The metadata is at the front of every MP4. Let the browser request byte
- // ranges for a seek, while the poster stays in place until canplay.
- movie.src=entry.file.replace(/\.gif$/i,'.seek.mp4');
+ // Only the open reader downloads a film. XHR provides byte progress and a
+ // browser-managed Blob without building a second 90 MB copy in JavaScript.
+ // A seek now reads the local file, independent of HTTP range latency.
+ function download(){
+  if(signal.aborted)return;
+  const xhr=request=new XMLHttpRequest();
+  xhr.open('GET',entry.file.replace(/\.gif$/i,'.seek.mp4'));
+  xhr.responseType='blob';
+  function watch(){
+   clearTimeout(startTimer);
+   startTimer=setTimeout(()=>playbackStatus('Still loading…',true),15000);
+  }
+  function failed(){
+   if(signal.aborted||request!==xhr)return;
+   if(attempt++===0){
+    playbackStatus('Retrying video…');
+    download();
+   }else fallback();
+  }
+  watch();
+  xhr.onprogress=event=>{
+   if(signal.aborted||request!==xhr)return;
+   watch();playbackStatus();
+   if(!event.lengthComputable||!event.total)return;
+   const percent=Math.min(100,Math.floor(100*event.loaded/event.total))+'%';
+   total.textContent='Loading '+percent;
+   slider.style.setProperty('--progress',percent);
+  };
+  xhr.onerror=xhr.ontimeout=failed;
+  xhr.onload=()=>{
+   if(signal.aborted||request!==xhr)return;
+   if(xhr.status!==200||!xhr.response?.size)return failed();
+   total.textContent='Preparing…';
+   fileURL=URL.createObjectURL(xhr.response);
+   request=null;
+   movie.src=fileURL;
+   movie.load();
+  };
+  xhr.send();
+ }
+ download();
  return ()=>{
   controller.abort();
+  request?.abort();
   clearTimeout(startTimer);
   clearTimeout(previewTimer);
   clearTimeout(bufferTimer);
@@ -232,5 +305,6 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   movie.pause();
   movie.removeAttribute('src');
   movie.load();
+  if(fileURL)URL.revokeObjectURL(fileURL);
  };
 }

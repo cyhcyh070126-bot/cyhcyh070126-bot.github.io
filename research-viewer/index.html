@@ -27,14 +27,25 @@ html,body{margin:0;width:100%;height:100%;background:var(--viewer-page);color:va
 #image-container[hidden],#document-container[hidden]{display:none}
 #image-container img{display:block;max-width:100%;max-height:calc(100dvh - 44px);object-fit:contain;cursor:zoom-in}
 #image-container video{display:block;width:min(100%,1920px);max-height:calc(100dvh - 44px);aspect-ratio:auto 16/9;object-fit:contain}
-#image-container.has-motion{--available:calc(100dvh - 44px - var(--motion-height));bottom:var(--motion-height)}
-:root:fullscreen #image-container.has-motion{--available:calc(100dvh - var(--motion-height));top:0;background:var(--viewer-page)}
+/* Video, poster and timeline occupy the same two rows at every zoom level. */
+#figure-stage:has(#image-container.has-motion){
+ --offset:44px;
+ --motion-height:calc(clamp(72px,11dvh,84px) + env(safe-area-inset-bottom,0px));
+ --frame-width:min(100vw,var(--limit,var(--fit-width,1080px)),calc((100dvh - var(--offset) - var(--motion-height)) * var(--ratio,1.777778)));
+ position:absolute;inset:var(--offset) 0 0;display:grid;place-content:center;
+ grid-template-columns:min(100vw,max(320px,var(--frame-width)));
+ grid-template-rows:calc(var(--frame-width) / var(--ratio,1.777778)) var(--motion-height);
+}
+:root:fullscreen #figure-stage:has(#image-container.has-motion){--offset:0px;--limit:100vw;background:var(--viewer-page)}
 :root:fullscreen #reader-toolbar{position:relative;z-index:1;background:transparent;border:0;pointer-events:none}
 :root:fullscreen #reader-back{display:none}
 :root:fullscreen #motion-notice{background:var(--viewer-frame);padding-inline:8px;pointer-events:auto}
-#image-container.has-motion video[data-motion]{width:auto}
-#image-container.has-motion:not(.enlarged) img[data-animation-width]{width:min(100%,calc(var(--available) * var(--poster-ratio)))}
-#image-container.has-motion img,#image-container.has-motion video[data-motion]{max-width:100%;max-height:var(--available);cursor:zoom-in}
+#image-container.has-motion{position:static;min-width:0;min-height:0;grid-template:100% / 100%}
+#image-container.has-motion,#motion-controls .motion-timeline{width:var(--frame-width);justify-self:center}
+#image-container.has-motion:not(.enlarged){overflow:hidden}
+#image-container.has-motion:not(.enlarged) :is(video[data-motion],img){width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+#image-container.has-motion img{cursor:progress}
+#image-container.has-motion video[data-motion]{cursor:pointer}
 #image-container.enlarged{place-items:start}
 #image-container.enlarged video[data-motion],#image-container.enlarged img{max-width:none;max-height:none;cursor:zoom-out;margin:auto}
 body:not([data-ready="true"]) #pdf-pages,body:not([data-ready="true"]) #image-container:not(.streaming) img{visibility:hidden;opacity:0}
@@ -49,16 +60,20 @@ body:not([data-ready="true"]) #pdf-pages,body:not([data-ready="true"]) #image-co
 #figure-menu button:hover,#figure-menu button:focus-visible{background:var(--viewer-hover);outline:2px solid var(--viewer-focus);outline-offset:-2px}
 #figure-copy-status{position:fixed;z-index:11;right:12px;top:54px;max-width:calc(100vw - 48px);padding:10px 12px;border-radius:4px;background:var(--viewer-control);color:var(--viewer-text);font-size:14px;box-shadow:0 2px 8px #0003}
 #figure-copy-status a{color:var(--viewer-link);text-decoration:underline}
-body{--motion-height:calc(64px + env(safe-area-inset-bottom,0px))}
 #motion-controls:not([hidden]){
- position:fixed;inset:auto 0 0;height:var(--motion-height);box-sizing:border-box;
- display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto auto;gap:16px;
- padding:0 max(18px,calc((100% - 1120px)/2)) env(safe-area-inset-bottom,0px);
- background:var(--viewer-control);border-top:1px solid var(--viewer-line);
- font:14px/1.25 Arial,sans-serif;font-variant-numeric:tabular-nums;
+ box-sizing:border-box;display:grid;align-items:center;min-width:0;
+ grid-template-columns:1fr auto 1fr;grid-template-rows:1fr 44px;
+ padding:0 0 env(safe-area-inset-bottom,0px);font:14px/1.25 Arial,sans-serif;font-variant-numeric:tabular-nums;
 }
+#motion-controls .motion-timeline{grid-area:1 / 1 / 2 / -1;min-height:0;height:100%;align-items:center}
+#motion-controls[aria-busy=true] #motion-seek{cursor:progress;opacity:1}
+#motion-controls[aria-busy=true] #motion-seek::-webkit-slider-thumb{opacity:0}
+#motion-controls[aria-busy=true] #motion-seek::-moz-range-thumb{opacity:0}
+#motion-controls[aria-busy=true] #motion-time{font-size:0}
+#motion-controls[aria-busy=true] #motion-time span{font-size:13px;color:var(--viewer-link)}
+#motion-controls[aria-busy=true] .motion-options{visibility:hidden}
 .motion-transport,.motion-options{display:flex;align-items:center}
-.motion-options{gap:6px}
+.motion-options{gap:6px;justify-self:end}
 #motion-controls button[hidden],:root:fullscreen .enter-fullscreen,:root:not(:fullscreen) .exit-fullscreen{display:none}
 #motion-controls :is(button,select){border:0;background:transparent;color:var(--viewer-text);border-radius:6px;cursor:pointer;font:inherit}
 #motion-controls button{display:grid;place-items:center;width:44px;height:44px;padding:0}
@@ -74,68 +89,31 @@ body{--motion-height:calc(64px + env(safe-area-inset-bottom,0px))}
  padding:4px 8px;border-radius:5px;background:var(--viewer-text);color:var(--viewer-page);font-size:13px}
 #motion-seek{
  --track:linear-gradient(to right,var(--viewer-link) var(--progress,0%),var(--viewer-line) var(--progress,0%));
- appearance:none;-webkit-appearance:none;min-width:0;width:100%;height:44px;margin:0;cursor:pointer;
+ appearance:none;-webkit-appearance:none;min-width:0;width:100%;height:100%;margin:0;cursor:pointer;
  background:transparent;touch-action:none;accent-color:var(--viewer-link);
 }
 #motion-seek::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:var(--track)}
 #motion-seek::-moz-range-track{height:5px;border-radius:5px;background:var(--track)}
 #motion-seek::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;margin-top:-4.5px;width:14px;height:14px;background:var(--viewer-link);border-radius:50%}
 #motion-seek::-moz-range-thumb{width:14px;height:14px;border:0;background:var(--viewer-link);border-radius:50%}
-#motion-time{white-space:nowrap;color:var(--viewer-muted);min-width:12ch;text-align:center}
+#motion-time{white-space:nowrap;color:var(--viewer-muted);text-align:center}
 #motion-time strong{font-weight:500;color:var(--viewer-text)}
 #motion-controls select{height:40px;padding:0 4px;font-weight:600}
 #motion-controls option{background:var(--viewer-control)}
 @media(max-width:600px){
- body{--motion-height:calc(94px + env(safe-area-inset-bottom,0px))}
- #motion-controls:not([hidden]){grid-template-columns:auto 1fr auto;gap:0 4px;padding-inline:10px;font-size:13px}
+ #motion-controls:not([hidden]){font-size:13px}
  #motion-controls button{width:40px}
- .motion-timeline{grid-area:1/1/2/-1}
  .motion-options{gap:0}
- #motion-time{min-width:0}
 }
-@media(max-width:375px){#motion-controls button{width:35px}#motion-controls select{padding:0}}
-@media(max-width:335px){#motion-controls:not([hidden]){gap:0;padding-inline:5px;font-size:12px}}
-/* Keep the frame tall and the seek target long on landscape phones. In
-   fullscreen the toolbar disappears, so all controls share the bottom row. */
-@media (orientation:landscape) and (min-width:500px) and (max-height:480px){
- body{--motion-height:calc(50px + env(safe-area-inset-bottom,0px))}
- #motion-controls:not([hidden]){
-  grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px;font-size:13px;
-  padding-inline:max(8px,calc((100% - 1120px)/2));
- }
- #motion-controls button{width:44px}
- .motion-timeline{grid-area:auto}
+@media(max-width:375px),(max-height:480px){
+ #motion-controls:not([hidden]){font-size:12px}
+ #motion-controls button{width:34px}
+ #motion-controls select{padding:0}
  .motion-options{gap:0}
- #motion-time{min-width:12ch}
- :root:not(:fullscreen) #motion-controls:not([hidden]){grid-template-columns:auto minmax(0,1fr) auto}
- :root:not(:fullscreen) .motion-options{position:fixed;top:0;right:8px}
- :root:not(:fullscreen) body:has(#image-container.has-motion) #motion-notice{margin-right:124px}
 }
-/* Let the fitted film set the width of both rows, including the seek track.
-   Zoom, fullscreen and short landscape windows keep their fixed controls. */
-@media screen and (min-height:481px) {
- :root:not(:fullscreen) #figure-stage:has(#image-container.has-motion:not(.enlarged)){
-  --motion-height:calc(84px + env(safe-area-inset-bottom,0px));
-  position:absolute;inset:44px 0 0;display:grid;place-content:center;
-  grid-template-columns:minmax(min(320px,100%),max-content);
- }
- :root:not(:fullscreen) #image-container.has-motion:not(.enlarged){
-  position:static;overflow:visible;grid-template-columns:minmax(0,1fr);
-  --available:calc(100dvh - 44px - var(--motion-height));
- }
- :root:not(:fullscreen) #image-container.has-motion:not(.enlarged) video[data-motion]{
-  max-width:min(100vw,1080px);
- }
- :root:not(:fullscreen) #image-container.has-motion:not(.enlarged) img[data-animation-width]{
-  width:min(100vw,1080px,calc(var(--available) * var(--poster-ratio)));
- }
- :root:not(:fullscreen) #image-container.has-motion:not(.enlarged) ~ #motion-controls:not([hidden]){
-  position:static;contain:inline-size;grid-template-columns:auto minmax(0,1fr) auto;
-  grid-template-rows:40px 44px;gap:0;padding-inline:0;border:0;background:transparent;
- }
- :root:not(:fullscreen) #image-container.has-motion:not(.enlarged) ~ #motion-controls .motion-timeline{
-  grid-area:1 / 1 / 2 / -1;
- }
+@media(max-width:315px){
+ #motion-controls button{width:30px}
+ #motion-controls[aria-busy=true] #motion-time span{font-size:11px}
 }
 @media(forced-colors:active){#motion-seek{appearance:auto}}
 @keyframes reader-spin{to{transform:rotate(360deg)}}
