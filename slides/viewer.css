@@ -13,7 +13,7 @@
 }
 /* Keep the first paint close to the measured fit while the viewer script loads. */
 @media (min-width: 1150px) and (min-height: 800px) {
-  #stage { --slide-default: .82; }
+  #stage { --slide-default: .74; }
 }
 /* Reserve the default sheet's footprint so shrinking keeps the controls still. */
 #stage::before, .slide {

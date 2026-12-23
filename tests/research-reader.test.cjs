@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.join(__dirname,'..');
+const zoomGuard=fs.readFileSync(path.join(root,'_includes/viewer-zoom-guard.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const source=fs.readFileSync(path.join(root,'research-viewer/reader.js'),'utf8')
   .replace(/^import \{(?:collectResearchFiles|createFigureCopyMenu)\} from [^;]+;/gm,'')
   .replace(/\bimport\.meta\.url/g,JSON.stringify('https://example.com/research-viewer/reader.js?v=build-456'))
@@ -15,7 +16,7 @@ const flush=()=>new Promise(r=>setImmediate(r));
 function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRender=false,holdApi=false,holdBytes=false,holdWorker=false,failWorkers=0,bytesOk=true,indexOk=true,stored=null,blockedStorage=false,reducedMotion=false,version='build-456'}={}){
   const imports=[],styles=[],images=[],tasks=[],viewers=[],events={},downloads=[],workers=[],copyMenus=[];
   const indexGate=deferred(),pdfGate=deferred(),apiGate=deferred(),bytesGate=deferred(),workerGate=deferred(),byteRequests=[];
-  function element(){const classes=new Set();return {hidden:false,children:[],textContent:'',events:{},eventOptions:{},dataset:{},clientWidth:800,clientHeight:600,scrollWidth:1400,scrollHeight:1800,scrollLeft:0,scrollTop:0,
+  function element(){const classes=new Set();return {hidden:false,children:[],textContent:'',events:{},eventOptions:{},dataset:{},style:{setProperty(k,v){this[k]=v;}},clientWidth:800,clientHeight:600,scrollWidth:1400,scrollHeight:1800,scrollLeft:0,scrollTop:0,
     classList:{remove:(...names)=>names.forEach(name=>classes.delete(name)),add:s=>classes.add(s),contains:s=>classes.has(s),toggle(s,enabled){if(enabled)classes.add(s);else classes.delete(s);}},
     setPointerCapture(id){this.capturedPointer=id;},hasPointerCapture(id){return this.capturedPointer===id;},releasePointerCapture(){this.capturedPointer=null;},
     scrollTo(x,y){this.scrollLeft=x;this.scrollTop=y;},querySelector(){return this.children[0];},getBoundingClientRect(){return {left:0,top:44,width:800,height:600};},
@@ -36,7 +37,7 @@ function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRende
       return node;
     },createTextNode:text=>({textContent:text}),
     addEventListener(name,fn){events[name]=fn;}};
-  const window={addEventListener(name,fn){events[name]=fn;},matchMedia:()=>({matches:reducedMotion}),
+  const window={innerWidth:800,innerHeight:644,addEventListener(name,fn){events[name]=fn;},matchMedia:()=>({matches:reducedMotion}),
     requestAnimationFrame:fn=>queueMicrotask(fn)};
   const location={href:'https://example.com/research-viewer/?project=p&file='+encodeURIComponent(file)+'&v='+encodeURIComponent(version)+(documentName?'&document='+documentName+'&return=%2Fcv%2F%23research-projects':'')};
   location.origin=new URL(location.href).origin;
@@ -80,10 +81,40 @@ function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRende
     loadModule(url){imports.push(url);if(url.startsWith('./figure-copy.js'))return Promise.resolve({createFigureCopyMenu:context.createFigureCopyMenu});if(holdApi&&url.endsWith('/pdf.min.mjs'))return apiGate.promise.then(()=>api);return Promise.resolve(url.includes('/research-files.js')?{collectResearchFiles:()=>({p:files})}:url.endsWith('/pdf.min.mjs')?api:{EventBus,PDFViewer,PDFLinkService});},
     fetch(url,options){requests.push(url);if(/\.pdf(?:[?#]|$)/i.test(url)){byteRequests.push({url,options});return Promise.resolve({ok:bytesOk,status:bytesOk?200:404,arrayBuffer:()=>holdBytes?bytesGate.promise:Promise.resolve(new Uint8Array([37,80,68,70]).buffer)});}
       return holdIndex?indexGate.promise:Promise.resolve({ok:indexOk,json:async()=>({cv:{html:'fixture'}})});}};
+  vm.runInNewContext(zoomGuard,context);
   const ready=vm.runInNewContext('(async()=>{'+source+'})()',context);
   const key=(key,extra={})=>{const event={key,ctrlKey:false,metaKey:false,altKey:false,shiftKey:false,preventDefault(){this.prevented=true;},...extra};events.keydown(event);return event;};
-  return {ready,imports,styles,images,tasks,viewers,events,nodes,document,requests,key,indexGate,pdfGate,apiGate,bytesGate,workerGate,byteRequests,downloads,workers,copyMenus};
+  return {ready,imports,styles,images,tasks,viewers,events,nodes,document,window,requests,key,indexGate,pdfGate,apiGate,bytesGate,workerGate,byteRequests,downloads,workers,copyMenus};
 }
+
+test('static PNGs and single-page PDF figures open within the same bounds and restore them on reset',async()=>{
+  const app=setup({file:png});await app.ready;
+  app.images[0].onload();
+  Object.assign(app.window,{innerWidth:1400,innerHeight:900});
+  app.events.resize();
+  const style=app.nodes['image-container'].style;
+  assert.equal(style['--figure-width'],'980px');
+  assert.equal(style['--figure-height'],'630px');
+  app.key('ArrowLeft');await flush();
+  const v=app.viewers[0],c=app.nodes['document-container'];
+  Object.assign(c,{clientWidth:1400,clientHeight:856});
+  Object.assign(v.page,{width:1600,height:900,scale:1});
+  app.key('0',{ctrlKey:true});
+  assert.ok(Math.abs(v.currentScale-980/1600)<1e-6);
+  Object.assign(v.page,{width:900,height:1600,scale:1});
+  app.key('0',{ctrlKey:true});
+  assert.equal(v.currentScale,630/1600);
+  v.scaleValue=String(v.currentScale);
+  Object.assign(app.window,{innerWidth:1920,innerHeight:1200});
+  Object.assign(c,{clientWidth:1920,clientHeight:1156});
+  app.events.resize();await Promise.resolve();
+  assert.equal(v.currentScale,800/1600);
+  v.currentScale=2;
+  app.events.resize();await Promise.resolve();
+  assert.equal(v.currentScale,2);
+  c.events.wheel({ctrlKey:true,deltaY:-100,clientX:12,clientY:88,preventDefault(){},target:{closest:()=>null}});
+  assert.ok(v.lastScale.scaleFactor>1);
+});
 
 test('resizing a PDF keeps manual zoom, updates panning and only refits in fit mode',async()=>{
   const app=setup({file:pdf});await app.ready;

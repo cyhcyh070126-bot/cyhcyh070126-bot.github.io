@@ -287,8 +287,8 @@ function fitSlide() {
  viewer.style.setProperty('--slide-reserved-height', reserved + 'px');
  const available = Math.min(stage.clientWidth - parseFloat(stageStyle.paddingLeft) - parseFloat(stageStyle.paddingRight),
                             (window.innerHeight - reserved) * 16 / 9);
- // Leave breathing room on large screens. Keep all available space on phones.
- initialScale = expanded || available <= 880 ? 1 : Math.max(.82, 880 / available);
+ const bounds = researchFigureBounds();
+ initialScale = expanded || available <= 0 ? 1 : Math.min(1, bounds.width / available, bounds.height * 16 / 9 / available);
  stage.style.setProperty('--slide-default', initialScale);
 }
 

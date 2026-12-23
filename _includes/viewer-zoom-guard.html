@@ -1,4 +1,15 @@
 <script>
+// Shared opening size for research figures and slides, in CSS pixels.
+// The viewer still applies its own available space and aspect ratio.
+function researchFigureBounds() {
+  const {innerWidth: width, innerHeight: height} = window;
+  if (width <= 820 || height <= 500) return {width, height};
+  return {
+    width: Math.min(1080, Math.max(760, Math.round(width * .70))),
+    height: Math.min(800, Math.max(500, Math.round(height * .70)))
+  };
+}
+
 (() => {
   // Claim zoom gestures in the reader before its content and event handlers load.
   function preventBrowserZoom(event) {

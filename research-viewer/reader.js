@@ -45,7 +45,7 @@ function documentReturnUrl(){
 }
 let pdfApiPromise, pdfWorkerPromise, viewerPromise, viewer, linkService;
 let task=null,pdfFetch=null,video=null,revision=0,index=0,items=[];
-let pdfFitScale=null,pdfPan=null;
+let pdfFitScale=null,pdfPan=null,pdfOpeningScale=null;
 const figureCopy=createFigureCopyMenu({container,imageContainer,getState:()=>({
  entry:items[index],revision,pdfDocument:viewer?.pdfDocument,image:readyImage(),
  ready:document.body.dataset.ready==='true',documentMode:!!documentEntry
@@ -63,6 +63,11 @@ function imageWidth(image){
 }
 function fitPoster(image){
  if(image.dataset?.animationWidth)image.style.maxWidth='min(100%, '+imageWidth(image)+'px)';
+}
+function fitStaticImage(){
+ const bounds=researchFigureBounds();
+ imageContainer.style.setProperty('--figure-width',bounds.width+'px');
+ imageContainer.style.setProperty('--figure-height',bounds.height+'px');
 }
 function resetImageZoom(){
  const image=readyImage();if(!image)return;
@@ -102,6 +107,25 @@ function updatePdfScale({scale,presetValue}){
  const enlarged=pdfFitScale!==null&&scale>pdfFitScale+.001;
  container.classList.toggle('is-zoomed',enlarged);
  if(!enlarged)endPdfPan();
+}
+
+function fitPdfPage(){
+ const page=viewer.getPageView(0);
+ pdfOpeningScale=null;
+ if(documentEntry||!page?.width||!page.height||!page.scale){
+  viewer.currentScaleValue='page-fit';
+  return;
+ }
+ // Research PDFs are single figures. Render at the target scale so the
+ // selectable text, canvas and links keep the same geometry at every zoom.
+ const bounds=researchFigureBounds();
+ // Ignore scrollbars left by a previous zoom and include the PDF page border.
+ const width=Math.max(1,(container.offsetWidth||container.clientWidth)-24);
+ const height=Math.max(1,(container.offsetHeight||container.clientHeight)-24);
+ pdfFitScale=page.scale*Math.min(width/page.width,height/page.height);
+ pdfOpeningScale=page.scale*Math.min(Math.min(bounds.width,width)/page.width,Math.min(bounds.height,height)/page.height);
+ viewer.currentScale=pdfOpeningScale;
+ container.scrollTo(0,0);
 }
 
 function updatePdfCursor(event){
@@ -148,7 +172,7 @@ function loadPdfViewer() {
   linkService=new PDFLinkService({eventBus});
   viewer=new PDFViewer({container,viewer:document.getElementById('pdf-pages'),eventBus,linkService,removePageBorders:false});
   linkService.setViewer(viewer);
-  eventBus.on('pagesinit',()=>{viewer.currentScaleValue='page-fit';container.scrollTo(0,0);});
+  eventBus.on('pagesinit',()=>{fitPdfPage();if(documentEntry)container.scrollTo(0,0);});
   eventBus.on('scalechanging',updatePdfScale);
   eventBus.on('pagerendered',event=>{
    if (event.source!==viewer.getPageView(event.pageNumber-1)) return;
@@ -178,8 +202,9 @@ async function show(nextIndex) {
  imageContainer.classList.toggle('has-motion',useMotion);
  figureCopy.reset();
  endPdfPan();
- pdfFitScale=null;
+ pdfFitScale=pdfOpeningScale=null;
  container.classList.remove('is-zoomed');
+ container.classList.toggle('figure',!documentEntry&&/\.pdf(?:[?#]|$)/i.test(entry.file));
  document.body.dataset.ready='false';document.body.dataset.file=entry.file;
  document.body.dataset.returnUrl=documentEntry?documentReturnUrl():'/cv/#'+(entry.anchor||params.get('project'));
  const backLink=document.getElementById('reader-back');
@@ -204,6 +229,7 @@ async function show(nextIndex) {
  }
  if(!/\.pdf(?:[?#]|$)/i.test(entry.file)){
   container.hidden=true;imageContainer.hidden=false;
+  if(!isGif)fitStaticImage();
   const image=new Image();image.alt=entry.title;image.fetchPriority='high';
   // The reader always requests the full rendition, even after a compact card.
   // Never fetch a second animated file just to fill the loading area.
@@ -347,7 +373,7 @@ document.addEventListener('keydown',event=>{
  }
  if((event.ctrlKey||event.metaKey)&&['+','=','-','0'].includes(event.key)&&viewer?.pdfDocument){
   event.preventDefault();
-  if(event.key==='0')viewer.currentScaleValue='page-fit';
+  if(event.key==='0')fitPdfPage();
   else if(!pdfPan)viewer.updateScale({steps:event.key==='-'?-1:1,drawingDelay:150});
   return;
  }
@@ -401,7 +427,7 @@ window.addEventListener('blur',()=>{
 });
 container.addEventListener('wheel',event=>{
  if((!event.ctrlKey&&!event.metaKey)||!viewer?.pdfDocument||pdfPan||
-    document.body.dataset.ready!=='true'||!event.target.closest('.page')||!event.deltaY)return;
+    document.body.dataset.ready!=='true'||(documentEntry&&!event.target.closest('.page'))||!event.deltaY)return;
  event.preventDefault();
  viewer.updateScale({scaleFactor:wheelZoomFactor(event,container),origin:[event.clientX,event.clientY],drawingDelay:150});
 },{passive:false});
@@ -414,13 +440,14 @@ imageContainer.addEventListener('wheel',event=>{
 // when a mobile browser hides its address bar or a desktop pane is resized.
 let resizeQueued=false;
 window.addEventListener('resize',()=>{
+ if(!imageContainer.hidden&&!imageContainer.classList.contains('streaming')&&!video)fitStaticImage();
  if(resizeQueued||!viewer?.pdfDocument)return;
  resizeQueued=true;
  window.requestAnimationFrame(()=>{
   resizeQueued=false;
   if(!viewer?.pdfDocument)return;
-  if(viewer.currentScaleValue==='page-fit'){
-   viewer.currentScaleValue='page-fit';
+  if(viewer.currentScaleValue==='page-fit'||(pdfOpeningScale!==null&&viewer.currentScale===pdfOpeningScale)){
+   fitPdfPage();
    return;
   }
   // Keep the threshold for drag-to-pan in sync with the new viewport.
