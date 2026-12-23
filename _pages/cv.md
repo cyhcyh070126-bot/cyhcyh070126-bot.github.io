@@ -86,7 +86,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>From Random Fields to Plate Displacements</strong><br>
-      A contour of a reconstructed Gaussian random field defines the subdomain. The animation follows the prescribed displacements around its boundary and compares the predicted displacements inside it with the FEM solution.
+      A reconstructed Gaussian random field illustrates how the subdomain is selected. The animation then follows the boundary data through Transolver to the displacement predictions. The final maps compare both components with the FEM solution.
     </figcaption>
   </figure>
 </div>
@@ -98,7 +98,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>2D Plate Displacement Prediction Workflow</strong><br>
-      Each node supplies eight features describing its position, boundary conditions and material properties. Separate Transolver models predict horizontal and vertical displacements at every node of the full-resolution mesh.
+      Separate Transolver models predict horizontal and vertical displacements from eight features per node. Each row of the input matrix combines the node’s coordinates, displacement constraints and material properties on the same mesh.
     </figcaption>
   </figure>
 </div>
@@ -140,7 +140,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Interface Displacements</strong><br>
-      The circles and squares match points on the interface to the horizontal and vertical displacement curves estimated from the FEM solution.
+      The curves trace estimated horizontal and vertical displacements along the interface. Matching symbols link each curve to locations on the mesh.
     </figcaption>
   </figure>
 
@@ -178,7 +178,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>From Interface Displacements to Cylinder Stresses</strong><br>
-      The finite element solver passes displacements along the shared arc to three Transolver models. Their stress predictions at Gauss points determine the reaction forces that the inner region returns to the outer mesh.
+      Three Transolver models predict the stress components from boundary displacements. The solver assembles the resulting interface forces and returns them to the FEM domain. The next iteration uses the updated interface displacements.
     </figcaption>
   </figure>
 </div>
@@ -190,7 +190,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Cylinder FEM–NO Coupling Workflow</strong><br>
-      Three trained models predict Gauss-point stresses from boundary displacements. The solver assembles the reactions along the shared arc and returns them to the FEM mesh. IQN-ILS accelerates the coupling iterations.
+      Three Transolver models predict stress components at Gauss points from the prescribed boundary displacements. The solver assembles nodal reactions on the shared arc and returns them to the FEM mesh. IQN-ILS accelerates convergence.
     </figcaption>
   </figure>
 </div>
@@ -202,7 +202,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Non-Overlapping Domain Decomposition</strong><br>
-      The blue arc separates the gray FEM region from the green neural operator region.
+      The FEM subdomain (gray) and neural-operator subdomain (green) are connected through a shared interface (blue).
     </figcaption>
   </figure>
 
@@ -222,7 +222,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>GRF-Sampled Boundary Displacements</strong><br>
-      Gaussian random fields prescribe displacements on both arcs. Symmetry fixes horizontal motion on the left edge and vertical motion on the bottom edge.
+      Sampled displacement fields on the inner and outer arcs using Gaussian random fields (GRFs). Set horizontal displacement to zero on the left edge and vertical displacement to zero on the bottom edge to enforce symmetry.
     </figcaption>
   </figure>
 
@@ -232,7 +232,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Cylinder Point-Cloud Inputs</strong><br>
-      Each row contains eight features for one node, including its coordinates, displacement constraints and material properties.
+      Nodal point cloud with 8 input features: coordinates, displacement boundary conditions, and material properties.
     </figcaption>
   </figure>
 
@@ -242,7 +242,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>&sigma;<sub>xx</sub> Stress Prediction and Error</strong><br>
-      The predicted &sigma;<sub>xx</sub> field has a relative L<sup>2</sup> error of 0.6262% against FEM. The map shows the absolute error at each point.
+      Compared the predicted &sigma;<sub>xx</sub> stress field with the FEM reference. The relative L<sup>2</sup> error is 0.6262%, and the absolute error map shows where the predictions differ most from FEM.
     </figcaption>
   </figure>
 
@@ -270,7 +270,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>From Bore Traction to Bracket Stresses</strong><br>
-      The annular subdomain receives displacements on its outer surface and traction on the bore wall. Transolver predicts six stress components, which the solver converts to nodal forces along the shared interface.
+      Transolver predicts six stress components from the traction on the bore wall and the displacements on the outer surface of the ring. The solver integrates these stresses to obtain the nodal reactions that act on the surrounding finite element mesh.
     </figcaption>
   </figure>
 </div>
@@ -282,7 +282,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Bracket FEM–NO Coupling Workflow</strong><br>
-      Transolver uses interface displacements and bore traction to predict six stress components at each Gauss point. The solver returns the assembled reactions to the FEM mesh. IQN-ILS accelerates the coupling iterations.
+      Each coupling step starts with displacements from the FEM mesh and traction on the bore wall. Six predicted stress components at each Gauss point contribute to the interface reactions. IQN-ILS accelerates the displacement update.
     </figcaption>
   </figure>
 </div>
@@ -294,7 +294,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Bracket Domain Decomposition</strong><br>
-      The annular mesh around the bore shares a cylindrical surface with the surrounding FEM mesh.
+      The outer FEM mesh meets the neural operator mesh on a cylindrical surface around the bore. The two regions share no volume.
     </figcaption>
   </figure>
 
@@ -304,7 +304,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Bracket Inner Subdomain Mesh</strong><br>
-      The annular subdomain contains 5,760 HEX8 elements. The red outline marks the interface with the outer FEM mesh.
+      The inner ring contains 5,760 HEX8 elements. Red marks the interface with the FEM mesh.
     </figcaption>
   </figure>
 
@@ -314,7 +314,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Bracket Point-Cloud Inputs</strong><br>
-      Each node has 13 features encoding its position, prescribed displacements, applied tractions and material properties.
+      Nodal point cloud with 13 input features: coordinates, displacement and traction boundary conditions, and material properties.
     </figcaption>
   </figure>
 
@@ -337,7 +337,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Bracket Coupled Displacement Results</strong><br>
-      For each displacement component (<i>u</i><sub>x</sub>, <i>u</i><sub>y</sub>, <i>u</i><sub>z</sub>), the panels compare the coupled solution with the FEM reference and map the absolute error in the outer domain.
+      Each row compares one displacement component (<i>u</i><sub>x</sub>, <i>u</i><sub>y</sub> or <i>u</i><sub>z</sub>) from FEM and the coupled solver. The last column shows the absolute error. Gray marks the neural operator subdomain.
     </figcaption>
   </figure>
 
@@ -347,7 +347,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Bracket Coupled Stress Results</strong><br>
-      The maps compare the FEM and coupled stresses (<i>σ</i><sub>xx</sub>, <i>σ</i><sub>yy</sub>, <i>τ</i><sub>xy</sub>) on the top of the lug and show the absolute error in each component.
+      Each row compares the FEM and coupled stresses (<i>σ</i><sub>xx</sub>, <i>σ</i><sub>yy</sub> or <i>τ</i><sub>xy</sub>) on the top surface of the lug. The last column maps the absolute error. Dashed circles mark the coupling interface.
     </figcaption>
   </figure>
 </div>
@@ -365,7 +365,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>From Interface Displacements to Fiber Reactions</strong><br>
-      One fiber slides out of the array to show how displacements on its surface determine stresses and reaction forces. It then returns to the matrix, where all 100 fibers exchange forces and displacements with the FEM mesh.
+      The animation pulls one fiber from the array to show how surface displacements lead to six stress predictions and then to nodal reactions. Back in the composite, all 100 fibers return their own interface forces to the surrounding FEM matrix.
     </figcaption>
   </figure>
 </div>
@@ -377,7 +377,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Fiber–Matrix FEM–NO Coupling Workflow</strong><br>
-      All 100 fibers share six neural operators, one for each stress component. The solver assembles each fiber’s interface forces and returns them to the FEM matrix. IQN-ILS accelerates the update across the entire array.
+      The same six neural operators predict the stress components in each of the 100 fibers. The solver assembles reactions along each fiber’s surface and returns them to the FEM matrix. IQN-ILS accelerates the coupled displacement update.
     </figcaption>
   </figure>
 </div>
@@ -389,7 +389,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Composite Geometry and Fiber Detail</strong><br>
-      The 10 mm cube contains 100 fibers. The 1 × 1 × 1 mm inset shows a single fiber with a radius of 0.25 mm.
+      The 10 mm cube contains 100 parallel fibers. The 1 × 1 × 1 mm close-up shows how the matrix surrounds a single fiber of radius 0.25 mm.
     </figcaption>
   </figure>
 
@@ -399,7 +399,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>3D Composite Mesh with 100 Fibers</strong><br>
-      The bottom cross section shows all 100 fibers in the 3D mesh. The inset magnifies the elements along the fiber–matrix interfaces.
+      The bottom cross section shows all 100 fibers in the 3D mesh. The close-up shows the elements on both sides of a fiber–matrix interface.
     </figcaption>
   </figure>
 
@@ -409,7 +409,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Fiber–Matrix Boundary Conditions</strong><br>
-      The right face moves 0.01 mm in the x direction. FEM models the matrix, and the neural operator models the fibers.
+      FEM matrix and neural-operator fiber subdomains with a prescribed x-displacement of 0.01 mm on the right face.
     </figcaption>
   </figure>
 </div>
@@ -421,7 +421,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Fiber Point-Cloud Inputs</strong><br>
-      Each node contributes nine features describing its position, displacement constraints and material properties.
+      Nodal point cloud with 9 input features per fiber: coordinates, displacement boundary conditions, and material properties.
     </figcaption>
   </figure>
 </div>
@@ -458,7 +458,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
-      ConvLSTM combines five concentration frames with grain orientation and C-rate maps to predict the next frame. Scheduled sampling selects the next training input. COMSOL frames illustrate how each prediction enters the sliding window.
+      Shows how ConvLSTM stacks five lithium concentration frames with grain orientation and C-rate maps to predict the next frame. Scheduled sampling selects the next training input, and autoregressive prediction feeds each output back into the sliding window. The rollout uses COMSOL frames to show how the latest prediction replaces the oldest frame in the window.
     </figcaption>
   </figure>
 
@@ -468,7 +468,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
-      ConvLSTM uses five von Mises stress frames, grain orientation and C-rate to predict the next stress field. Scheduled sampling selects the next input during training. COMSOL frames illustrate how each prediction feeds back into the model.
+      Shows how ConvLSTM stacks five von Mises stress frames with grain orientation and C-rate maps to predict the next frame. Scheduled sampling selects the next training input, and autoregressive prediction feeds each output back into the sliding window. COMSOL frames illustrate how the predicted stress field becomes an input for the next step in the sequence.
     </figcaption>
   </figure>
 </div>
@@ -480,7 +480,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Lithium Concentration Evolution</strong><br>
-      MATLAB–COMSOL tracks how lithium spreads through a polycrystalline NMC particle.
+      Simulated lithium concentration evolution in a polycrystalline NMC particle using MATLAB–COMSOL.
     </figcaption>
   </figure>
 
@@ -500,7 +500,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Grain Orientation Map</strong><br>
-      The color map gives the orientation of each grain relative to the global x-axis as an input to ConvLSTM.
+      Encoded grain orientations relative to the global x-axis as a color map that both ConvLSTM models use alongside the C-rate map.
     </figcaption>
   </figure>
 
@@ -510,7 +510,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Conditional ConvLSTM Prediction</strong><br>
-      Separate ConvLSTM models use prior frames, grain orientation and C-rate to predict concentration and stress.
+      Used separate conditional ConvLSTM models to predict future concentration and stress image sequences from past image sequences, grain-orientation maps, and C-rate inputs.
     </figcaption>
   </figure>
 
@@ -520,7 +520,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>ConvLSTM Cell Structure</strong><br>
-      The input, forget and output gates use convolutions to update the cell and hidden states over time.
+      Used convolutional input, forget, and output gates to update the cell and hidden states while retaining the spatial layout of each frame.
     </figcaption>
   </figure>
 
@@ -530,7 +530,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Scheduled Sampling</strong><br>
-      During training, scheduled sampling switches between reference frames and the model’s own predictions as inputs.
+      Selected reference or model-predicted frames as inputs during training to prepare the models for autoregressive prediction across frames.
     </figcaption>
   </figure>
 
@@ -543,7 +543,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Autoregressive Concentration Sequence Prediction</strong><br>
-      Each prediction enters the input window for the next step. Comparing successive concentration maps with the corresponding COMSOL frames shows where errors first appear and how they accumulate as the forecast advances.
+      Compared autoregressive concentration predictions with COMSOL reference images and analyzed error accumulation across successive prediction steps using error maps. Each column aligns the COMSOL frame, the ConvLSTM prediction and the error map at the same time step.
     </figcaption>
   </figure>
 </div>
@@ -578,7 +578,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Burgers Problem and PINN Training</strong><br>
-      The PINN uses position and time to predict the solution of the inviscid Burgers equation. Automatic differentiation gives the PDE residual. Training minimizes a weighted sum of three losses that enforce the equation, the initial condition and the boundary conditions.
+      Defined the inviscid Burgers shock problem with initial and boundary conditions. Trained the PINN using PDE-residual, initial-condition, and boundary-condition losses. Automatic differentiation evaluates the PDE residual at interior points, and the three weighted losses guide each network update.
     </figcaption>
   </figure>
 
@@ -659,7 +659,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>Instruction Fine-Tuning Workflow Animation</strong><br>
-      The animation traces how mechanics examples become instruction–response pairs for LoRA fine-tuning. After the model is released, two worked examples show how it handles stress analysis and spring vibration.
+      Follows the mechanics instruction dataset from instruction–response pairs through LoRA fine-tuning and model release. Worked examples show how the assistant answers questions about mechanical stress analysis and spring vibration.
     </figcaption>
   </figure>
 
@@ -669,7 +669,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
     </a>
     <figcaption>
       <strong>LLM Fine-Tuning and Release Workflow</strong><br>
-      Mechanics of materials problems form the instruction–response dataset for fine-tuning Qwen2.5-7B with LoRA on Google Colab. The workflow follows the dataset and model checkpoints through publication on Hugging Face.
+      Built instruction–response datasets for mechanics of materials, fine-tuned Qwen2.5-7B using LoRA on Google Colab, and released the datasets and model checkpoints on Hugging Face. The released model powers the mechanics teaching assistant.
     </figcaption>
   </figure>
 </div>
