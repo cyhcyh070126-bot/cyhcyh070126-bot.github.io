@@ -49,7 +49,7 @@ Current Research
 
 - Hybrid Finite Element–Neural Operator Solvers based on Non-Overlapping Domain Decomposition
 - Neural Operator Learning for Subdomain Stress Prediction
-- Neumann–Dirichlet Coupling via Interface Forces and Displacements
+- Neumann–Dirichlet Interface Coupling with IQN-ILS Acceleration in 2D and 3D
 - Shared Neural Operators for 3D Fiber-Reinforced Composites
 
 <h1 id="research-projects"><span id="research-experience">Research Projects</span></h1>
