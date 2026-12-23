@@ -36,7 +36,8 @@ function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRende
       return node;
     },createTextNode:text=>({textContent:text}),
     addEventListener(name,fn){events[name]=fn;}};
-  const window={addEventListener(name,fn){events[name]=fn;},matchMedia:()=>({matches:reducedMotion})};
+  const window={addEventListener(name,fn){events[name]=fn;},matchMedia:()=>({matches:reducedMotion}),
+    requestAnimationFrame:fn=>queueMicrotask(fn)};
   const location={href:'https://example.com/research-viewer/?project=p&file='+encodeURIComponent(file)+'&v='+encodeURIComponent(version)+(documentName?'&document='+documentName+'&return=%2Fcv%2F%23research-projects':'')};
   location.origin=new URL(location.href).origin;
   location.search=new URL(location.href).search;
@@ -83,6 +84,28 @@ function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRende
   const key=(key,extra={})=>{const event={key,ctrlKey:false,metaKey:false,altKey:false,shiftKey:false,preventDefault(){this.prevented=true;},...extra};events.keydown(event);return event;};
   return {ready,imports,styles,images,tasks,viewers,events,nodes,document,requests,key,indexGate,pdfGate,apiGate,bytesGate,workerGate,byteRequests,downloads,workers,copyMenus};
 }
+
+test('resizing a PDF keeps manual zoom, updates panning and only refits in fit mode',async()=>{
+  const app=setup({file:pdf});await app.ready;
+  const [viewer]=app.viewers,container=app.nodes['document-container'];
+  let updates=0;
+  const onScale=viewer.bus.handlers.scalechanging;
+  viewer.bus.handlers.scalechanging=event=>{updates++;onScale(event);};
+  app.events.resize();app.events.resize();
+  await Promise.resolve();
+  assert.equal(updates,1);
+  Object.assign(viewer,{currentPageNumber:1,currentScale:1.5,scaleValue:'1.5'});
+  Object.assign(viewer.page,{width:1100,height:650});
+  app.events.resize();await Promise.resolve();
+  assert.equal(viewer.currentScaleValue,'1.5');
+  assert.ok(container.classList.contains('is-zoomed'));
+  Object.assign(container,{clientWidth:1300,clientHeight:800});
+  app.events.resize();await Promise.resolve();
+  assert.equal(container.classList.contains('is-zoomed'),false);
+  assert.equal(updates,1);
+  app.key('0',{ctrlKey:true});
+  assert.equal(viewer.currentScaleValue,'page-fit');
+});
 
 test('opening an original GIF/image does not request PDF scripts or styles',async()=>{
   for(const file of [gif,png]){

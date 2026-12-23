@@ -29,7 +29,9 @@
   const motionScale = 1.2;
   const cameraPhase = random() * Math.PI * 2;
   const maxPoints = 80;
-  const edges = new Set();
+  // Pair keys are bounded. Reuse a 6.25 KiB table instead of rebuilding
+  // a hash set of visible connections on every display refresh.
+  const edges = new Uint8Array(maxPoints * maxPoints);
   // Reuse the per-frame working data so high refresh rates create less garbage.
   const forces = Array.from({ length: maxPoints }, () => ({ x: 0, y: 0 }));
   const degree = new Uint8Array(maxPoints);
@@ -192,27 +194,27 @@
           candidate.distance = distance;
           candidate.reach = pairReach;
           candidate.key = key;
-          candidate.sortDistance = distance * (edges.has(key) ? 0.8 : 1);
+          candidate.sortDistance = distance * (edges[key] ? 0.8 : 1);
           candidates.push(candidate);
         }
       }
     }
     // Prefer existing edges to avoid flicker. Six connections per point at most.
     candidates.sort((a, b) => a.sortDistance - b.sortDistance);
-    edges.clear();
+    edges.fill(0);
     degree.fill(0);
     // Give sparsely connected points a turn before filling denser clusters.
     for (const minimum of [2, 6]) {
       for (const { i, j, key } of candidates) {
-        if (edges.has(key) || degree[i] >= 6 || degree[j] >= 6) continue;
+        if (edges[key] || degree[i] >= 6 || degree[j] >= 6) continue;
         if (degree[i] >= minimum && degree[j] >= minimum) continue;
-        degree[i]++; degree[j]++; edges.add(key);
+        degree[i]++; degree[j]++; edges[key] = 1;
       }
     }
     // All links share one RGB value. Vary alpha without parsing a CSS string per edge.
     context.strokeStyle = 'rgb(215, 184, 108)';
     for (const { i, j, distance, reach: pairReach, key } of candidates) {
-      if (!edges.has(key)) continue;
+      if (!edges[key]) continue;
       const depth = (points[i].depth + points[j].depth) / 2;
       const proximity = 1 - distance / pairReach;
       // Lift longer edges gently while still fading to zero at the cutoff.

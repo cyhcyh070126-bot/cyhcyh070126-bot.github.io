@@ -404,7 +404,27 @@ imageContainer.addEventListener('wheel',event=>{
  event.preventDefault();
  zoomImage(wheelZoomFactor(event,imageContainer),[event.clientX,event.clientY]);
 },{passive:false});
-window.addEventListener('resize',()=>{if(viewer?.pdfDocument)viewer.currentScaleValue='page-fit';});
+// Resize a fitted page at most once per frame. A manual zoom stays put even
+// when a mobile browser hides its address bar or a desktop pane is resized.
+let resizeQueued=false;
+window.addEventListener('resize',()=>{
+ if(resizeQueued||!viewer?.pdfDocument)return;
+ resizeQueued=true;
+ window.requestAnimationFrame(()=>{
+  resizeQueued=false;
+  if(!viewer?.pdfDocument)return;
+  if(viewer.currentScaleValue==='page-fit'){
+   viewer.currentScaleValue='page-fit';
+   return;
+  }
+  // Keep the threshold for drag-to-pan in sync with the new viewport.
+  const page=viewer.getPageView(viewer.currentPageNumber-1);
+  if(page?.width&&page.height&&container.clientWidth&&container.clientHeight){
+   pdfFitScale=viewer.currentScale*Math.min(container.clientWidth/page.width,container.clientHeight/page.height);
+   updatePdfScale({scale:viewer.currentScale});
+  }
+ });
+});
 
 // A CV click already knows the ordered figures. Direct links retain the index fallback.
 function readContext(){

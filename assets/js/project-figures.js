@@ -52,8 +52,9 @@
   window.siteRevealFigure = reveal;
   function revealHash() {
     var target = reveal(location.href, true);
+    var start = interactions;
     if (target) window.requestAnimationFrame(function () {
-      target.scrollIntoView({ block: "start", behavior: "instant" });
+      if (start === interactions) target.scrollIntoView({ block: "start", behavior: "instant" });
     });
   }
   // Open before the existing Contents/search/smooth-scroll code measures the target.
@@ -62,31 +63,39 @@
     var link = event.target.closest && event.target.closest("a[href]");
     if (link) reveal(link.href);
   }, true);
-  var interacted = false;
+  var interactions = 0;
   ["pointerdown", "wheel", "keydown"].forEach(function (name) {
-    window.addEventListener(name, function () { interacted = true; }, { once: true, passive: true });
+    window.addEventListener(name, function () { interactions++; }, { passive: true });
   });
   window.addEventListener("hashchange", revealHash);
-  function restoreReaderPosition() {
+  function restoreReaderPosition(persisted) {
     try {
       var context = JSON.parse(sessionStorage.getItem("research-reader-context") || "{}");
       var point = context.returnPosition;
       if (!point || point.url !== location.href || !Number.isFinite(point.x) || !Number.isFinite(point.y) || point.y < 0) return false;
       delete context.returnPosition;
       sessionStorage.setItem("research-reader-context", JSON.stringify(context));
+      // A slow font or a cached return must not pull the reader back after
+      // they have already started scrolling or followed a different link.
+      if (!persisted && interactions) return true;
+      var start = interactions;
       // Open panels change the layout before native history restoration settles.
       var ready = document.fonts ? document.fonts.ready : Promise.resolve();
       ready.then(function () {
         window.requestAnimationFrame(function () {
-          window.requestAnimationFrame(function () { window.scrollTo({ left: point.x, top: point.y, behavior: "instant" }); });
+          window.requestAnimationFrame(function () {
+            if (start !== interactions || point.url !== location.href) return;
+            if (window.scrollX === point.x && window.scrollY === point.y) return;
+            window.scrollTo({ left: point.x, top: point.y, behavior: "instant" });
+          });
         });
       });
       return true;
     } catch (_) { return false; }
   }
   window.addEventListener("pageshow", function (event) {
-    if (restoreReaderPosition()) return;
-    if (!event.persisted && !interacted) revealHash();
+    if (restoreReaderPosition(event.persisted)) return;
+    if (!event.persisted && !interactions) revealHash();
   });
   revealHash();
 

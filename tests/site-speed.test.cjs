@@ -86,11 +86,12 @@ test('external connections prepare only HTTPS origins, deduplicated and bounded'
   assert.ok(app.links.every(l=>l.rel==='preconnect'));
 });
 
-test('reader intent warms at most four shells and a single matching module, without executing it',()=>{
+test('reader intent warms at most four shells and each startup module once without executing it',()=>{
   const app=setup();
   for(let i=0;i<12;i++)app.window.siteWarmLink('/research-viewer/?project=p&file='+i+'&from=cv&v=abc');
   const scripts=app.links.filter(l=>l.rel==='modulepreload'),pages=app.links.filter(l=>l.rel==='prefetch');
-  assert.equal(scripts.length,1);assert.equal(scripts[0].href,origin+'/research-viewer/reader.js?v=abc');assert.equal(pages.length,4);
+  assert.deepEqual(scripts.map(s=>s.href),['reader.js','figure-copy.js'].map(name=>origin+'/research-viewer/'+name+'?v=abc'));
+  assert.equal(pages.length,4);
   assert.equal(app.events.click,undefined);
   for(const connection of [{saveData:true},{effectiveType:'2g'}]){
     const limited=setup(connection);limited.window.siteWarmLink('/research-viewer/?project=p&file=a&v=abc');assert.equal(limited.links.length,0);

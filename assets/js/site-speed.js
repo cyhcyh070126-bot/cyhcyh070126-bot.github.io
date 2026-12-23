@@ -54,24 +54,28 @@
       document.head.appendChild(hint);
     } catch (_) { /* Native navigation still handles invalid links. */ }
   }
+  function warmReaderModule(reader, name) {
+    var script = new URL("/research-viewer/" + name, reader);
+    var revision = reader.searchParams.get("v");
+    if (revision) script.searchParams.set("v", revision);
+    if (warmed.has(script.href)) return;
+    warmed.add(script.href);
+    var hint = document.createElement("link");
+    hint.rel = "modulepreload";
+    hint.href = script.href;
+    hint.setAttribute("fetchpriority", "low");
+    document.head.appendChild(hint);
+  }
   function warm(href) {
     if (window.sitePrepareSection) window.sitePrepareSection(href, false);
     if (constrained()) return;
     var item = destination(href, location.href);
     if (!item) { connect(href); return; }
-    var readerFile = item.type === "reader" && new URL(new URL(item.url).searchParams.get("file") || "", location.href);
+    var reader = item.type === "reader" && new URL(item.url);
+    var readerFile = reader && new URL(reader.searchParams.get("file") || "", location.href);
     if (readerFile && readerFile.origin === location.origin && /^\/images\/research\/[^/]+\.gif$/i.test(readerFile.pathname)) {
       // Warm only the small player module. A hover must never fetch the movie.
-      var player = new URL("/research-viewer/motion.js", item.url);
-      var revision = new URL(item.url).searchParams.get("v");
-      if (revision) player.searchParams.set("v", revision);
-      if (!warmed.has(player.href)) {
-        warmed.add(player.href);
-        var playerHint = document.createElement("link");
-        playerHint.rel = "modulepreload"; playerHint.href = player.href;
-        playerHint.setAttribute("fetchpriority", "low");
-        document.head.appendChild(playerHint);
-      }
+      warmReaderModule(reader, "motion.js");
     }
     if (readerFile && readerFile.origin === new URL(location.href).origin && /^\/files\/(?:research\/[^/]+|Yanghao_Chen_(?:CV|Research_Statement|Personal_Statement))\.pdf$/i.test(readerFile.pathname)) {
       // Match the exact URL used by fetch() in the reader, including the CV
@@ -100,17 +104,11 @@
     if (warmed.has(item.url) || (item.type === "asset" && assetCount >= 8) || (item.type === "reader" && readerCount >= 4)) return;
     warmed.add(item.url);
     if (item.type === "asset") assetCount++;
-    if (item.type === "reader") {
+    if (reader) {
       readerCount++;
-      var reader = new URL(item.url), script = new URL("/research-viewer/reader.js", reader);
-      if (reader.searchParams.get("v")) script.searchParams.set("v", reader.searchParams.get("v"));
-      if (!warmed.has(script.href)) {
-        warmed.add(script.href);
-        var moduleHint = document.createElement("link");
-        moduleHint.rel = "modulepreload"; moduleHint.href = script.href;
-        moduleHint.setAttribute("fetchpriority", "low");
-        document.head.appendChild(moduleHint);
-      }
+      // The reader awaits the copy menu before displaying any figure.
+      warmReaderModule(reader, "reader.js");
+      warmReaderModule(reader, "figure-copy.js");
     }
     var hint = document.createElement("link");
     hint.rel = "prefetch";

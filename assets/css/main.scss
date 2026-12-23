@@ -1400,6 +1400,25 @@ ul + .cv-project {
   pointer-events: none;
 }
 
+// The original link stays the same while the poster and animated preview swap.
+.research-gallery .research-card:has(> a[href$=".gif"])::before {
+  content: "GIF";
+  position: absolute;
+  left: 0.9rem;
+  bottom: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--research-figure-number-color) 60%, transparent);
+  border-radius: 0.25rem;
+  color: var(--cv-section-heading-color);
+  font: 600 0.64rem/1 "Segoe UI", sans-serif;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
+
 .research-gallery--plate .research-card {
   display: block;
 }

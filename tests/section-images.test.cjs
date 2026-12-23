@@ -156,6 +156,15 @@ test('section navigation prepares the next three images without warming earlier 
   assert.ok(app.images.slice(0, 3).every(img => img.loading === 'lazy'));
 });
 
+test('a deep link starts with the requested card even inside a long project', () => {
+  const {followingImages}=require('../assets/js/section-images.js');
+  const images=Array.from({length:16},(_,i)=>({i}));
+  const project={contains:()=>true};
+  const figure={contains:img=>img.i===10,compareDocumentPosition:img=>img.i>10?4:2};
+  const target={closest:selector=>selector.includes('.research-card')?figure:project};
+  assert.deepEqual(followingImages(target,images,3),images.slice(10,13));
+});
+
 test('data saver skips speculative section jumps; explicit navigation and visible animations still work', () => {
   for (const connection of [{saveData: true}, {effectiveType: '2g'}]) {
     const app = setup(connection, true, 3);
@@ -413,6 +422,37 @@ test('failed motion falls back once, keeping its poster without a retry loop', (
   app.intersect([3], 1);
   assert.equal(app.hosts[3].child, app.images[3]);
   assert.deepEqual(app.requests.map(x => x.src), ['/preview-cycle.webp', '/original.gif']);
+});
+
+test('contained films use their painted width without losing resolution on high-density screens', () => {
+  for (const [height,dpr,fit,compact] of [[424,1,'contain',true],[485,1,'contain',true],
+    [494,1,'contain',false],[424,2,'contain',false],[424,1,'cover',false]]) {
+    const app=setup(undefined,true,3);
+    const img=app.images[3];
+    Object.assign(img,{clientWidth:966,clientHeight:height});
+    Object.assign(img.dataset,{animationCompact:'/small.avif',animationCompactWidth:'864'});
+    app.window.getComputedStyle=()=>({objectFit:fit});
+    app.window.devicePixelRatio=dpr;
+    app.intersect([3],1);
+    assert.equal(app.requests[0].src,compact?'/small.avif':'/preview-cycle.webp');
+  }
+});
+
+test('slow connections use the compact preview on first view without swapping it later',()=>{
+  for(const connection of [{saveData:true},{effectiveType:'2g'},{effectiveType:'3g'},{downlink:2.5}]){
+    const app=setup(connection,true,3);
+    const img=app.images[3];
+    img.clientWidth=1100;
+    img.dataset.animationCompact='/small.avif';
+    app.window.devicePixelRatio=2;
+    app.intersect([3],2);
+    assert.equal(app.hints.length,0);
+    app.intersect([3],1);
+    Object.assign(connection,{saveData:false,effectiveType:'4g',downlink:50});
+    app.setVisibility('hidden');app.setVisibility('visible');
+    assert.deepEqual(app.requests.map(req=>req.src),['/small.avif']);
+    assert.equal(img.dataset.animationSrc,'/preview-cycle.webp');
+  }
 });
 
 test('compact previews match physical display pixels and use the preload URL even after a resize', async () => {

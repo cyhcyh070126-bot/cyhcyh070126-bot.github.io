@@ -75,7 +75,7 @@
   var toggle = contents && contents.querySelector(".page-contents__toggle");
   var panel = contents && contents.querySelector(".page-contents__panel");
   function closeContents() {
-    if (!panel) return;
+    if (!panel || panel.hidden) return;
     panel.hidden = true;
     toggle.setAttribute("aria-expanded", "false");
   }
@@ -119,7 +119,8 @@
   }
   var pending = false;
   function update() {
-    button.hidden = window.scrollY < Math.max(400, window.innerHeight * 0.65);
+    var hidden = window.scrollY < Math.max(400, window.innerHeight * 0.65);
+    if (button.hidden !== hidden) button.hidden = hidden;
     pending = false;
   }
   function scheduleUpdate() {

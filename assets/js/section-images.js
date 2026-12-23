@@ -3,7 +3,8 @@
   "use strict";
   var selector = ".research-card img, .project-list__preview img";
   function followingImages(target, images, limit) {
-    var root = target.closest(".cv-project, .project-list__item") || target;
+    // A figure link can land dozens of images below the project heading.
+    var root = target.closest(".research-card, details.project-figures, .cv-project, .project-list__item") || target;
     return images.filter(function (img) {
       return img.isConnected !== false && (root.contains(img) || (root.compareDocumentPosition(img) & 4));
     }).slice(0, limit);
@@ -31,6 +32,9 @@
   function limited() {
     return connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType));
   }
+  function slowConnection() {
+    return limited() || (connection && (connection.effectiveType === "3g" || connection.downlink < 4));
+  }
   function folded(img) {
     return img.closest && img.closest("details.project-figures:not([open])");
   }
@@ -39,10 +43,20 @@
   function sourceFor(state) {
     if (!state.source) {
       var img = state.poster;
-      var width = img.clientWidth * (window.devicePixelRatio || 1);
-      var limit = Number(img.dataset.animationCompactWidth || 960);
-      state.source = img.dataset.animationCompact && width > 0 && width <= limit
-        ? img.dataset.animationCompact : img.dataset.animationSrc;
+      state.source = img.dataset.animationSrc;
+      if (img.dataset.animationCompact) {
+        var width = img.clientWidth;
+        // A contained 16:9 film can be narrower than its workflow frame.
+        // Use the declared aspect ratio even before the poster has decoded.
+        var ratio = Number(img.getAttribute("width")) / Number(img.getAttribute("height"));
+        if (img.clientHeight && ratio > 0 && img.clientHeight * ratio < width &&
+            window.getComputedStyle(img).objectFit === "contain") {
+          width = img.clientHeight * ratio;
+        }
+        var pixels = Math.round(width * (window.devicePixelRatio || 1));
+        var limit = Number(img.dataset.animationCompactWidth || 960);
+        if (slowConnection() || (pixels > 0 && pixels <= limit)) state.source = img.dataset.animationCompact;
+      }
     }
     return state.source;
   }
@@ -72,8 +86,7 @@
     img.loading = "eager";
   }
   function preloadNearby() {
-    if (preloading || limited() || document.visibilityState === "hidden") return;
-    if (connection && (connection.effectiveType === "3g" || connection.downlink < 4)) return;
+    if (preloading || slowConnection() || document.visibilityState === "hidden") return;
 
     var next = null;
     var nearest = Infinity;

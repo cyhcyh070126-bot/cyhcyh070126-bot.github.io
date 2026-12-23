@@ -100,6 +100,19 @@ test('native summary toggles work without redundant footer controls',()=>{
   app.children[1].open=false;app.children[1].listeners.toggle({target:app.children[1]});
   assert.equal(app.writes.at(-1)[1].bracket,false);assert.equal(app.panels[0].open,true);
 });
+test('a delayed reader return respects fresh input, a new anchor or an already restored viewport',async()=>{
+  const readerContext=JSON.stringify({returnPosition:{url:'https://example.com/cv/',x:0,y:1234}});
+  for(const interrupt of [app=>app.events.wheel(),app=>app.events.pointerdown(),app=>app.events.keydown(),
+    app=>app.location.href+='#figure',app=>Object.assign(app.window,{scrollX:0,scrollY:1234})]){
+    const app=setup({readerContext});
+    app.events.pointerdown(); // original click before leaving the CV
+    app.events.pageshow({persisted:true});
+    await Promise.resolve();app.frames.shift()();interrupt(app);app.frames.shift()();
+    assert.equal(app.scrolls.length,0);
+  }
+  const app=setup({hash:'#figure'});
+  app.events.wheel();app.frames.shift()();assert.equal(app.target.scrolled,undefined);
+});
 test('reader return restores the captured viewport once, after folded layout and fonts settle',async()=>{
   const context={project:'p0',items:[{file:'/files/research/example.pdf'}],returnPosition:{url:'https://example.com/cv/',x:0,y:1234}};
   const app=setup({nested:true,readerContext:JSON.stringify(context)});app.events.pageshow({persisted:true});
