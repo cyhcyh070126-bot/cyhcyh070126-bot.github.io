@@ -718,6 +718,26 @@ a[href] {
   max-width: 100%;
 }
 
+// Keep each project description independent of the surrounding CV lists.
+.home-page > #current-research + p,
+.cv-page > .cv-project + ul > li,
+.cv-page > .cv-project + ul + p {
+  text-align: left;
+  hyphens: none;
+
+  @media (min-width: 1280px) {
+    text-align: justify;
+    text-justify: inter-word;
+    text-align-last: left;
+  }
+}
+
+@media (max-width: 767px) {
+  .cv-page > .cv-project + ul {
+    padding-inline-start: 1.25rem;
+  }
+}
+
 // Justify the introduction paragraphs; keep the last line left aligned.
 .home-page > p:nth-of-type(-n+5) {
   text-align: justify;
