@@ -424,7 +424,8 @@ body.network-page {
   .masthead {
     display: flex;
     align-items: center;
-    padding-inline: max(0px, calc((100% - #{$x-large}) / 2));
+    // Keep max() inside calc() so the Pages Sass compiler leaves it to CSS.
+    padding-inline: calc(max(0px, (100% - #{$x-large}) / 2));
   }
 
   .masthead::after {
@@ -640,7 +641,7 @@ body .page-contents__panel a:is(:hover, :focus-visible) {
   align-items: center;
   gap: 0.35em;
   white-space: nowrap;
-  min-height: max(44px, 2rem);
+  min-height: 44px;
   border-bottom: 1px solid transparent;
   color: var(--cv-section-heading-color);
   font-size: 0.94rem;
@@ -1120,7 +1121,7 @@ ul + .cv-project {
 
 @media (max-width: 924.98px) {
   .main--home .author__urls {
-    max-height: max(3rem, calc(100dvh - var(--site-scroll-offset, 140px) - 9rem));
+    max-height: calc(100dvh - var(--site-scroll-offset, 140px) - 9rem);
     overflow-y: auto;
   }
 
