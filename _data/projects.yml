@@ -3,7 +3,7 @@
   short_title: Hybrid FE–NO Solver
   preview: /images/research/fiber100_workflow_overview_v3.png
   preview_alt: Fiber–matrix FEM–neural operator coupling workflow with six stress-component operators shared across 100 fibers, interface force assembly, and IQN-ILS acceleration.
-  preview_caption: Fiber–Matrix FEM–NO coupling workflow
+  preview_caption: FEM–NO coupling for 100 fibers
   status: Ongoing
   description: >-
     Develops a hybrid FEM–neural operator solver for solid mechanics using
@@ -69,7 +69,7 @@
   preview_width: 1728
   preview_height: 864
   preview_alt: Animated workflow from instruction dataset preparation and LoRA fine-tuning to model release and worked mechanics examples.
-  preview_caption: Dataset preparation, LoRA fine-tuning, and mechanics Q&A
+  preview_caption: LoRA fine-tuning for mechanics Q&A
   description: >-
     Adapts Qwen2.5-7B for ques­tion answer­ing and con­cept expla­na­tion in mechan­ics
     of mate­ri­als through LoRA fine-tuning on Google Colab. Uses curated
