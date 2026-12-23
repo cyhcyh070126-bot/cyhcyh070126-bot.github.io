@@ -30,12 +30,13 @@ html,body{margin:0;width:100%;height:100%;background:var(--viewer-page);color:va
 /* Video, poster and timeline occupy the same two rows at every zoom level. */
 #figure-stage:has(#image-container.has-motion){
  --offset:44px;
- --motion-height:calc(clamp(72px,11dvh,84px) + env(safe-area-inset-bottom,0px));
- --frame-width:min(100vw,var(--limit,var(--fit-width,1080px)),calc((100dvh - var(--offset) - var(--motion-height)) * var(--ratio,1.777778)));
+ --motion-height:calc(clamp(var(--control-min,72px),11dvh,84px) + env(safe-area-inset-bottom,0px));
+ --frame-width:max(0px,min(100vw,var(--limit,var(--fit-width,1080px)),calc((100dvh - var(--offset) - var(--motion-height)) * var(--ratio,1.777778))));
  position:absolute;inset:var(--offset) 0 0;display:grid;place-content:center;
  grid-template-columns:min(100vw,max(320px,var(--frame-width)));
  grid-template-rows:calc(var(--frame-width) / var(--ratio,1.777778)) var(--motion-height);
 }
+@media(pointer:coarse){#figure-stage{--control-min:80px}}
 :root:fullscreen #figure-stage:has(#image-container.has-motion){--offset:0px;--limit:100vw;background:var(--viewer-page)}
 :root:fullscreen #reader-toolbar{position:relative;z-index:1;background:transparent;border:0;pointer-events:none}
 :root:fullscreen #reader-back{display:none}
@@ -62,6 +63,7 @@ body:not([data-ready="true"]) #pdf-pages,body:not([data-ready="true"]) #image-co
 #figure-copy-status a{color:var(--viewer-link);text-decoration:underline}
 #motion-controls:not([hidden]){
  box-sizing:border-box;display:grid;align-items:center;min-width:0;
+ container:playback / inline-size;
  grid-template-columns:1fr auto 1fr;grid-template-rows:1fr 44px;
  padding:0 0 env(safe-area-inset-bottom,0px);font:14px/1.25 Arial,sans-serif;font-variant-numeric:tabular-nums;
 }
@@ -114,20 +116,28 @@ body:not([data-ready="true"]) #pdf-pages,body:not([data-ready="true"]) #image-co
 #motion-time strong{font-weight:500;color:var(--viewer-text)}
 #motion-controls select{height:40px;padding:0 4px;font-weight:600}
 #motion-controls option{background:var(--viewer-control)}
-@media(max-width:600px){
- #motion-controls:not([hidden]){font-size:13px}
+/* The player can be narrower than the viewport on a landscape phone. */
+@container playback (max-width:369px){
+ #motion-controls :is(.motion-options,#motion-time){font-size:13px}
  #motion-controls button{width:40px}
- .motion-options{gap:0}
-}
-@media(max-width:375px),(max-height:480px){
- #motion-controls:not([hidden]){font-size:12px}
- #motion-controls button{width:34px}
  #motion-controls select{padding:0}
  .motion-options{gap:0}
 }
-@media(max-width:315px){
+@container playback (max-width:339px){
+ #motion-controls :is(.motion-options,#motion-time){font-size:12px}
+ #motion-controls button{width:36px}
+}
+@container playback (max-width:315px){
  #motion-controls button{width:30px}
  #motion-controls[aria-busy=true] #motion-time span{font-size:11px}
+}
+@supports not (container-type:inline-size){
+ @media(max-width:375px),(max-height:480px){
+  #motion-controls:not([hidden]){font-size:12px}
+  #motion-controls button{width:34px}
+  #motion-controls select{padding:0}
+  .motion-options{gap:0}
+ }
 }
 @media(forced-colors:active){#motion-seek{appearance:auto}}
 @keyframes reader-spin{to{transform:rotate(360deg)}}

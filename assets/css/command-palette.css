@@ -91,6 +91,14 @@ html.site-search-open { overflow: hidden; scrollbar-gutter: stable; }
   .site-search__option { padding: 12px 14px; }
   .site-search__footer { justify-content: space-between; gap: 8px; padding: 10px 14px; font-size: 11px; }
 }
+/* Keep nested project results reachable with a short viewport. */
+@media (max-height: 520px) {
+  .site-search { margin-top: 10px; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+  .site-search__header, .site-search__context { padding-block: 4px; }
+  .site-search__group-label { padding-block: 8px 4px; }
+  .site-search .site-search__option { min-height: 44px; padding-block: 8px; }
+  .site-search__footer { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .site-search[open] { animation: none; }
   .site-search__option { transition: none; }
