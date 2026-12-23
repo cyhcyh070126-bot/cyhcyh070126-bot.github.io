@@ -229,10 +229,6 @@ html[data-theme="dark"] .research-card figcaption strong {
   padding-left: 0;
 }
 
-.project-section {
-  max-width: 1160px;
-}
-
 .project-section + .project-section {
   margin-top: 1.15rem;
 }
@@ -252,7 +248,8 @@ html[data-theme="dark"] .research-card figcaption strong {
 
 .project-list__item {
   display: grid;
-  grid-template-columns: minmax(240px, 36%) minmax(0, 1fr);
+  // Give extra desktop width to the text while keeping the existing cover sizes.
+  grid-template-columns: clamp(240px, 36%, 418px) minmax(0, 1fr);
   gap: 1.8rem;
   align-items: center;
   padding: 1.35rem 0 1.5rem;
@@ -330,7 +327,7 @@ html[data-theme="dark"] .research-card figcaption strong {
 
 @media (min-width: 1000px) {
   #project-fem-neural-operator {
-    grid-template-columns: minmax(240px, 41%) minmax(0, 1fr);
+    grid-template-columns: clamp(240px, 41%, 476px) minmax(0, 1fr);
   }
 }
 
@@ -574,8 +571,7 @@ body .page-contents__panel a:is(:hover, :focus-visible) {
   text-align: justify;
   text-justify: inter-word;
   text-align-last: left;
-  hyphens: auto;
-  hyphenate-limit-chars: 6 3 3;
+  hyphens: none;
 }
 
 .project-list__links {

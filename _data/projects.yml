@@ -36,10 +36,11 @@
   preview_alt: The ConvLSTM prediction workflow for lithium concentration, followed by the corresponding workflow for von Mises stress.
   preview_caption: Lithium concentration → von Mises stress
   description: >-
-    Trains con­di­tional ConvLSTM mod­els in PyTorch to pre­dict future sequences
-    of con­cen­tra­tion and stress fields in poly­crys­talline bat­tery mate­ri­als. Separate
-    mod­els for each field use past field images, grain-orientation maps, and
-    C-rate inputs, with MATLAB–COMSOL sim­u­la­tion data and a com­bined MSE and SSIM loss.
+    Lithium concentration and von Mises stress in polycrystalline battery materials
+    are predicted by separate conditional ConvLSTM models. Each model uses five
+    consecutive images of its target field, a grain orientation map, and a C-rate
+    map to predict the next frame. Training in PyTorch uses MATLAB–COMSOL
+    simulations and a loss that combines MSE and SSIM.
   research_url: /cv/#convlstm-battery
   repository: https://github.com/cyhcyh070126-bot/convlstm-battery-field-prediction#readme
   slides_url: /slides/previous-research/?project=convlstm-battery
@@ -56,10 +57,11 @@
   preview_alt: Full vanilla PINN workflow followed by the artificial viscosity PINN workflow, including comparison with the analytical Burgers solution.
   preview_caption: Vanilla PINN → Artificial Viscosity PINN
   description: >-
-    Trains PINNs in PyTorch for the one-dimensional Burgers shock problem using
-    PDE-residual, initial-condition, and boundary-condition losses. Compares models
-    with and without a fixed artificial-viscosity coefficient against the analytical
-    inviscid solution.
+    Two PINNs in PyTorch model shock propagation in the one-dimensional Burgers
+    equation. The loss combines the mean squared PDE residual with the mean
+    squared errors in the initial and boundary conditions. One model adds artificial
+    viscosity with a fixed coefficient. Both predictions are compared with the
+    analytical inviscid solution to assess how viscosity affects the shock profile.
   research_url: /cv/#burgers-pinn
   repository: https://github.com/cyhcyh070126-bot/burgers-pinn#readme
   slides_url: /slides/previous-research/?project=burgers-pinn
@@ -77,10 +79,10 @@
   preview_alt: Animated workflow from instruction dataset preparation and LoRA fine-tuning to model release and worked mechanics examples.
   preview_caption: Dataset preparation, LoRA fine-tuning, and mechanics Q&A
   description: >-
-    Adapts Qwen2.5-7B for ques­tion answer­ing and con­cept expla­na­tion in mechan­ics
-    of mate­ri­als through LoRA fine-tuning on Google Colab. Uses curated
-    instruction–response exam­ples from text­books and tech­ni­cal lit­er­a­ture,
-    with datasets and fine-tuned mod­els released on Hugging Face.
+    Adapts Qwen2.5-7B for question answering and concept explanation in mechanics
+    of materials through LoRA fine-tuning on Google Colab. Uses curated
+    instruction–response examples from textbooks and technical literature,
+    with datasets and fine-tuned models released on Hugging Face.
   research_url: /cv/#mechanics-llm
   repository: https://huggingface.co/CYHcyh66
   repository_label: Hugging Face
