@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
-function setup() {
+function setup(visit) {
   const location = new URL('https://example.com/cv/?view=full');
   const pushes = [], replacements = [], scrolls = [];
   const history = {
@@ -18,7 +18,7 @@ function setup() {
     return {
       parent, classes,
       addEventListener(type, fn) { (events[type] ||= []).push(fn); },
-      emit(type, event) { for (const fn of events[type]) fn(event); },
+      emit(type, event) { for (const fn of events[type] || []) fn(event); },
       getAttribute(name) { return attrs[name]; },
       setAttribute(name, value) { attrs[name] = value; },
       classList: { add: c => classes.add(c), remove: c => classes.delete(c) },
@@ -43,12 +43,31 @@ function setup() {
     '.page-contents': contents, '.back-to-top': top, '.masthead': { getBoundingClientRect: () => ({ height: 100 }) },
     'dialog[open]': document.dialog
   })[selector];
+  const initialFrames = [];
+  if (visit) {
+    location.hash = 'contact';
+    section.matches = selector => selector.includes('.cv-project__title');
+    window.performance = { getEntriesByType: () => [{ type: visit }] };
+    window.requestAnimationFrame = fn => initialFrames.push(fn);
+  }
   vm.runInNewContext(read('assets/js/page-navigation.js'), { window, document, location, URL });
   // The existing Greedy Navigation button has just opened the overflow list.
   toggle.setAttribute('aria-expanded', 'true');
   toggle.classes.add('close');
-  return { document, window, location, nav, menu, toggle, contentsToggle, panel, section, top, main, pushes, replacements, scrolls };
+  return { document, window, location, initialFrames, nav, menu, toggle, contentsToggle, panel, section, top, main, pushes, replacements, scrolls };
 }
+
+test('only a fresh project URL starts a cue, not reloads or restored hashes', () => {
+  assert.equal(setup('navigate').initialFrames.length, 1);
+  for (const type of ['reload', 'back_forward']) {
+    const app = setup(type);
+    app.window.emit('popstate');
+    app.window.emit('hashchange');
+    assert.equal(app.initialFrames.length, 0);
+    assert.equal(app.location.hash, '#contact');
+    assert.deepEqual(app.scrolls, []);
+  }
+});
 
 test('CV arrival waits for the visible project, ignores stale callbacks and clears on exit', () => {
   const { window, document, location, section, main, scrolls } = setup();
@@ -63,7 +82,8 @@ test('CV arrival waits for the visible project, ignores stale callbacks and clea
   };
   function jump(id) {
     location.hash = id;
-    window.emit('hashchange');
+    const link = { href: location.href, hasAttribute: () => false };
+    document.emit('click', { button: 0, target: { closest: () => link } });
     return observers.at(-1);
   }
   const first = jump('contact');

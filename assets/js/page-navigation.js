@@ -51,12 +51,15 @@
     if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
     markArrival(link.href);
   }, true);
-  window.addEventListener("hashchange", function () { markArrival(location.href); });
+  // Same-page links are handled by the click listener (including keyboard
+  // activation). A hash restored by Back/Forward is not a new selection.
+  window.addEventListener("popstate", clearArrival);
   window.addEventListener("pagehide", function () {
     window.cancelAnimationFrame(arrivalFrame);
     clearArrival();
   });
-  markArrival(location.href);
+  var visit = window.performance?.getEntriesByType?.("navigation")[0];
+  if (!visit || visit.type === "navigate") markArrival(location.href);
 
   // Greedy Navigation owns the toggle and moves links between the two lists.
   // Dismiss the overflow menu without synthesizing a second button click.
