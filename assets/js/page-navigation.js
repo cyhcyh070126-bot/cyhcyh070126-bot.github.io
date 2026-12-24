@@ -4,8 +4,11 @@
   var arrivalTitle;
   var arrivalTimer;
   var arrivalFrame;
+  var arrivalObserver;
   function clearArrival() {
     window.clearTimeout(arrivalTimer);
+    if (arrivalObserver) arrivalObserver.disconnect();
+    arrivalObserver = null;
     if (arrivalTitle) arrivalTitle.classList.remove("project-arrival");
     arrivalTitle = null;
   }
@@ -22,10 +25,24 @@
       if (target.matches(".project-list__item")) target = target.querySelector(".project-list__title");
       if (!target || !target.matches(".cv-project__title, .project-list__title")) return;
     } catch (_) { return; }
-    arrivalFrame = window.requestAnimationFrame(function () {
+    var isCV = target.matches(".cv-project__title");
+    function highlight() {
       arrivalTitle = target;
       target.classList.add("project-arrival");
-      arrivalTimer = window.setTimeout(clearArrival, 2600);
+      arrivalTimer = window.setTimeout(clearArrival, isCV ? 4100 : 2600);
+    }
+    arrivalFrame = window.requestAnimationFrame(function () {
+      // A cold CV visit may still be laying out the panels above this title.
+      // Start the cue when the destination is actually on screen.
+      if (!isCV || !window.IntersectionObserver) return highlight();
+      var observer = new window.IntersectionObserver(function (entries) {
+        if (observer !== arrivalObserver || !entries[entries.length - 1].isIntersecting) return;
+        observer.disconnect();
+        arrivalObserver = null;
+        highlight();
+      });
+      arrivalObserver = observer;
+      observer.observe(target);
     });
   }
   document.addEventListener("click", function (event) {

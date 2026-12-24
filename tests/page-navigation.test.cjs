@@ -47,8 +47,44 @@ function setup() {
   // The existing Greedy Navigation button has just opened the overflow list.
   toggle.setAttribute('aria-expanded', 'true');
   toggle.classes.add('close');
-  return { document, nav, menu, toggle, contentsToggle, panel, section, top, main, pushes, replacements, scrolls };
+  return { document, window, location, nav, menu, toggle, contentsToggle, panel, section, top, main, pushes, replacements, scrolls };
 }
+
+test('CV arrival waits for the visible project, ignores stale callbacks and clears on exit', () => {
+  const { window, document, location, section, main, scrolls } = setup();
+  const observers = [], timers = [];
+  section.matches = main.matches = selector => selector.includes('.cv-project__title');
+  window.requestAnimationFrame = fn => fn();
+  window.setTimeout = fn => timers.push(fn);
+  window.IntersectionObserver = class {
+    constructor(fn) { this.notify = visible => fn([{ isIntersecting: visible }]); }
+    observe(node) { this.node = node; observers.push(this); }
+    disconnect() { this.closed = true; }
+  };
+  function jump(id) {
+    location.hash = id;
+    window.emit('hashchange');
+    return observers.at(-1);
+  }
+  const first = jump('contact');
+  first.notify(false);
+  assert.equal(timers.length, 0);
+  const second = jump('main');
+  assert.equal(first.closed, true);
+  first.notify(true);
+  assert.equal(section.classes.has('project-arrival'), false);
+  second.notify(true);
+  assert.equal(second.node, document.getElementById('main'));
+  assert.equal(main.classes.has('project-arrival'), true);
+  assert.equal(second.closed, true);
+  timers[0]();
+  assert.equal(main.classes.has('project-arrival'), false);
+  jump('main').notify(true);
+  assert.equal(main.classes.has('project-arrival'), true);
+  window.emit('pagehide');
+  assert.equal(main.classes.has('project-arrival'), false);
+  assert.deepEqual(scrolls, []);
+});
 
 test('the nav icon and keyboard traversal leave overflow links available until Escape', () => {
   const { document, nav, menu, toggle } = setup();

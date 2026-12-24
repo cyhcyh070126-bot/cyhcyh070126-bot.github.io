@@ -104,6 +104,64 @@
   100% { opacity: 0; }
 }
 
+// On the CV, carry the title cue down the four project points.
+// Only paint changes: the existing markers, line breaks and anchors stay put.
+@media screen {
+  #main .cv-project__title.project-arrival::after {
+    inset: -0.15rem -0.45rem;
+    border-inline-start-width: 4px;
+    background: linear-gradient(90deg, rgba(224, 158, 46, 0.31), rgba(224, 158, 46, 0.13));
+    animation: cv-project-band 4s ease-out both;
+  }
+
+  .cv-page > .cv-project:has(.cv-project__title.project-arrival) + ul > li {
+    --point-delay: 0.22s;
+    &:nth-child(2) { --point-delay: 0.48s; }
+    &:nth-child(3) { --point-delay: 0.74s; }
+    &:nth-child(4) { --point-delay: 1s; }
+
+    &::marker {
+      animation: cv-point-color 2.9s ease-out var(--point-delay) both;
+    }
+
+    > strong:first-child {
+      --point-ink: var(--resource-link-hover-color);
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+      background: linear-gradient(rgba(226, 161, 47, 0.33) 0 0) left bottom / 0% 0.4em no-repeat;
+      animation: cv-point-color 2.9s ease-out var(--point-delay) both,
+                 cv-point-line 2.9s ease-out var(--point-delay) both;
+    }
+  }
+
+  @keyframes cv-project-band {
+    0% { opacity: 0; clip-path: inset(0 100% 0 0); }
+    4% { opacity: 1; }
+    11%, 75% { opacity: 1; clip-path: inset(0); }
+    100% { opacity: 0; clip-path: inset(0); }
+  }
+
+  @keyframes cv-point-color {
+    0%, 100% { color: inherit; }
+    9%, 70% { color: var(--point-ink, var(--cv-section-heading-color)); }
+  }
+
+  @keyframes cv-point-line {
+    0% { background-size: 0% 0.4em; }
+    15%, 70% { background-size: 100% 0.4em; }
+    100% { background-size: 100% 0; }
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .cv-page > .cv-project:has(.cv-project__title.project-arrival) + ul > li {
+    &::marker, > strong:first-child {
+      animation: none;
+      color: var(--cv-section-heading-color);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #main :is(.cv-project__title, .project-list__title).project-arrival::after {
     animation: none;
