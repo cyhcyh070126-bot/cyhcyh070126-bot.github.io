@@ -33,11 +33,16 @@
     }
   });
 
-  function reveal(href, alignOpenPanel) {
+  var navigation = window.performance?.getEntriesByType?.("navigation")[0];
+  var freshVisit = !navigation || navigation.type === "navigate";
+  function reveal(href, alignTarget) {
     try {
       var url = new URL(href, location.href);
       if (url.origin !== location.origin || url.pathname !== location.pathname || !url.hash) return null;
       var target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+      // The panels above a title may have changed height during restoration.
+      // Re-align a new project link without opening any of its figures.
+      if (alignTarget && freshVisit && target?.matches(".cv-project__title")) return target;
       var panel = target && target.closest("details.project-figures");
       var ancestors = [];
       while (panel) {
@@ -46,15 +51,16 @@
       }
       var changed = ancestors.some(function (item) { return !item.open; });
       ancestors.forEach(function (item) { item.open = true; });
-      return ancestors.length && (changed || alignOpenPanel) ? target : null;
+      return ancestors.length && (changed || alignTarget) ? target : null;
     } catch (_) { return null; }
   }
   window.siteRevealFigure = reveal;
   function revealHash() {
-    var target = reveal(location.href, true);
+    var href = location.href;
+    var target = reveal(href, true);
     var start = interactions;
     if (target) window.requestAnimationFrame(function () {
-      if (start === interactions) target.scrollIntoView({ block: "start", behavior: "instant" });
+      if (start === interactions && href === location.href) target.scrollIntoView({ block: "start", behavior: "instant" });
     });
   }
   // Open before the existing Contents/search/smooth-scroll code measures the target.
@@ -75,6 +81,9 @@
       if (!point || point.url !== location.href || !Number.isFinite(point.x) || !Number.isFinite(point.y) || point.y < 0) return false;
       delete context.returnPosition;
       sessionStorage.setItem("research-reader-context", JSON.stringify(context));
+      // A fresh link can have the same URL as an earlier reader session.
+      // Only history traversal should restore that session's scroll position.
+      if (!persisted && navigation?.type !== "back_forward") return false;
       // A slow font or a cached return must not pull the reader back after
       // they have already started scrolling or followed a different link.
       if (!persisted && interactions) return true;

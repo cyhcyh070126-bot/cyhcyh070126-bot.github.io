@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {execFileSync}=require('node:child_process');
 const root=path.join(__dirname,'..');
 const code=fs.readFileSync(path.join(root,'assets/js/project-figures.js'),'utf8');
-function setup({stored='{}',hash='',blocked=false,nested=false,readerContext='{}',noFooters=false}={}){
+function setup({stored='{}',hash='',blocked=false,nested=false,readerContext='{}',noFooters=false,navigation='navigate'}={}){
   const events={},documentEvents={},frames=[],writes=[];
   function makePanel(number,id,parent){
     const listeners={};
@@ -21,11 +21,12 @@ function setup({stored='{}',hash='',blocked=false,nested=false,readerContext='{}
   const panels=[13,7,5,1].map((number,i)=>makePanel(number,'p'+i));
   const children=nested?[makePanel(7,'cylinder',panels[0]),makePanel(3,'bracket',panels[0]),makePanel(3,'fiber',panels[0])]:[];
   const allPanels=[panels[0],...children,...panels.slice(1)];
-  const target={closest(){return nested?children[2]:panels[0];},scrollIntoView(){this.scrolled=true;}};
-  const heading={closest(){return null;}};
+  const target={matches:()=>false,closest(){return nested?children[2]:panels[0];},scrollIntoView(){this.scrolled=true;}};
+  const heading={matches:s=>s==='.cv-project__title',closest(){return null;},scrollIntoView(){this.scrolled=true;}};
   const location={href:'https://example.com/cv/'+hash,origin:'https://example.com',pathname:'/cv/'};
   const scrolls=[];
   const window={addEventListener(name,fn){events[name]=fn;},requestAnimationFrame(fn){frames.push(fn);},scrollTo(point){scrolls.push(point);}};
+  window.performance={getEntriesByType:()=>[{type:navigation}]};
   vm.runInNewContext(code,{URL,Array,JSON,window,location,
     sessionStorage:{getItem(k){if(blocked)throw new Error('blocked');return k==='research-reader-context'?readerContext:stored;},setItem(k,v){if(blocked)throw new Error('blocked');if(k==='research-reader-context')readerContext=v;writes.push([k,JSON.parse(v)]);}},
     document:{querySelectorAll:()=>allPanels,getElementById:id=>id==='figure'?target:id==='project'?heading:null,
@@ -99,6 +100,32 @@ test('native summary toggles work without redundant footer controls',()=>{
   assert.equal(app.writes.at(-1)[1].bracket,true);
   app.children[1].open=false;app.children[1].listeners.toggle({target:app.children[1]});
   assert.equal(app.writes.at(-1)[1].bracket,false);assert.equal(app.panels[0].open,true);
+});
+test('a fresh project link beats stale reader coordinates and preserves folded figures',async()=>{
+  const readerContext=JSON.stringify({returnPosition:{url:'https://example.com/cv/#project',x:0,y:2350}});
+  const app=setup({hash:'#project',readerContext,stored:'{"p1":true}'});
+  app.events.pageshow({persisted:false});
+  await Promise.resolve();
+  while(app.frames.length)app.frames.shift()();
+  assert.equal(app.heading.scrolled,true);
+  assert.deepEqual(app.scrolls,[]);
+  assert.deepEqual(app.panels.map(p=>p.open),[false,true,false,false]);
+  assert.equal(app.writes.find(w=>w[0]==='research-reader-context')[1].returnPosition,undefined);
+});
+test('project alignment respects subsequent input, a different link and history restoration',async()=>{
+  for(const interrupt of [app=>app.events.wheel(),app=>app.location.href+='/other']){
+    const app=setup({hash:'#project'});
+    interrupt(app);
+    app.frames.shift()();
+    assert.equal(app.heading.scrolled,undefined);
+  }
+  const readerContext=JSON.stringify({returnPosition:{url:'https://example.com/cv/#project',x:0,y:1234}});
+  const back=setup({hash:'#project',readerContext,navigation:'back_forward'});
+  back.events.pageshow({persisted:false});
+  await Promise.resolve();
+  while(back.frames.length)back.frames.shift()();
+  assert.equal(back.heading.scrolled,undefined);
+  assert.deepEqual(back.scrolls.map(s=>s.top),[1234]);
 });
 test('a delayed reader return respects fresh input, a new anchor or an already restored viewport',async()=>{
   const readerContext=JSON.stringify({returnPosition:{url:'https://example.com/cv/',x:0,y:1234}});
