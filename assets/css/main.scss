@@ -98,20 +98,23 @@
 }
 
 @keyframes project-arrival {
-  0% { opacity: 0; }
+  0% { opacity: var(--arrival-start, 0); }
   6%, 16%, 44%, 65% { opacity: 1; }
   30% { opacity: 0.15; }
   100% { opacity: 0; }
 }
 
-// Keep the title, list and closed disclosure visually separate on the CV.
+// The title sweeps alone. All three overlays then use the same pulse clock.
 @media screen {
+  $cv-sweep: 0.32s;
+  $cv-pulse: project-arrival 2.6s $cv-sweep ease-out both;
+
   #main .cv-project__title.project-arrival::after {
     inset: -0.15rem -0.45rem;
     border-inline-start-width: 4px;
     background: linear-gradient(90deg, rgba(224, 158, 46, 0.31), rgba(224, 158, 46, 0.13));
-    // Reveal the band without overriding the original two opacity pulses.
-    animation: project-arrival 2.6s ease-out both, cv-project-band 0.32s ease-out both;
+    --arrival-start: 0.28;
+    animation: cv-project-band $cv-sweep ease-out both, $cv-pulse;
   }
 
   .cv-page > .cv-project:has(.cv-project__title.project-arrival) + ul {
@@ -128,7 +131,7 @@
       border-radius: 7px;
       background-color: rgba(226, 161, 47, 0.11);
       @media (prefers-reduced-motion: no-preference) {
-        animation: project-arrival 2.6s 0.24s ease-out both;
+        animation: $cv-pulse;
       }
     }
 
@@ -136,7 +139,17 @@
     & + .project-figures:not([open]) > summary,
     & + p + .project-figures:not([open]) > summary {
       @media (prefers-reduced-motion: no-preference) {
-        animation: cv-figures-hint 2.6s 0.48s ease-out;
+        position: relative;
+        &::after {
+          content: "";
+          position: absolute;
+          inset: -1px;
+          pointer-events: none;
+          border: 1px solid var(--cv-section-rule-color);
+          border-radius: inherit;
+          box-shadow: 0 0 0 4px rgba(217, 152, 46, 0.24);
+          animation: $cv-pulse;
+        }
       }
     }
   }
@@ -146,17 +159,6 @@
     to { clip-path: inset(0); }
   }
 
-  // Match the title's timing without dimming the button label.
-  @keyframes cv-figures-hint {
-    0%, 30%, 100% {
-      border-color: var(--global-border-color);
-      box-shadow: 0 0 0 0 rgba(217, 152, 46, 0);
-    }
-    6%, 16%, 44%, 65% {
-      border-color: var(--cv-section-rule-color);
-      box-shadow: 0 0 0 4px rgba(217, 152, 46, 0.24);
-    }
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
