@@ -94,7 +94,7 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
       return makeImage('motion');
     },
     querySelectorAll: selector => selector.includes('img') ? images : selector.startsWith('video') ? videos : targets,
-    getElementById: id => id === 'second' ? targets[1] : null,
+    getElementById: id => id === 'second' ? targets[1] : images.find(img => img.id === id) || null,
     addEventListener: (name, fn) => { events[name] = fn; }
   };
   const pathname = projectCover ? '/projects/' : '/cv/';
@@ -204,6 +204,49 @@ function galleryStream(href = '/images/research/plate_transolver_workflow.gif', 
   }
   return {app, host, poster, classes, enter};
 }
+
+test('a paired workflow gives the sharp diagram priority and only streams after decode', async () => {
+  const {app, poster, host, enter} = galleryStream('/images/research/llm_finetuning_workflow.gif');
+  const diagram = app.images[4];
+  poster.dataset.animationAfter = diagram.id = 'mechanics-llm-diagram';
+  let release;
+  const ready = new Promise(resolve => { release = resolve; });
+  diagram.decode = () => ready;
+  app.intersect([3], 2);
+  assert.equal(app.hints.length, 0);
+  assert.equal(diagram.loading, 'lazy');
+  app.intersect([3], 1);
+  assert.equal(diagram.fetchPriority, 'high');
+  assert.equal(diagram.loading, 'eager');
+  diagram.finish();
+  app.intersect([3], 1);
+  assert.equal(host.child, poster);
+  assert.equal(app.requests.length, 0);
+  host.closed = true;
+  release();
+  await ready;
+  assert.equal(app.requests.length, 0);
+  host.closed = false;
+  const video = enter();
+  assert.equal(video.src, '/images/research/llm_finetuning_workflow.seek.mp4');
+  assert.equal(app.requests.length, 1);
+});
+
+test('paired previews handle a cached diagram or a failed download without preloading motion', async () => {
+  for (const cached of [true, false]) {
+    const app = setup(undefined, true, 3);
+    const diagram = app.images[4];
+    app.images[3].dataset.animationAfter = diagram.id = 'diagram';
+    if (cached) diagram.finish();
+    app.intersect([3], 2);
+    assert.equal(app.hints.length, 0);
+    app.intersect([3], 1);
+    assert.equal(app.requests.length, 0);
+    if (!cached) diagram.listeners.error.forEach(fn => fn());
+    await Promise.resolve();
+    assert.deepEqual(app.requests.map(r => r.src), ['/preview-cycle.webp']);
+  }
+});
 
 test('visible long CV workflows stream once over their original reader image and resume in place', () => {
   for (const reduce of [false, true]) {

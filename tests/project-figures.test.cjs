@@ -151,6 +151,21 @@ test('reader return restores the captured viewport once, after folded layout and
     const invalid=setup({readerContext:JSON.stringify({returnPosition:point})});invalid.events.pageshow({persisted:true});await Promise.resolve();assert.equal(invalid.scrolls.length,0);
   }
 });
+test('PINN workflows precede the analytical pair and the LLM preview waits for its diagram', () => {
+  const cv = fs.readFileSync(path.join(root, '_pages/cv.md'), 'utf8');
+  const group = id => cv.split('id="' + id + '-figure-content">')[1].split('</details>')[0];
+  const titles = id => [...group(id).matchAll(/<strong>([^<]+)<\/strong>/g)].map(m => m[1]);
+  assert.deepEqual(titles('burgers-pinn'), [
+    'Burgers Problem and PINN Training', 'Vanilla PINN Workflow', 'Artificial Viscosity PINN Workflow',
+    'Analytical Shock Evolution', 'Analytical Shock Trajectory'
+  ]);
+  assert.deepEqual(titles('mechanics-llm'), [
+    'Instruction Fine-Tuning Workflow Animation', 'LLM Fine-Tuning and Release Workflow'
+  ]);
+  assert.match(group('mechanics-llm'), /data-animation-after="mechanics-llm-diagram"/);
+  assert.match(group('mechanics-llm'), /<img [^>]*id="mechanics-llm-diagram"[^>]*fetchpriority="high"/);
+});
+
 test('the plate animation leads its group, followed by the static overview and retains all other CV figures and prose',()=>{
   // The responsive delivery URLs are tested separately from the authored text.
   const normalize = text => text.replace(/\r\n/g,'\n')

@@ -93,7 +93,7 @@
     for (var state of previewStates.values()) {
       if (state.nearby && !folded(state.host) && !state.failed && !state.playing) return;
       if (!state.approaching || state.nearby || state.requested || folded(state.host)) continue;
-      if (state.poster.dataset.animationPreload === "visible" || isAvifWorkflow(state)) continue;
+      if (state.poster.dataset.animationAfter || state.poster.dataset.animationPreload === "visible" || isAvifWorkflow(state)) continue;
       var top = state.host.getBoundingClientRect().top;
       if (top >= window.innerHeight && top < nearest) {
         next = state;
@@ -127,6 +127,26 @@
     }, { rootMargin: "400px 0px" });
     images.forEach(function (img) { nearby.observe(img); });
   }
+  // A paired diagram gets the first transfer. Keep the small poster visible
+  // and recheck visibility when the diagram decodes or fails to load.
+  function prepareDiagram(state, diagram) {
+    state.waitingForDiagram = true;
+    prepare(diagram, "high");
+    function resume() {
+      state.waitingForDiagram = false;
+      state.diagramReady = true;
+      updateAnimation(state);
+    }
+    function loaded() {
+      if (diagram.naturalWidth && diagram.decode) diagram.decode().then(resume, resume);
+      else resume();
+    }
+    if (diagram.complete) loaded();
+    else {
+      diagram.addEventListener("load", loaded, { once: true });
+      diagram.addEventListener("error", resume, { once: true });
+    }
+  }
   function updateAnimation(state) {
     var visible = visiblePreview(state);
     // Keep the same image and source once playback starts so the browser can
@@ -152,6 +172,11 @@
       if (state.timer != null) window.clearTimeout(state.timer);
       state.timer = null;
       return;
+    }
+    if (state.waitingForDiagram) return;
+    if (!state.diagramReady && state.poster.dataset.animationAfter) {
+      var diagram = document.getElementById(state.poster.dataset.animationAfter);
+      if (diagram) return prepareDiagram(state, diagram);
     }
     // Start the lead project immediately. Ignore cards crossed in a fast scroll.
     var leadStream = state.poster.dataset.animationStream && state.poster.getAttribute("loading") === "eager";
