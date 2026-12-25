@@ -363,6 +363,8 @@ html[data-theme="dark"] .research-card figcaption strong {
 }
 
 #main .project-list__preview a {
+  --gif-height: 1.15rem;
+  --gif-gap: 0.2rem;
   display: block;
   width: 100%;
   padding: 0.4rem;
@@ -393,6 +395,17 @@ html[data-theme="dark"] .research-card figcaption strong {
   pointer-events: none;
 }
 
+// The 2:1 cover leaves 1/12 of its width above and below in the 3:2 frame.
+// Keep the top space and fit the badge into the bottom space.
+#main #project-mechanics-llm .project-list__preview picture {
+  padding-top: calc(100% / 12);
+  padding-bottom: calc(max(0px, 100% / 12 - var(--gif-height) - var(--gif-gap)));
+}
+
+#main #project-mechanics-llm .project-list__preview img {
+  aspect-ratio: 2 / 1;
+}
+
 @media (min-width: 1000px) {
   #project-fem-neural-operator {
     grid-template-columns: clamp(240px, 41%, 476px) minmax(0, 1fr);
@@ -421,6 +434,10 @@ html[data-theme="dark"] .research-card figcaption strong {
 #main .project-list__preview > a {
   scale: none;
   margin-inline: auto;
+}
+
+#main .project-list__preview > a:is(:hover, :focus-visible) {
+  text-decoration-line: none;
 }
 
 // Pointer clicks may retain focus after returning from an image tab.
@@ -1573,10 +1590,14 @@ ul + .cv-project {
   position: absolute;
   left: 0.9rem;
   bottom: 0.5rem;
-  display: inline-flex;
+}
+
+.research-gallery .research-card:has(> a[href$=".gif"])::before,
+.project-list__gif {
+  display: flex;
   align-items: center;
   box-sizing: border-box;
-  height: 1.15rem;
+  height: var(--gif-height, 1.15rem);
   padding: 0 0.3rem;
   border: 1px solid color-mix(in srgb, var(--research-figure-number-color) 60%, transparent);
   border-radius: 0.25rem;
@@ -1584,6 +1605,15 @@ ul + .cv-project {
   font: 600 0.64rem/1 "Segoe UI", sans-serif;
   letter-spacing: 0.05em;
   pointer-events: none;
+}
+
+// Stay in normal flow below the media, including when a video replaces its poster.
+.project-list__gif {
+  width: fit-content;
+  margin-top: var(--gif-gap);
+  color: #9a641e;
+  border-color: rgba(166, 124, 34, 0.6);
+  font-size: calc(max(11px, 0.64rem));
 }
 
 .research-gallery--plate .research-card {
