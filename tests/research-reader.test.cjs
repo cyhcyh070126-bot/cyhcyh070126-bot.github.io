@@ -13,7 +13,7 @@ const gif='/images/research/first.gif',pdf='/files/research/second.pdf',png='/im
 const mp4='/images/research/workflow.mp4',poster='/images/research/workflow.webp';
 function deferred(){let resolve,reject;const promise=new Promise((r,j)=>{resolve=r;reject=j;});return {promise,resolve,reject};}
 const flush=()=>new Promise(r=>setImmediate(r));
-function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRender=false,holdApi=false,holdBytes=false,holdWorker=false,failWorkers=0,bytesOk=true,indexOk=true,stored=null,blockedStorage=false,reducedMotion=false,version='build-456'}={}){
+function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRender=false,holdApi=false,holdBytes=false,holdWorker=false,failWorkers=0,bytesOk=true,indexOk=true,stored=null,blockedStorage=false,reducedMotion=false,version='build-456',readerMovie='',copyBlocked=false}={}){
   const imports=[],styles=[],images=[],tasks=[],viewers=[],events={},downloads=[],workers=[],copyMenus=[];
   const indexGate=deferred(),pdfGate=deferred(),apiGate=deferred(),bytesGate=deferred(),workerGate=deferred(),byteRequests=[];
   function element(){const classes=new Set();return {hidden:false,children:[],textContent:'',events:{},eventOptions:{},dataset:{},style:{setProperty(k,v){this[k]=v;}},clientWidth:800,clientHeight:600,scrollWidth:1400,scrollHeight:1800,scrollLeft:0,scrollTop:0,
@@ -37,7 +37,7 @@ function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRende
       return node;
     },createTextNode:text=>({textContent:text}),
     addEventListener(name,fn){events[name]=fn;}};
-  const window={innerWidth:800,innerHeight:644,addEventListener(name,fn){events[name]=fn;},matchMedia:()=>({matches:reducedMotion}),
+  const window={readerMovie,innerWidth:800,innerHeight:644,addEventListener(name,fn){events[name]=fn;},matchMedia:()=>({matches:reducedMotion}),
     requestAnimationFrame:fn=>queueMicrotask(fn)};
   const location={href:'https://example.com/research-viewer/?project=p&file='+encodeURIComponent(file)+'&v='+encodeURIComponent(version)+(documentName?'&document='+documentName+'&return=%2Fcv%2F%23research-projects':'')};
   location.origin=new URL(location.href).origin;
@@ -78,7 +78,7 @@ function setup({file=gif,documentName='',holdIndex=false,holdPdf=false,holdRende
     createFigureCopyMenu(options){const menu={...options,resets:0,reset(){this.resets++;}};copyMenus.push(menu);return menu;},
     sessionStorage:{getItem(){if(blockedStorage)throw new Error('Storage blocked');return stored;}},
     console:{error(){}},collectResearchFiles:()=>({p:files}),
-    loadModule(url){imports.push(url);if(url.startsWith('./figure-copy.js'))return Promise.resolve({createFigureCopyMenu:context.createFigureCopyMenu});if(holdApi&&url.endsWith('/pdf.min.mjs'))return apiGate.promise.then(()=>api);return Promise.resolve(url.includes('/research-files.js')?{collectResearchFiles:()=>({p:files})}:url.endsWith('/pdf.min.mjs')?api:{EventBus,PDFViewer,PDFLinkService});},
+    loadModule(url){imports.push(url);if(url.startsWith('./figure-copy.js'))return copyBlocked?Promise.reject(new Error('Copy menu blocked')):Promise.resolve({createFigureCopyMenu:context.createFigureCopyMenu});if(holdApi&&url.endsWith('/pdf.min.mjs'))return apiGate.promise.then(()=>api);return Promise.resolve(url.includes('/research-files.js')?{collectResearchFiles:()=>({p:files})}:url.endsWith('/pdf.min.mjs')?api:{EventBus,PDFViewer,PDFLinkService});},
     fetch(url,options){requests.push(url);if(/\.pdf(?:[?#]|$)/i.test(url)){byteRequests.push({url,options});return Promise.resolve({ok:bytesOk,status:bytesOk?200:404,arrayBuffer:()=>holdBytes?bytesGate.promise:Promise.resolve(new Uint8Array([37,80,68,70]).buffer)});}
       return holdIndex?indexGate.promise:Promise.resolve({ok:indexOk,json:async()=>({cv:{html:'fixture'}})});}};
   vm.runInNewContext(zoomGuard,context);
@@ -552,6 +552,17 @@ test('the reader shell cancels browser zoom before PDF.js loads, even outside th
   assert.equal(prevented('keydown',{key:'+'}),false);
 });
 
+test('a known movie still plays when the copy menu and index fail, or the index is stale',async()=>{
+  const readerMovie='/images/research/plate_transolver_workflow.seek.mp4';
+  for(const indexOk of [false,true]){
+    const app=setup({readerMovie,file:readerMovie,indexOk,blockedStorage:true,copyBlocked:true});
+    await app.ready;
+    const video=app.nodes['image-container'].children[0];
+    assert.equal(video.src,readerMovie);
+    assert.ok(video.controls&&video.loop);
+    assert.equal(app.copyMenus.length,0);
+  }
+});
 test('index/asset errors retain an original-file link rather than a forced download',async()=>{
   const app=setup({indexOk:false});await app.ready;
   assert.equal(app.nodes.loading.children.at(-1).href,gif);

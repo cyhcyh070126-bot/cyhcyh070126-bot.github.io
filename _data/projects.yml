@@ -2,6 +2,7 @@
   title: Hybrid Finite Element–Neural Operator Solver for Solid Mechanics
   short_title: Hybrid FE–NO Solver
   preview: /images/research/plate_transolver_workflow.seek.mp4
+  preview_seconds: "193 325.6 348.6 336"
   preview_next: >-
     /images/research/cylinder_transolver_workflow.seek.mp4
     /images/research/bracket_transolver_workflow.seek.mp4
@@ -29,6 +30,7 @@
   title: ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials
   short_title: ConvLSTM
   preview: /images/research/convlstm_concentration_comsol_workflow.seek.mp4
+  preview_seconds: "142.56 142.56"
   preview_next: >-
     /images/research/convlstm_stress_workflow_web.seek.mp4
   preview_poster: /images/research/battery_convlstm_workflows_opening.webp
@@ -51,6 +53,7 @@
   title: Physics-Informed Neural Networks for Shock Capturing
   short_title: PINNs
   preview: /images/research/burgers_standard_pinn_prediction.seek.mp4
+  preview_seconds: "73.84 73.84"
   preview_next: >-
     /images/research/burgers_artificial_viscosity_pinn_prediction.seek.mp4
   preview_poster: /images/research/burgers_standard_pinn_prediction.poster.webp

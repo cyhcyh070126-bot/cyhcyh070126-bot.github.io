@@ -7,7 +7,7 @@
 | --- | --- | --- | --- |
 | `llm_finetuning_cover` | — | [MP4](../../images/research/llm_finetuning_cover.mp4) | — |
 | `llm_finetuning_cover_poster` | — | — | [WEBP](../../images/research/llm_finetuning_cover_poster.webp) |
-| `llm_finetuning_workflow` | — | [Seekable MP4](../../images/research/llm_finetuning_workflow.seek.mp4) | — |
+| `llm_finetuning_workflow` | — | [Seekable MP4](../../images/research/llm_finetuning_workflow.seek.mp4) | [Card GIF](../../images/research/llm_finetuning_workflow.card.gif) |
 | `llm_finetuning_workflow_aligned` | — | [MP4](../../images/research/llm_finetuning_workflow_aligned.mp4) | — |
 | `llm_finetuning_workflow_aligned_poster` | — | — | [WEBP](../../images/research/llm_finetuning_workflow_aligned_poster.webp) |
 | `llm_finetuning_workflow_hd` | — | [MP4](../../images/research/llm_finetuning_workflow_hd.mp4) | — |

@@ -1,5 +1,4 @@
 const buildVersion=new URL(import.meta.url).searchParams.get('v');
-const {createFigureCopyMenu}=await import('./figure-copy.js'+(buildVersion?'?v='+encodeURIComponent(buildVersion):''));
 
 const container = document.getElementById('document-container');
 const imageContainer = document.getElementById('image-container');
@@ -46,10 +45,16 @@ function documentReturnUrl(){
 let pdfApiPromise, pdfWorkerPromise, viewerPromise, viewer, linkService;
 let task=null,pdfFetch=null,video=null,revision=0,index=0,items=[];
 let pdfFitScale=null,pdfPan=null,pdfOpeningScale=null;
-const figureCopy=createFigureCopyMenu({container,imageContainer,getState:()=>({
- entry:items[index],revision,pdfDocument:viewer?.pdfDocument,image:readyImage(),
- ready:document.body.dataset.ready==='true',documentMode:!!documentEntry
-})});
+// Clipboard support is optional. A delayed or unavailable menu must never
+// prevent a visitor from opening a video, image or PDF.
+let figureCopy;
+import('./figure-copy.js'+galleryVersionQuery).then(({createFigureCopyMenu})=>{
+ figureCopy=createFigureCopyMenu({container,imageContainer,getState:()=>({
+  entry:items[index],revision,pdfDocument:viewer?.pdfDocument,image:readyImage(),
+  ready:document.body.dataset.ready==='true',documentMode:!!documentEntry
+ })});
+ if(revision)figureCopy.reset();
+}).catch(()=>{}); // The browser's native context menu remains available.
 
 function readyImage(){
  if(imageContainer.hidden)return null;
@@ -197,11 +202,19 @@ async function show(nextIndex) {
  playbackStatus();
  firstFrameObserver?.disconnect();
  const seekable=/\.seek\.mp4$/i.test(entry.file);
+ const direct=document.getElementById('reader-direct');
+ if(direct){
+  direct.hidden=true;
+  direct.textContent='Open MP4';
+  if(seekable)direct.href=entry.file;
+ }
  const animated=seekable||/\.gif$/i.test(entry.file);
- const useMotion=!!motionControls&&animated;
+ // Older embedded browsers can play MP4 but cannot lay out the custom timeline.
+ const useMotion=!!motionControls&&animated&&(!seekable||
+  (window.CSS?.supports?.('selector(:has(*))')&&window.CSS.supports('height','100dvh')));
  imageContainer.classList.toggle('streaming',animated);
  imageContainer.classList.toggle('has-motion',useMotion);
- figureCopy.reset();
+ figureCopy?.reset();
  endPdfPan();
  pdfFitScale=pdfOpeningScale=null;
  container.classList.remove('is-zoomed');
@@ -218,6 +231,8 @@ async function show(nextIndex) {
  if(video){video.pause();video.removeAttribute('src');video.load();video=null;}
  imageContainer.replaceChildren();imageContainer.classList.remove('enlarged');imageContainer.scrollTo(0,0);
  function nativeVideo(autoplay){
+  playbackStatus();
+  if(motionControls)motionControls.hidden=true;
   container.hidden=true;imageContainer.hidden=false;
   video=document.createElement('video');
   video.controls=true;video.playsInline=true;video.muted=true;video.preload='metadata';
@@ -226,7 +241,22 @@ async function show(nextIndex) {
   video.setAttribute('aria-label', entry.title);
   if(entry.image)video.poster=entry.image;
   video.onloadedmetadata=()=>{if(generation===revision){message.hidden=true;document.body.dataset.ready='true';}};
-  video.onerror=()=>fail(entry,generation);
+  video.onerror=()=>{
+   if(generation!==revision)return;
+   fail(entry,generation);
+   if(direct&&window.readerMovies?.includes(entry.file)){
+    direct.href=entry.file.replace(/\.seek\.mp4$/i,'.card.gif');
+    direct.textContent='View card GIF';
+    direct.hidden=false;
+   }
+   if(seekable&&entry.image){
+    const still=new Image();
+    still.alt=entry.title;
+    still.src=entry.image;
+    imageContainer.classList.add('streaming');
+    imageContainer.replaceChildren(still);
+   }
+  };
   video.src=entry.file;imageContainer.replaceChildren(video);
  }
  if(/\.mp4$/i.test(entry.file)&&!useMotion){nativeVideo(true);return;}
@@ -308,7 +338,7 @@ async function show(nextIndex) {
     if(preview)preview.onclick=image.onclick;
     if(seekable){
      // The same file can still play with native controls if the custom player fails.
-     nativeVideo(false);
+     nativeVideo(true);
      return;
     }
     playbackStatus('Playback controls unavailable.',true);
@@ -495,16 +525,24 @@ if(!contextItems&&motionControls&&/\.(?:gif|seek\.mp4)$/i.test(params.get('file'
 if(documentEntry||/^\/files\/research\/[^/?#]+\.pdf$/i.test(params.get('file')||'')) {
  loadPdfViewer().catch(()=>{}); // Actual display reports errors with the original-file fallback.
 }
-try{
- if(contextItems)items=contextItems;
- else{
+async function readGallery(){
+ if(contextItems)return contextItems;
+ try{
   const [response,{collectResearchFiles}]=await Promise.all([indexRequest,collectorRequest]);
   if(!response.ok)throw new Error('Unable to load research index');
   const data=await response.json();
   const template=document.createElement('template');template.innerHTML=data.cv.html;
   const groups=collectResearchFiles(template.content);
-  items=groups[params.get('project')]||[];
+  const group=groups[params.get('project')];
+  if(Array.isArray(group)&&group.length&&(!window.readerMovie||group.some(item=>item.file===window.readerMovie)))return group;
+ }catch(error){
+  if(!window.readerMovie)throw error;
  }
+ // Keep a direct animation link playable when the index is unavailable or stale.
+ return window.readerMovie?[{file:window.readerMovie,title:'Research video',anchor:''}]:[];
+}
+try{
+ items=await readGallery();
  const requestedFile=params.get('file')||'';
  let requested=items.findIndex(entry=>entry.file===requestedFile);
  if(requested<0&&/\.gif$/i.test(requestedFile)){

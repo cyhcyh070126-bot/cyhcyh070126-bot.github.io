@@ -174,7 +174,7 @@ export function startStream(movie,url,indexUrl,onFallback,onBuffered){
    }
    // Exhausted SourceBuffer quota or invalid media can use native playback.
    // A temporary network failure must leave the existing buffer intact.
-   if(error.name==='QuotaExceededError'||error.name==='InvalidStateError'||!movie.readyState)fallback();
+   if(error.name==='QuotaExceededError'||error.name==='InvalidStateError'||movie.readyState<2)fallback();
   });
  }
  async function open(){

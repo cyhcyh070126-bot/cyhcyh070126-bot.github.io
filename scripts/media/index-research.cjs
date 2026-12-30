@@ -46,8 +46,9 @@ for (const [folder, title] of projects) {
     const columns = [[], [], []];
     for (const file of variants.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
       const suffix = path.basename(file).slice(stem.length + 1);
-      const column = suffix.endsWith('mp4') ? 1 : /\.(?:webp|avif)$/.test(file) ? 2 : 0;
+      const column = suffix.endsWith('mp4') ? 1 : suffix === 'card.gif' || /\.(?:webp|avif)$/.test(file) ? 2 : 0;
       const label = suffix.replace(/^display-(\d+)\.webp$/, '$1w').replace(/^seek\.mp4$/, 'Seekable MP4')
+        .replace(/^card\.gif$/, 'Card GIF')
         .replace(/^(pdf|gif|png|svg|mp4|webp|avif)$/, ext => ext.toUpperCase());
       columns[column].push('[' + label + '](' + up + '../' + file + ')');
     }

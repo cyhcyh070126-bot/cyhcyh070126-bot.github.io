@@ -2,7 +2,8 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'../research-viewer/index.html'),'utf8');
-const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const source=html.match(/<script>([\s\S]*?)<\/script>/)[1].replace(/{% for asset in site\.static_files %}.*{% endfor %}/,
+  fs.readdirSync(path.join(__dirname,'../images/research')).filter(s=>s.endsWith('.seek.mp4')).map(s=>JSON.stringify('/images/research/'+s)).join(','));
 function setup({from='cv',referrer='https://example.com/cv/#research-projects',length=2}={}){
  const events={},actions=[],timers=[],back={addEventListener:(name,fn)=>events['back-'+name]=fn};
  vm.runInNewContext(source,{URL,URLSearchParams,

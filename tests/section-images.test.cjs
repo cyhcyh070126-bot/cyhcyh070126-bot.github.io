@@ -4,6 +4,31 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../assets/js/section-images.js'), 'utf8');
+test('the card GIFs exist and chapter timing matches every source movie in order',()=>{
+  const projectData=fs.readFileSync(path.join(__dirname,'../_data/projects.yml'),'utf8');
+  let total=0;
+  for(const section of projectData.split(/^- id: /m).slice(1)){
+    const clips=[...section.matchAll(/\/images\/research\/([\w-]+)\.seek\.mp4/g)];
+    if(clips.length<2)continue;
+    const timing=section.match(/preview_seconds: "([\d. ]+)"/)[1].split(' ').map(Number);
+    assert.deepEqual(timing,clips.map(([,stem])=>JSON.parse(fs.readFileSync(
+      path.join(__dirname,'../assets/seek-previews',stem+'.json'),'utf8')).duration));
+    total+=clips.length;
+  }
+  assert.equal(total,8);
+  const dir=path.join(__dirname,'../images/research');
+  const files=fs.readdirSync(dir);
+  const gifs=files.filter(f=>f.endsWith('.card.gif'));
+  assert.deepEqual(gifs,files.filter(f=>f.endsWith('.seek.mp4')).map(f=>f.replace('.seek.mp4','.card.gif')));
+  for(const gif of gifs){
+    const head=Buffer.alloc(1024),fd=fs.openSync(path.join(dir,gif),'r');
+    try{
+      fs.readSync(fd,head);
+      assert.equal(head.toString('ascii',0,6),'GIF89a');
+      assert.ok(head.includes(Buffer.from('NETSCAPE2.0\x03\x01\0\0\0')),gif);
+    }finally{fs.closeSync(fd);}
+  }
+});
 function setup(connection, observe = false, animationIndex = -1, videos = [], reducedMotion = false, projectCover = false, clips = []) {
   const idle = [], events = {}, decoded = [], cleared = [];
   const requests = [], hosts = [], hints = [];
@@ -75,7 +100,11 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     index, closest() { return this; }, contains() { return false; },
     compareDocumentPosition(img) { return img.index >= index ? 4 : 2; }
   }));
+  const timers = new Map();
   const window = {
+    setTimeout(fn,ms) { timers.set(fn,ms); return fn; },
+    clearTimeout(fn) { timers.delete(fn); },
+    addEventListener(name,fn) { events[name]=fn; },
     innerHeight: 800, requestIdleCallback: fn => idle.push(fn),
     matchMedia: () => ({ matches: reducedMotion })
   };
@@ -109,7 +138,7 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     URL, Promise, WeakMap, navigator: { connection }, window, document,
     location: { href: 'https://example.com' + pathname, origin: 'https://example.com', pathname }
   });
-  return { window, images, hosts, requests, hints, idle, events, decoded, cleared, observers,
+  return { window, images, hosts, requests, hints, idle, events, decoded, cleared, observers, timers,
     setVisibility(state) { document.visibilityState = state; events.visibilitychange(); },
     intersect: (indexes, observer = 0, isIntersecting = true) =>
       observers[observer](indexes.map(i => ({target: observer === 0 ? images[i] : hosts[i], isIntersecting}))) };
@@ -118,6 +147,7 @@ function playlist(project='fem-neural-operator',connection) {
   const clips=['plate','cylinder','bracket','fiber100'].map(name=>'/images/research/'+name+'_transolver_workflow.seek.mp4');
   const app=setup(connection,true,3,[],false,true,clips);
   const poster=app.images[3],host=app.hosts[3];
+  host.dataset={clipSeconds:'193 325.6 348.6 336'};
   poster.setAttribute('loading','eager');
   poster.closest=selector=>selector.includes('#project-'+project)?host:null;
   host.classList={add(){},remove(){}};
@@ -171,13 +201,65 @@ test('a battery playlist resumes in place and data saver defers the next file',(
   first.onended();
   assert.equal(requests[1].src,clips[1]);
 });
-test('an error in a shared MP4 leaves the poster without downloading other formats',()=>{
+test('the first transient MP4 error leaves the poster without downloading other formats',()=>{
   const {requests,first,host,poster}=playlist();
   first.onplaying();
   first.onerror();
   assert.ok(first.paused && first.removed && first.released);
   assert.equal(host.child,poster);
   assert.equal(requests.length,1);
+});
+test('a failed card retries the same chapter once, only when visible, and keeps its timestamp',()=>{
+  const {requests,first,host,poster,timers,intersect,events}=playlist();
+  first.onplaying();
+  first.currentTime=42;
+  first.onerror();
+  assert.equal(host.child,poster);
+  assert.equal(timers.size,1);
+  intersect([3],1,false);
+  const retry=[...timers.keys()][0];
+  timers.delete(retry);
+  retry();
+  assert.equal(requests.length,1);
+  intersect([3],1);
+  assert.equal(requests[1].src,requests[0].src);
+  assert.equal(requests[1].img.currentTime,42);
+  requests[1].img.onerror();
+  assert.equal(timers.size,0);
+  assert.equal(requests[2].src,'/images/research/plate_transolver_workflow.card.gif');
+  assert.equal(poster.dataset.animationPoster,'/preview-poster.webp');
+  poster.onerror();
+  assert.equal(requests[3].src,'/preview-poster.webp');
+  events.online();
+  assert.equal(requests[4].src,requests[0].src);
+  assert.equal(requests[4].img.playbackRate,1.8);
+  events.online();
+  assert.equal(requests.length,5);
+});
+test('blocked autoplay uses the matching timed GIF and defers the next chapter off screen',async()=>{
+  const {requests,first,setVisibility,intersect,timers,poster,clips}=playlist();
+  setVisibility('hidden');
+  first.play=()=>Promise.reject({name:'NotAllowedError'});
+  setVisibility('visible');
+  await Promise.resolve();
+  const run=ms=>{
+    const pair=[...timers].find(([,duration])=>duration===ms);
+    assert.ok(pair);
+    timers.delete(pair[0]);pair[0]();
+  };
+  run(450);
+  assert.equal(requests.length,2);
+  assert.equal(poster.src,clips[0].replace('.seek.mp4','.card.gif'));
+  assert.equal(poster.dataset.animationSrc,clips[0]);
+  assert.ok(first.released);
+  poster.finish();
+  intersect([3],1,false);
+  run(Math.round(193000/1.8));
+  assert.equal(requests.length,2);
+  intersect([3],1);
+  assert.equal(requests[2].src,clips[1]);
+  requests[2].img.onplaying();
+  assert.equal(poster.src,'/preview-poster.webp');
 });
 test('a gesture retries blocked autoplay using the same MP4',async()=>{
   const {requests,first,setVisibility,events}=playlist();

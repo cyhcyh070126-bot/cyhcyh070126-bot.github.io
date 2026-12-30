@@ -132,6 +132,16 @@
   }
   function updateAnimation(state) {
     var visible = visiblePreview(state);
+    if (visible && state.gifPending && navigator.onLine !== false) {
+      showCardGif(state);
+      return;
+    }
+    // A failed connection may have returned while this card was folded.
+    if (visible && state.retryPending && navigator.onLine !== false) {
+      state.retryPending = state.failed = false;
+      startStream(state, state.clips[state.clip]);
+      return;
+    }
     // Keep the same image and source once playback starts so the browser can
     // continue from its current frame if the figure comes back into view.
     if (state.motion) {
@@ -210,12 +220,22 @@
     return video;
   }
   function resumeStream(state, video) {
-    video.play().catch(function (error) {
+    var started = video.play();
+    if (!started) return;
+    started.catch(function (error) {
       // Leaving the viewport can interrupt play before the first frame.
       if (error.name === "AbortError" || state.motion !== video) return;
       if (state.clips && error.name === "NotAllowedError") {
-        // Keep the poster and the original link on browsers that require a gesture.
+        // A tap just after arrival may already be enough. Don't download
+        // both formats while waiting for it.
         state.blocked = true;
+        video.preload = "none";
+        if (!reducedMotion && !state.blockTimer) {
+          state.blockTimer = window.setTimeout(function () {
+            state.blockTimer = null;
+            if (state.motion === video && state.blocked && video.paused) video.onerror();
+          }, 450);
+        }
       } else if (video.onerror) video.onerror();
     });
   }
@@ -250,6 +270,50 @@
     video.load();
     video.remove();
   }
+  // Keep the poster and link usable while a retry waits for visibility.
+  function retryPreview(state) {
+    if (!state.failed || state.motion) return;
+    state.retryPending = true;
+    updateAnimation(state);
+  }
+  // Fallback only. The image itself contains the card-speed frame delays.
+  // Keep the original link and poster metadata for the full-speed reader.
+  function showCardGif(state) {
+    state.gifPending = false;
+    var poster = state.poster;
+    var url = state.clips[state.clip].replace(/\.seek\.mp4$/i, ".card.gif");
+    if (!poster.dataset.animationPoster) poster.dataset.animationPoster = poster.getAttribute("src");
+    state.failed = false;
+    state.motion = poster;
+    state.retryTime = 0;
+    poster.onerror = function () {
+      poster.onload = poster.onerror = null;
+      state.motion = null;
+      state.failed = true;
+      state.playing = false;
+      poster.src = poster.dataset.animationPoster;
+      syncBackground();
+    };
+    poster.onload = function () {
+      poster.onload = poster.onerror = null;
+      state.playing = true;
+      syncBackground();
+      if (state.clips.length < 2) return;
+      // GIF images have no ended event. Wait for a complete viewing interval
+      // before starting the next chapter, and never fetch it off screen.
+      var seconds = Number((state.host.dataset.clipSeconds || "").split(/\s+/)[state.clip]);
+      if (!(seconds > 0)) return;
+      window.setTimeout(function () {
+        if (state.motion !== poster) return;
+        state.clip = (state.clip + 1) % state.clips.length;
+        state.retried = false;
+        state.motion = null;
+        state.failed = true;
+        retryPreview(state);
+      }, Math.round(seconds * 1000 / previewRate(poster)));
+    };
+    poster.src = url;
+  }
   // Each Projects card plays the same files as its CV figures. Warm just the
   // next chapter near the boundary and leave the last frame up until it plays.
   function nextClip(state, video) {
@@ -265,6 +329,7 @@
       if (state.motion !== video) return;
       video.ontimeupdate = video.onended = null;
       state.clip = index;
+      state.retried = false;
       startStream(state, state.clips[index], state.next);
     };
   }
@@ -283,6 +348,7 @@
       if (state.motion !== video) return;
       video.onplaying = null;
       state.blocked = false;
+      if (poster.dataset.animationPoster) poster.src = poster.dataset.animationPoster;
       if (state.shown) releaseVideo(state.shown);
       // Keep the still in the layout for sizing, accessible text and the reader.
       state.host.classList.add("research-card__stream");
@@ -297,6 +363,10 @@
     };
     video.onerror = function () {
       if (state.motion !== video) return;
+      if (state.clips) {
+        state.retryTime = video.currentTime || state.retryTime || 0;
+        state.decodeError = state.blocked || video.error?.code === 3;
+      }
       releaseVideo(video);
       if (state.next) releaseVideo(state.next);
       if (state.shown && state.shown !== video) releaseVideo(state.shown);
@@ -306,10 +376,28 @@
       syncBackground();
       if (state.clips) {
         state.failed = true;
+        if (state.retried || state.decodeError) {
+          state.gifPending = true;
+          updateAnimation(state);
+        } else if (navigator.onLine !== false) {
+          state.retried = true;
+          state.retryTimer = window.setTimeout(function () {
+            state.retryTimer = null;
+            retryPreview(state);
+          }, 1500);
+        }
         preloadNearby();
       } else updateAnimation(state);
     };
-    if (!video.src) video.src = source;
+    if (!video.src) {
+      // play() starts the download. A blocked autoplay need not fetch metadata.
+      video.preload = "none";
+      video.src = source;
+    }
+    if (state.retryTime) {
+      video.currentTime = state.retryTime;
+      state.retryTime = 0;
+    }
     if (visiblePreview(state)) resumeStream(state, video);
   }
   function loadMotion(state) {
@@ -447,6 +535,16 @@
   }
   document.addEventListener("click", retryBlocked, true);
   document.addEventListener("keydown", retryBlocked, true);
+  window.addEventListener("online", function () {
+    previewStates.forEach(function (state) {
+      if (!state.clips || !state.failed) return;
+      if (state.gifPending) return updateAnimation(state);
+      window.clearTimeout(state.retryTimer);
+      state.retryTimer = null;
+      state.retried = true;
+      retryPreview(state);
+    });
+  });
   document.addEventListener("visibilitychange", function () {
     previewStates.forEach(updateAnimation);
     syncBackground();

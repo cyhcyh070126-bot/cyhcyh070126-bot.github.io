@@ -5,13 +5,13 @@
 
 | File family | Figures and animations | Player | Web previews |
 | --- | --- | --- | --- |
-| `burgers_artificial_viscosity_pinn_prediction` | — | [Seekable MP4](../../images/research/burgers_artificial_viscosity_pinn_prediction.seek.mp4) | [poster.webp](../../images/research/burgers_artificial_viscosity_pinn_prediction.poster.webp) |
+| `burgers_artificial_viscosity_pinn_prediction` | — | [Seekable MP4](../../images/research/burgers_artificial_viscosity_pinn_prediction.seek.mp4) | [Card GIF](../../images/research/burgers_artificial_viscosity_pinn_prediction.card.gif) · [poster.webp](../../images/research/burgers_artificial_viscosity_pinn_prediction.poster.webp) |
 | `burgers_pinn_comparison_cycle` | — | — | [WEBP](../../images/research/burgers_pinn_comparison_cycle.webp) |
 | `burgers_pinn_comparison_cycle_50fps` | — | — | [AVIF](../../images/research/burgers_pinn_comparison_cycle_50fps.avif) |
 | `burgers_pinn_comparison_poster` | — | — | [WEBP](../../images/research/burgers_pinn_comparison_poster.webp) |
-| `burgers_shock_motion` | — | [Seekable MP4](../../images/research/burgers_shock_motion.seek.mp4) | [poster.webp](../../images/research/burgers_shock_motion.poster.webp) |
-| `burgers_shock_trajectory` | — | [Seekable MP4](../../images/research/burgers_shock_trajectory.seek.mp4) | [poster.webp](../../images/research/burgers_shock_trajectory.poster.webp) |
-| `burgers_standard_pinn_prediction` | — | [Seekable MP4](../../images/research/burgers_standard_pinn_prediction.seek.mp4) | [poster.webp](../../images/research/burgers_standard_pinn_prediction.poster.webp) |
+| `burgers_shock_motion` | — | [Seekable MP4](../../images/research/burgers_shock_motion.seek.mp4) | [Card GIF](../../images/research/burgers_shock_motion.card.gif) · [poster.webp](../../images/research/burgers_shock_motion.poster.webp) |
+| `burgers_shock_trajectory` | — | [Seekable MP4](../../images/research/burgers_shock_trajectory.seek.mp4) | [Card GIF](../../images/research/burgers_shock_trajectory.card.gif) · [poster.webp](../../images/research/burgers_shock_trajectory.poster.webp) |
+| `burgers_standard_pinn_prediction` | — | [Seekable MP4](../../images/research/burgers_standard_pinn_prediction.seek.mp4) | [Card GIF](../../images/research/burgers_standard_pinn_prediction.card.gif) · [poster.webp](../../images/research/burgers_standard_pinn_prediction.poster.webp) |
 | `pinn_framework_reference_v7` | [PNG](../../images/research/pinn_framework_reference_v7.png) | — | — |
 | `pinn_shock_problem_framework` | [PNG](../../images/research/pinn_shock_problem_framework.png) | — | — |
 | `pinn_shock_problem_framework_v2` | [PDF](../../images/research/pinn_shock_problem_framework_v2.pdf) · [PNG](../../images/research/pinn_shock_problem_framework_v2.png) · [SVG](../../images/research/pinn_shock_problem_framework_v2.svg) | — | — |
