@@ -40,6 +40,7 @@ Research Interests
 
 - Computational Mechanics
 - Scientific Machine Learning
+- <a href="https://trinkle23897.github.io/beating-neural-nets/" target="_blank" rel="noopener noreferrer">Heuristic Learning</a>
 - Neural Operators and Surrogate Modeling
 - GPU-accelerated Scientific Computing
 - Differentiable Programming and Simulation
