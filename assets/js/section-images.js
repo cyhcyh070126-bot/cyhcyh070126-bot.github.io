@@ -218,7 +218,7 @@
   // Only cards use this rate. The independent reader starts at normal speed.
   function previewVideo() {
     var video = document.createElement("video");
-    video.defaultPlaybackRate = video.playbackRate = 1.2;
+    video.defaultPlaybackRate = video.playbackRate = 1.5;
     return video;
   }
   function resumeStream(state, video) {
