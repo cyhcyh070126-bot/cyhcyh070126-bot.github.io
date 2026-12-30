@@ -190,7 +190,6 @@ function galleryStream(href = '/images/research/plate_transolver_workflow.gif', 
   const closest = poster.closest.bind(poster);
   poster.closest = selector => selector === '.research-card > a[href]' ? host : closest(selector);
   poster.dataset.animationSrc = '/images/research/plate_transolver_workflow.display-motion.avif';
-  poster.dataset.animationCompact = '/images/research/plate_transolver_workflow.inline-864.avif';
   poster.clientWidth = 640;
   host.getAttribute = name => name === 'href' ? href : null;
   host.classList = { add: key => classes.add(key), remove: key => classes.delete(key) };
@@ -295,7 +294,7 @@ test('visible long CV workflows stream once over their original reader image and
   }
 });
 
-test('CV stream failure releases the video and requests its responsive fallback only when visible', async () => {
+test('CV stream failure releases the video and requests its full-size fallback only when visible', async () => {
   for (const started of [false, true]) {
     const {app, host, poster, classes, enter} = galleryStream();
     const video = enter();
@@ -308,12 +307,29 @@ test('CV stream failure releases the video and requests its responsive fallback 
     assert.equal(host.child, poster);
     assert.equal(app.requests.length, 1);
     app.intersect([3], 1);
-    assert.equal(app.requests[1].src, poster.dataset.animationCompact);
+    assert.equal(app.requests[1].src, poster.dataset.animationSrc);
     app.requests[1].img.finish();
     await Promise.resolve();
     assert.equal(host.child, app.requests[1].img);
     assert.equal(app.requests.length, 2);
   }
+});
+
+test('blocked autoplay keeps the original link and uses the full image even on a small phone', async () => {
+  const {app, host, poster, enter} = galleryStream();
+  poster.clientWidth = 290;
+  const video = enter();
+  assert.ok(video.playsInline && video.muted && video.defaultMuted);
+  app.setVisibility('hidden');
+  video.play = () => Promise.reject({name: 'NotAllowedError'});
+  app.setVisibility('visible');
+  await Promise.resolve();
+  assert.equal(host.getAttribute('href'), '/images/research/plate_transolver_workflow.gif');
+  assert.equal(app.requests[1].src, poster.dataset.animationSrc);
+  app.requests[1].img.finish();
+  await Promise.resolve();
+  assert.equal(host.child, app.requests[1].img);
+  assert.equal(app.requests.length, 2);
 });
 
 test('CV rates follow the project, including short field animations', () => {
@@ -330,11 +346,10 @@ test('CV rates follow the project, including short field animations', () => {
 test('short CV animations outside a project use 1.5x while unrelated links keep their image', () => {
   for (const path of ['/images/research/a.pdf', 'https://example.org/a.gif', '/other/a.gif']) {
     const {enter, poster} = galleryStream(path);
-    assert.equal(enter().src, poster.dataset.animationCompact);
+    assert.equal(enter().src, poster.dataset.animationSrc);
   }
   const {enter, poster} = galleryStream('/images/research/battery_concentration.gif');
   poster.dataset.animationSrc = '/images/research/battery_concentration.display-motion.webp';
-  delete poster.dataset.animationCompact;
   const video = enter();
   assert.equal(video.src, '/images/research/battery_concentration.seek.mp4');
   assert.equal(video.defaultPlaybackRate, 1.5);
@@ -485,8 +500,6 @@ test('CV and Projects skip AVIF on quick scroll and load it once after a visible
     const poster = app.images[3];
     poster.dataset.animationSrc = projectCover ? '/Projects-PINN.avif' : '/workflow.avif';
     if (!projectCover) {
-      poster.dataset.animationCompact = '/workflow.inline-800.avif';
-      poster.dataset.animationCompactWidth = '800';
       poster.clientWidth = 500;
     }
     app.intersect([3], 2);
@@ -505,7 +518,7 @@ test('CV and Projects skip AVIF on quick scroll and load it once after a visible
     timers.delete(start);
     start();
     assert.equal(app.requests.length, 1);
-    assert.equal(app.requests[0].src, projectCover ? '/Projects-PINN.avif' : '/workflow.inline-800.avif');
+    assert.equal(app.requests[0].src, poster.dataset.animationSrc);
     assert.equal(app.hosts[3].child, poster);
     const motion = app.requests[0].img;
     motion.finish();
@@ -532,7 +545,7 @@ test('nearby AVIF and visible-only cards still let a small WebP preload', () => 
   assert.equal(app.requests.length, 0);
 });
 
-test('each preview respects its own width limit, including high-DPI displays', () => {
+test('old cached compact attributes never change the source on high-DPI displays', () => {
   for (const limit of [540,800,864,960]) for(const extra of [0,1]) {
     const app=setup(undefined,true,3);
     const img=app.images[3];
@@ -541,7 +554,7 @@ test('each preview respects its own width limit, including high-DPI displays', (
     img.clientWidth=limit/2+extra;
     app.window.devicePixelRatio=2;
     app.intersect([3],1);
-    assert.equal(app.requests[0].src,extra?'/preview-cycle.webp':'/smaller.avif');
+    assert.equal(app.requests[0].src,'/preview-cycle.webp');
   }
 });
 
@@ -663,9 +676,9 @@ test('failed motion falls back once, keeping its poster without a retry loop', (
   assert.deepEqual(app.requests.map(x => x.src), ['/preview-cycle.webp', '/original.gif']);
 });
 
-test('contained films use their painted width without losing resolution on high-density screens', () => {
-  for (const [height,dpr,fit,compact] of [[424,1,'contain',true],[485,1,'contain',true],
-    [494,1,'contain',false],[424,2,'contain',false],[424,1,'cover',false]]) {
+test('contained films use the same source at every painted size', () => {
+  for (const [height,dpr,fit] of [[424,1,'contain'],[485,1,'contain'],
+    [494,1,'contain'],[424,2,'contain'],[424,1,'cover']]) {
     const app=setup(undefined,true,3);
     const img=app.images[3];
     Object.assign(img,{clientWidth:966,clientHeight:height});
@@ -673,11 +686,11 @@ test('contained films use their painted width without losing resolution on high-
     app.window.getComputedStyle=()=>({objectFit:fit});
     app.window.devicePixelRatio=dpr;
     app.intersect([3],1);
-    assert.equal(app.requests[0].src,compact?'/small.avif':'/preview-cycle.webp');
+    assert.equal(app.requests[0].src,'/preview-cycle.webp');
   }
 });
 
-test('slow connections use the compact preview on first view without swapping it later',()=>{
+test('slow connections defer preloading but request the same full preview',()=>{
   for(const connection of [{saveData:true},{effectiveType:'2g'},{effectiveType:'3g'},{downlink:2.5}]){
     const app=setup(connection,true,3);
     const img=app.images[3];
@@ -689,13 +702,14 @@ test('slow connections use the compact preview on first view without swapping it
     app.intersect([3],1);
     Object.assign(connection,{saveData:false,effectiveType:'4g',downlink:50});
     app.setVisibility('hidden');app.setVisibility('visible');
-    assert.deepEqual(app.requests.map(req=>req.src),['/small.avif']);
+    assert.deepEqual(app.requests.map(req=>req.src),['/preview-cycle.webp']);
     assert.equal(img.dataset.animationSrc,'/preview-cycle.webp');
   }
 });
 
-test('compact previews match physical display pixels and use the preload URL even after a resize', async () => {
-  for (const [w,dpr,expected] of [[350,2,'/compact.avif'],[740,1,'/compact.avif'],[740,2,'/preview-cycle.webp'],[0,1,'/preview-cycle.webp']]) {
+test('the preload URL and first visible source agree after a resize', async () => {
+  const expected='/preview-cycle.webp';
+  for (const [w,dpr] of [[350,2],[740,1],[740,2],[0,1]]) {
     const app=setup(undefined,true,3);
     app.images[3].dataset.animationCompact='/compact.avif';
     app.images[3].clientWidth=w;

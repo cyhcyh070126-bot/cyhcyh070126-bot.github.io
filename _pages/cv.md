@@ -82,7 +82,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="plate-solver-animation">
     <a href="/images/research/plate_transolver_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the animated 2D plate workflow" data-no-prefetch>
-      <img src="/images/research/plate_transolver_workflow.poster.webp" data-animation-src="/images/research/plate_transolver_workflow.display-motion.avif" data-animation-compact="/images/research/plate_transolver_workflow.inline-864.avif" data-animation-compact-width="864" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/plate_transolver_workflow.gif" alt="A Gaussian random field defines the plate subdomain. The animation traces interface displacements, builds nodal inputs and compares Transolver predictions with finite element results." loading="lazy" decoding="async" width="1440" height="810" />
+      <img src="/images/research/plate_transolver_workflow.poster.webp" data-animation-src="/images/research/plate_transolver_workflow.display-motion.avif" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/plate_transolver_workflow.gif" alt="A Gaussian random field defines the plate subdomain. The animation traces interface displacements, builds nodal inputs and compares Transolver predictions with finite element results." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong>From Random Fields to Plate Displacements</strong><br>
@@ -174,7 +174,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="cylinder-solver-animation">
     <a href="/images/research/cylinder_transolver_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the animated cylinder workflow" data-no-prefetch>
-      <img src="/images/research/cylinder_transolver_workflow.poster.webp" data-animation-src="/images/research/cylinder_transolver_workflow.display-motion.avif" data-animation-compact="/images/research/cylinder_transolver_workflow.inline-864.avif" data-animation-compact-width="864" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/cylinder_transolver_workflow.gif" alt="A quarter cylinder splits into two domains. Displacements travel to the neural operator and reaction forces return to the finite element mesh." loading="lazy" decoding="async" width="1440" height="810" />
+      <img src="/images/research/cylinder_transolver_workflow.poster.webp" data-animation-src="/images/research/cylinder_transolver_workflow.display-motion.avif" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/cylinder_transolver_workflow.gif" alt="A quarter cylinder splits into two domains. Displacements travel to the neural operator and reaction forces return to the finite element mesh." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong>From Interface Displacements to Cylinder Stresses</strong><br>
@@ -266,7 +266,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="bracket-solver-animation">
     <a href="/images/research/bracket_transolver_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the animated 3D bracket workflow" data-no-prefetch>
-      <img src="/images/research/bracket_transolver_workflow.poster.webp" data-animation-src="/images/research/bracket_transolver_workflow.display-motion.avif" data-animation-compact="/images/research/bracket_transolver_workflow.inline-864.avif" data-animation-compact-width="864" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/bracket_transolver_workflow.gif" alt="The bracket separates into a finite element mesh and an annular subdomain. The animation follows interface displacements and bore traction through stress prediction and reaction assembly." loading="lazy" decoding="async" width="1440" height="810" />
+      <img src="/images/research/bracket_transolver_workflow.poster.webp" data-animation-src="/images/research/bracket_transolver_workflow.display-motion.avif" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/bracket_transolver_workflow.gif" alt="The bracket separates into a finite element mesh and an annular subdomain. The animation follows interface displacements and bore traction through stress prediction and reaction assembly." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong>From Bore Traction to Bracket Stresses</strong><br>
@@ -361,7 +361,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="fiber-solver-animation">
     <a href="/images/research/fiber100_transolver_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the animated 100-fiber composite workflow" data-no-prefetch>
-      <img src="/images/research/fiber100_transolver_workflow.poster.webp" data-animation-src="/images/research/fiber100_transolver_workflow.display-motion.avif" data-animation-compact="/images/research/fiber100_transolver_workflow.inline-864.avif" data-animation-compact-width="864" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/fiber100_transolver_workflow.gif" alt="One fiber is lifted from a 100-fiber composite. Its sidewall displacement drives six stress predictions, which provide interface forces for the matrix." loading="lazy" decoding="async" width="1440" height="810" />
+      <img src="/images/research/fiber100_transolver_workflow.poster.webp" data-animation-src="/images/research/fiber100_transolver_workflow.display-motion.avif" data-animation-width="1280" data-animation-preload="visible" data-animation-fallback="/images/research/fiber100_transolver_workflow.gif" alt="One fiber is lifted from a 100-fiber composite. Its sidewall displacement drives six stress predictions, which provide interface forces for the matrix." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong>From Interface Displacements to Fiber Reactions</strong><br>
@@ -454,7 +454,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--workflow">
   <figure class="research-card" id="battery-concentration-workflow">
     <a class="research-card__media-frame" href="/images/research/convlstm_concentration_comsol_workflow.gif" target="_self" rel="noopener noreferrer" aria-label="Open the lithium concentration animation" data-no-prefetch>
-      <img src="/images/research/convlstm_concentration_comsol_workflow.opening.webp" data-animation-src="/images/research/convlstm_concentration_comsol_workflow.display-motion-v2.avif" data-animation-compact="/images/research/convlstm_concentration_comsol_workflow.inline-960.avif" data-animation-compact-width="960" data-animation-preload="visible" data-animation-width="1280" data-animation-fallback="/images/research/convlstm_concentration_comsol_workflow.gif" alt="ConvLSTM lithium concentration workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
+      <img src="/images/research/convlstm_concentration_comsol_workflow.opening.webp" data-animation-src="/images/research/convlstm_concentration_comsol_workflow.display-motion-v2.avif" data-animation-preload="visible" data-animation-width="1280" data-animation-fallback="/images/research/convlstm_concentration_comsol_workflow.gif" alt="ConvLSTM lithium concentration workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-concentration-workflow-title">Lithium Concentration Prediction Workflow</strong><br>
@@ -464,7 +464,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
   <figure class="research-card" id="battery-stress-workflow">
     <a class="research-card__media-frame" href="/images/research/convlstm_stress_workflow_web.gif" target="_self" rel="noopener noreferrer" aria-label="Open the von Mises stress animation" data-no-prefetch>
-      <img src="/images/research/convlstm_stress_workflow_web.opening.webp" data-animation-src="/images/research/convlstm_stress_workflow_web.display-motion-v2.avif" data-animation-compact="/images/research/convlstm_stress_workflow_web.inline-960.avif" data-animation-compact-width="960" data-animation-preload="visible" data-animation-width="1280" data-animation-fallback="/images/research/convlstm_stress_workflow_web.gif" alt="ConvLSTM von Mises stress workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
+      <img src="/images/research/convlstm_stress_workflow_web.opening.webp" data-animation-src="/images/research/convlstm_stress_workflow_web.display-motion-v2.avif" data-animation-preload="visible" data-animation-width="1280" data-animation-fallback="/images/research/convlstm_stress_workflow_web.gif" alt="ConvLSTM von Mises stress workflow with input stacking, one-step prediction, scheduled sampling, and autoregressive feedback." loading="lazy" decoding="async" width="1440" height="810" />
     </a>
     <figcaption>
       <strong id="battery-stress-workflow-title">von Mises Stress Prediction Workflow</strong><br>
@@ -586,7 +586,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--pinn research-gallery--pinn-comparison" id="pinn-prediction-comparison">
   <figure class="research-card" id="pinn-standard-workflow">
     <a class="research-card__media-frame" href="/images/research/burgers_standard_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
-      <img src="/images/research/burgers_standard_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_standard_pinn_prediction.display-motion-50fps.avif" data-animation-compact="/images/research/burgers_standard_pinn_prediction.inline-800.avif" data-animation-compact-width="800" data-animation-width="1152" data-animation-fallback="/images/research/burgers_standard_pinn_prediction.display-motion.webp" alt="Vanilla PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
+      <img src="/images/research/burgers_standard_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_standard_pinn_prediction.display-motion-50fps.avif" data-animation-width="1152" data-animation-fallback="/images/research/burgers_standard_pinn_prediction.display-motion.webp" alt="Vanilla PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
     </a>
     <figcaption>
       <strong>Vanilla PINN Workflow</strong><br>
@@ -596,7 +596,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 
   <figure class="research-card" id="pinn-artificial-viscosity-workflow">
     <a class="research-card__media-frame" href="/images/research/burgers_artificial_viscosity_pinn_prediction.gif" target="_self" rel="noopener noreferrer" data-no-prefetch>
-      <img src="/images/research/burgers_artificial_viscosity_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion-50fps.avif" data-animation-compact="/images/research/burgers_artificial_viscosity_pinn_prediction.inline-800.avif" data-animation-compact-width="800" data-animation-width="1152" data-animation-fallback="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion.webp" alt="Artificial viscosity PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
+      <img src="/images/research/burgers_artificial_viscosity_pinn_prediction.poster.webp" data-animation-src="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion-50fps.avif" data-animation-width="1152" data-animation-fallback="/images/research/burgers_artificial_viscosity_pinn_prediction.display-motion.webp" alt="Artificial viscosity PINN training workflow and predicted Burgers shock profile compared with the analytical inviscid solution." loading="lazy" decoding="async" width="1600" height="900" />
     </a>
     <figcaption>
       <strong>Artificial Viscosity PINN Workflow</strong><br>
@@ -657,7 +657,7 @@ See the [*fiber–matrix coupling workflow*](#fiber-coupling-workflow).
 <div class="research-gallery research-gallery--single research-gallery--overview">
   <figure class="research-card" id="mechanics-llm-workflow">
     <a href="{{ workflow_original }}" target="_self" rel="noopener noreferrer" aria-label="Open the instruction fine-tuning animation" data-no-prefetch>
-      <img src="{{ workflow_poster }}" data-animation-after="mechanics-llm-diagram" data-animation-src="{{ workflow_animation }}" data-animation-compact="{{ mechanics_llm.card_motion | relative_url }}" data-animation-compact-width="864" data-animation-width="1440" data-animation-fallback="{{ workflow_original }}" alt="Animated instruction dataset preparation, LoRA fine-tuning, model release, and worked mechanics examples." loading="lazy" decoding="async" width="{{ mechanics_llm.preview_width }}" height="{{ mechanics_llm.preview_height }}" />
+      <img src="{{ workflow_poster }}" data-animation-after="mechanics-llm-diagram" data-animation-src="{{ workflow_animation }}" data-animation-width="1440" data-animation-fallback="{{ workflow_original }}" alt="Animated instruction dataset preparation, LoRA fine-tuning, model release, and worked mechanics examples." loading="lazy" decoding="async" width="{{ mechanics_llm.preview_width }}" height="{{ mechanics_llm.preview_height }}" />
     </a>
     <figcaption>
       <strong>Instruction Fine-Tuning Workflow Animation</strong><br>

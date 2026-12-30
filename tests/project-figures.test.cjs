@@ -202,7 +202,7 @@ test('the plate animation leads its group, followed by the static overview and r
     else assert.ok(overview.includes('class="research-card research-card--overview" id="'+name+'-workflow-overview"'));
     assert.ok(animation.includes('id="'+id+'-solver-animation"'));
     assert.ok(animation.includes('href="/images/research/'+name+'_transolver_workflow.gif"'));
-    assert.match(animation, /data-animation-compact-width="864"/);
+    assert.doesNotMatch(animation, /data-animation-compact/);
     assert.match(animation, /data-animation-src="[^"]+\.avif"/);
     for (const card of [overview, ...details]) {
       assert.match(card, /href="\/files\/research\/[\w-]+\.pdf"/);

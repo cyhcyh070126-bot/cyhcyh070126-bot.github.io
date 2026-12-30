@@ -38,37 +38,11 @@
   function folded(img) {
     return img.closest && img.closest("details.project-figures:not([open])");
   }
-  // Pick once, at the first actual request. A resize or scroll must not swap
-  // the resource under a playing image. Full size stays available in the reader.
-  function sourceFor(state) {
-    if (!state.source) {
-      var img = state.poster;
-      state.source = img.dataset.animationSrc;
-      if (img.dataset.animationCompact) {
-        var width = img.clientWidth;
-        // A contained 16:9 film can be narrower than its workflow frame.
-        // Use the declared aspect ratio even before the poster has decoded.
-        var ratio = Number(img.getAttribute("width")) / Number(img.getAttribute("height"));
-        if (img.clientHeight && ratio > 0 && img.clientHeight * ratio < width &&
-            window.getComputedStyle(img).objectFit === "contain") {
-          width = img.clientHeight * ratio;
-        }
-        var pixels = Math.round(width * (window.devicePixelRatio || 1));
-        var limit = Number(img.dataset.animationCompactWidth || 960);
-        // The battery cover saves little bandwidth at 540px. Avoid upscaling
-        // its small labels on dense screens unless data saving is requested.
-        var compactNetwork = img.closest("#project-convlstm-battery") ? limited() : slowConnection();
-        if (compactNetwork || (pixels > 0 && pixels <= limit)) state.source = img.dataset.animationCompact;
-      }
-    }
-    return state.source;
-  }
   function visiblePreview(state) {
     return state.nearby && document.visibilityState !== "hidden" && !folded(state.host);
   }
   function isAvifWorkflow(state) {
-    // Even compact workflow animations cost several MB. Check the primary URL
-    // without choosing a responsive size until the card is actually visible.
+    // Defer large animations until the card is actually visible.
     return /\.avif(?:[?#]|$)/i.test(state.poster.dataset.animationSrc);
   }
   function syncBackground() {
@@ -115,7 +89,7 @@
     hint.rel = "preload";
     hint.as = "image";
     hint.fetchPriority = "low";
-    hint.href = sourceFor(next);
+    hint.href = next.poster.dataset.animationSrc;
     if (/\.avif$/i.test(hint.href)) hint.type = "image/avif";
     hint.onload = hint.onerror = function () {
       preloading = false;
@@ -226,6 +200,8 @@
   }
   function previewVideo(rate) {
     var video = document.createElement("video");
+    video.defaultMuted = video.muted = true;
+    video.playsInline = video.disablePictureInPicture = true;
     video.defaultPlaybackRate = video.playbackRate = rate;
     return video;
   }
@@ -265,7 +241,6 @@
     var intro = previewVideo(film.defaultPlaybackRate);
     var poster = state.poster;
     state.motion = intro;
-    intro.muted = intro.playsInline = intro.disablePictureInPicture = true;
     intro.setAttribute("aria-label", poster.alt);
     intro.onplaying = function () {
       if (state.motion !== intro) return;
@@ -296,8 +271,7 @@
     var opening;
     state.motion = video;
     state.stream = state.requested = true;
-    video.loop = video.muted = video.playsInline = true;
-    video.disablePictureInPicture = true;
+    video.loop = true;
     if (gallerySource) video.setAttribute("aria-hidden", "true");
     else video.setAttribute("aria-label", poster.alt);
     video.onplaying = function () {
@@ -323,7 +297,7 @@
       video.pause();
       if (gallerySource) {
         // A rejected autoplay can leave a media request running. Release it
-        // before requesting the existing responsive animated image instead.
+        // before requesting the existing compatible animated image instead.
         video.removeAttribute("src");
         video.load();
         video.remove();
@@ -398,12 +372,12 @@
       if (!motion.decode) { ready(); return; }
       motion.decode().then(ready, function () { if (motion.src === url) failed(); });
     };
-    motion.src = sourceFor(state);
+    motion.src = poster.dataset.animationSrc;
   }
   if (animatedPreviews.length) {
     animatedPreviews.forEach(function (img) {
       var state = { host: img.parentElement, poster: img, motion: null,
-        source: null, fallback: img.dataset.animationFallback,
+        fallback: img.dataset.animationFallback,
         nearby: false, approaching: false, requested: false, failed: false, playing: false };
       previewStates.set(state.host, state);
     });
