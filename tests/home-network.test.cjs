@@ -442,6 +442,32 @@ test('primary mouse click pushes nearby points outward without teleporting, resi
   assert.deepEqual(burst.positions()[far], baseline.positions()[far], 'Distant points should be unaffected by the initial impulse');
 });
 
+test('a click coasts before easing back to drift at 30, 60, 120 and 144 Hz', () => {
+  const paths = [];
+  for (const hz of [30, 60, 120, 144]) {
+    const baseline = setup(false, seededRandom()), burst = setup(false, seededRandom());
+    for (const app of [baseline, burst]) { app.visible(true); app.frame(0); }
+    const { pointIndex, event } = clickNearPoint(burst);
+    burst.events.click(event);
+    const shifts = [];
+    for (let frame = 1; frame <= hz; frame++) {
+      const time = frame * 1000 / hz;
+      baseline.frame(time);
+      burst.frame(time);
+      if (frame % (hz / 6) === 0) {
+        shifts.push(burst.positions()[pointIndex][0] - baseline.positions()[pointIndex][0]);
+      }
+    }
+    // Compare equal time windows against the same dot's undisturbed path.
+    const steps = shifts.map((x, i) => x - (shifts[i - 1] || 0));
+    assert.ok(steps[1] > 0.65 * steps[0], 'Avoid braking as soon as the dot takes off');
+    assert.ok(steps[1] > steps[2] && steps[2] > steps[3] && steps[3] > steps[4]);
+    assert.ok(Math.abs(steps[5]) < 0.15 * steps[0]);
+    paths.push(shifts);
+  }
+  for (const path of paths) assert.ok(path.every((x, i) => Math.abs(x - paths[0][i]) < 1));
+});
+
 test('rapid repeated clicks remain bounded and near-edge points rebound inside the canvas', () => {
   const baseline = setup(false, seededRandom()), burst = setup(false, seededRandom());
   baseline.visible(true); burst.visible(true); baseline.frame(100); burst.frame(100);

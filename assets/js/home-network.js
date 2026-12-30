@@ -31,7 +31,7 @@
   const cameraPhase = random() * Math.PI * 2;
   const maxPoints = 96;
   const kickLimit = 300;
-  const kickDecay = 5;
+  const kickDecay = 4.2;
   // One byte per pair holds a connection's fade level (0 = disconnected).
   const edges = new Uint8Array(maxPoints * maxPoints);
   // Reuse the per-frame working data so high refresh rates create less garbage.
@@ -61,7 +61,7 @@
       const angle = random() * Math.PI * 2;
       const speed = (20 + random() * 20) * motionScale;
       points.push({ px, py, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-        kickX: 0, kickY: 0,
+        kickX: 0, kickY: 0, kickAge: 0,
         angle, speed, turnAt: elapsed + 2 + random() * 5,
         depthPhase: random() * Math.PI * 2, depthRate: 0.22 + random() * 0.2 });
     }
@@ -154,8 +154,12 @@
       }
     }
     const blend = 1 - Math.exp(-seconds * 0.6);
-    const decay = Math.exp(-seconds * kickDecay);
-    const kickTime = (1 - decay) / kickDecay;
+    // v(t) = v0 (1 + kt) exp(-kt) starts with zero deceleration.
+    // Integrate the velocity over each frame, even at the reduced media rate.
+    const step = seconds * kickDecay;
+    const decay = Math.exp(-step);
+    const baseTime = (1 - decay) / kickDecay;
+    const coastTime = baseTime - seconds * decay;
     const insetX = Math.min(4, width / 2), insetY = Math.min(4, height / 2);
     points.forEach((point, i) => {
       const z = Math.sin(elapsed * point.depthRate + point.depthPhase) * depthRange;
@@ -168,12 +172,21 @@
       point.vy += (Math.sin(point.angle) * point.speed - point.vy) * blend + forces[i].y * seconds;
       const speed = Math.hypot(point.vx, point.vy);
       if (speed > 42 * motionScale) { point.vx *= 42 * motionScale / speed; point.vy *= 42 * motionScale / speed; }
-      // A brief click impulse decays independently of the cruising speed cap.
-      point.x += point.vx * seconds + point.kickX * kickTime;
-      point.y += point.vy * seconds + point.kickY * kickTime;
-      point.kickX *= decay;
-      point.kickY *= decay;
-      point.pulse = Math.hypot(point.kickX, point.kickY) / kickLimit;
+      point.x += point.vx * seconds;
+      point.y += point.vy * seconds;
+      point.pulse = 0;
+      if (point.kickX || point.kickY) {
+        const phase = 1 + kickDecay * point.kickAge;
+        const travel = baseTime + coastTime / phase;
+        const remaining = decay * (1 + step / phase);
+        point.x += point.kickX * travel;
+        point.y += point.kickY * travel;
+        point.kickX *= remaining;
+        point.kickY *= remaining;
+        point.kickAge += seconds;
+        point.pulse = Math.hypot(point.kickX, point.kickY) / kickLimit;
+        if (point.pulse < 0.0001) point.kickX = point.kickY = 0;
+      }
       // Perspective projection and slow camera rotation provide actual depth.
       const x = point.x - width / 2;
       const y = point.y - height / 2;
@@ -351,12 +364,15 @@
       const distance = Math.hypot(dx, dy);
       if (distance >= radius || distance <= 0.001) continue;
       const strength = kickLimit * (1 - distance / radius);
+      // A second click can redirect a moving point without stacking speeds.
+      const maxSpeed = Math.max(strength, Math.hypot(point.kickX, point.kickY));
+      point.kickAge = 0;
       point.kickX += dx / distance * strength;
       point.kickY += dy / distance * strength;
       const speed = Math.hypot(point.kickX, point.kickY);
-      if (speed > kickLimit) {
-        point.kickX *= kickLimit / speed;
-        point.kickY *= kickLimit / speed;
+      if (speed > maxSpeed) {
+        point.kickX *= maxSpeed / speed;
+        point.kickY *= maxSpeed / speed;
       }
     }
   }
