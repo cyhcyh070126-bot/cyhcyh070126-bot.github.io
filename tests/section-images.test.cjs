@@ -142,18 +142,20 @@ test('the lead cover plays the lightweight opening once and hands off without a 
   const app=setup(undefined,true,3,[],false,true);
   const poster=app.images[3];
   poster.setAttribute('loading','eager');
+  const closest = poster.closest.bind(poster);
+  poster.closest = selector => selector.includes('#project-fem-neural-operator') ? app.hosts[3] : closest(selector);
   Object.assign(poster.dataset,{animationOpening:'/start.mp4',animationStream:'/film.mp4',animationSrc:'/film.avif'});
   app.intersect([3],1);
   assert.deepEqual(app.requests.map(t=>t.src),['/start.mp4']);
   const intro=app.requests[0].img;
-  assert.equal(intro.playbackRate,1.5);
+  assert.equal(intro.playbackRate,1.8);
   intro.duration=16;
   intro.onplaying();
   assert.deepEqual(app.requests.map(t=>t.src),['/start.mp4','/film.mp4']);
   const full=app.requests[1].img;
   assert.equal(full.currentTime,16);
-  assert.equal(full.defaultPlaybackRate,1.5);
-  assert.equal(full.playbackRate,1.5);
+  assert.equal(full.defaultPlaybackRate,1.8);
+  assert.equal(full.playbackRate,1.8);
   assert.equal(full.paused,true);
   app.setVisibility('hidden');
   assert.equal(intro.paused,true);
@@ -314,7 +316,18 @@ test('CV stream failure releases the video and requests its responsive fallback 
   }
 });
 
-test('short CV animations stream at 1.5x while unrelated links keep their image', () => {
+test('CV rates follow the project, including short field animations', () => {
+  for (const [group, rate] of [['fem-neural-operator', 1.8], ['convlstm-battery', 1.6], ['burgers-pinn', 1.5], ['mechanics-llm', 1.5]]) {
+    const {poster, enter} = galleryStream();
+    const closest = poster.closest.bind(poster);
+    poster.closest = selector => selector.includes('#' + group + '-figures') ? {} : closest(selector);
+    const video = enter();
+    assert.equal(video.defaultPlaybackRate, rate);
+    assert.equal(video.playbackRate, rate);
+  }
+});
+
+test('short CV animations outside a project use 1.5x while unrelated links keep their image', () => {
   for (const path of ['/images/research/a.pdf', 'https://example.org/a.gif', '/other/a.gif']) {
     const {enter, poster} = galleryStream(path);
     assert.equal(enter().src, poster.dataset.animationCompact);

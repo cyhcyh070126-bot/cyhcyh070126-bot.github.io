@@ -69,7 +69,7 @@ test('the PINN gallery, ConvLSTM project and LLM gallery only downsize to actual
   assert.match(cv,/data-animation-compact="{{ mechanics_llm.card_motion \| relative_url }}" data-animation-compact-width="864" data-animation-width="1440"/);
   assert.ok(bytes('Projects-LLM.avif') < bytes('llm_finetuning_workflow.display-motion-v2.avif'));
   assert.match(page,/data-animation-compact="{{ project.compact_motion \| relative_url }}" data-animation-compact-width="{{ project.compact_width }}"/);
-  assert.match(projects,/compact_motion: \/images\/research\/battery_convlstm_comsol_workflows.inline-540.avif\s+compact_width: 540/);
+  assert.match(projects,/compact_motion: \/images\/research\/battery_convlstm_comsol_workflows.inline-540.avif\s+compact_width: 400/);
   assert.ok(bytes('battery_convlstm_comsol_workflows.inline-540.avif') < bytes('battery_convlstm_comsol_workflows.display-motion-v2.avif'));
 });
 

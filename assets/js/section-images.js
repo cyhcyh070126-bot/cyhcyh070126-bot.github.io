@@ -55,7 +55,10 @@
         }
         var pixels = Math.round(width * (window.devicePixelRatio || 1));
         var limit = Number(img.dataset.animationCompactWidth || 960);
-        if (slowConnection() || (pixels > 0 && pixels <= limit)) state.source = img.dataset.animationCompact;
+        // The battery cover saves little bandwidth at 540px. Avoid upscaling
+        // its small labels on dense screens unless data saving is requested.
+        var compactNetwork = img.closest("#project-convlstm-battery") ? limited() : slowConnection();
+        if (compactNetwork || (pixels > 0 && pixels <= limit)) state.source = img.dataset.animationCompact;
       }
     }
     return state.source;
@@ -216,9 +219,14 @@
     };
   }
   // Only cards use this rate. The independent reader starts at normal speed.
-  function previewVideo() {
+  function previewRate(poster) {
+    if (poster.closest("#project-fem-neural-operator, #fem-neural-operator-figures")) return 1.8;
+    if (poster.closest("#convlstm-battery-figures")) return 1.6;
+    return 1.5;
+  }
+  function previewVideo(rate) {
     var video = document.createElement("video");
-    video.defaultPlaybackRate = video.playbackRate = 1.5;
+    video.defaultPlaybackRate = video.playbackRate = rate;
     return video;
   }
   function resumeStream(state, video) {
@@ -254,7 +262,7 @@
   // The first 16 seconds are copied from the full film at a keyframe boundary.
   // Let a visitor see those frames while the CDN prepares the 20-minute file.
   function openCover(state, film) {
-    var intro = previewVideo();
+    var intro = previewVideo(film.defaultPlaybackRate);
     var poster = state.poster;
     state.motion = intro;
     intro.muted = intro.playsInline = intro.disablePictureInPicture = true;
@@ -284,7 +292,7 @@
   function startStream(state, gallerySource) {
     var poster = state.poster;
     if (gallerySource) reserveConnection(state);
-    var video = previewVideo();
+    var video = previewVideo(previewRate(poster));
     var opening;
     state.motion = video;
     state.stream = state.requested = true;
