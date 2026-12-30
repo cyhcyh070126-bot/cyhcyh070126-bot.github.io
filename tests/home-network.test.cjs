@@ -363,15 +363,61 @@ function clickNearPoint(app) {
     event: { pointerType: 'mouse', button: 0, clientX: chosen[0] - 30, clientY: chosen[1] + 64 } };
 }
 
-test('particle count uses the requested 36–80 range without changing dot radii', () => {
+test('a fuller opening scales from 40 to 96 particles without changing dot radii', () => {
   const app = setup(true, seededRandom());
-  for (const [width, height, expected] of [[390, 700, 36], [1920, 1000, 80]]) {
+  for (const [width, height, expected] of [[1280, 656, 56], [390, 700, 40], [1920, 1000, 96]]) {
     app.document.documentElement.clientWidth = width;
     app.window.innerHeight = height + 64;
     app.events.resize();
     assert.equal(app.positions().length, expected);
     assert(app.radii().every(r => r >= 0.9 && r <= 2));
   }
+});
+
+test('opening dots use screen-space gaps and repeated clicks do not crowd the centre or edges', () => {
+  const app = setup(false, seededRandom());
+  const gaps = () => app.positions().map(([x,y],i,points) => {
+    const distances = points.map(([u,v],j) => i === j ? Infinity : Math.hypot(u-x,v-y));
+    return {nearest:Math.min(...distances), close:distances.filter(d=>d<25).length};
+  });
+  assert.ok(gaps().every(p=>p.nearest>50));
+  app.visible(true);
+  for (let frame=0;frame<240;frame++) {
+    if (frame%20===0) app.events.click({button:0,pointerType:'mouse',
+      clientX:frame<120?640:35,clientY:frame<120?392:98});
+    app.frame(frame*1000/30);
+    if (frame%5===0) assert.ok(gaps().every(p=>p.close<2));
+  }
+});
+
+test('releasing a text selection does not send a ripple through the background', () => {
+  const app = setup(false, seededRandom());
+  app.visible(true);
+  app.frame(0);
+  app.window.getSelection = () => ({isCollapsed:false});
+  app.events.click(clickNearPoint(app).event);
+  app.frame(50);
+  assert.equal(app.rings().length,0);
+});
+
+test('pointer parallax separates near and far dots gently without pulling the whole field to the mouse', () => {
+  const a = setup(false, seededRandom()), b = setup(false, seededRandom());
+  for (const app of [a,b]) { app.visible(true); app.frame(0); }
+  a.events.pointermove({pointerType:'mouse', clientX:1240, clientY:392});
+  assert.deepEqual(a.positions(), b.positions());
+  for (let frame=1;frame<=12;frame++) {
+    a.frame(frame*1000/60);
+    b.frame(frame*1000/60);
+  }
+  const baseline = b.positions(), radius = b.radii();
+  const shifts = a.positions().map(([x],i)=>x-baseline[i][0]);
+  assert.ok(shifts.every(x=>Math.abs(x)<12));
+  const mean = accepts => {
+    const central = shifts.filter((_,i)=>Math.abs(baseline[i][0]-640)<280 && accepts(radius[i]));
+    return central.reduce((sum,x)=>sum+x,0)/central.length;
+  };
+  assert.ok(mean(r=>r>1.7)>1);
+  assert.ok(mean(r=>r<1.2)<-1);
 });
 
 test('primary mouse click pushes nearby points outward without teleporting, resizing or starting another loop', () => {
@@ -390,7 +436,7 @@ test('primary mouse click pushes nearby points outward without teleporting, resi
   assert.equal(burst.callbacks.size, 1);
   burst.frame(200);
   const shift = burst.positions()[pointIndex].map((n, i) => n - baseline.positions()[pointIndex][i]);
-  assert((-shift[0] * dx - shift[1] * dy) / length > 4, 'Clicking ahead of a moving point should visibly turn it outward');
+  assert((-shift[0] * dx - shift[1] * dy) / length > 12, 'The first 100 ms of the impulse should exceed the cruising cap');
   assert.equal(burst.positions().length, baseline.positions().length);
   const far = before.findIndex(p => Math.hypot(p[0] - event.clientX, p[1] + 64 - event.clientY) > 240);
   assert.deepEqual(burst.positions()[far], baseline.positions()[far], 'Distant points should be unaffected by the initial impulse');

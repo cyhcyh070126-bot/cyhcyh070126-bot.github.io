@@ -21,6 +21,7 @@
   let points = [];
   const ripples = [];
   const pointer = { x: 0, y: 0, active: false, changed: false };
+  let tiltX = 0, tiltY = 0;
   const nearest = new Uint8Array(6);
   const nearestSquared = new Float64Array(nearest.length);
   // No fixed seed or repeating choreography: every load is a fresh arrangement.
@@ -28,9 +29,10 @@
   // Retain the current particle speed independently of removed notation.
   const motionScale = 1.2;
   const cameraPhase = random() * Math.PI * 2;
-  const maxPoints = 80;
-  // Pair keys are bounded. Reuse a 6.25 KiB table instead of rebuilding
-  // a hash set of visible connections on every display refresh.
+  const maxPoints = 96;
+  const kickLimit = 300;
+  const kickDecay = 5;
+  // One byte per pair holds a connection's fade level (0 = disconnected).
   const edges = new Uint8Array(maxPoints * maxPoints);
   // Reuse the per-frame working data so high refresh rates create less garbage.
   const forces = Array.from({ length: maxPoints }, () => ({ x: 0, y: 0 }));
@@ -38,21 +40,28 @@
   const candidates = [];
   const candidatePool = [];
   function populate() {
-    const count = Math.min(maxPoints, Math.max(36, Math.round(width * height / 19000)));
+    const count = Math.min(maxPoints, Math.max(40, Math.round(width * height / 15000)));
     // Retain existing particles on resize (including mobile browser chrome).
     // Only add or remove the number needed for the new visible area.
     points.length = Math.min(points.length, count);
-    const spacing = Math.min(80, Math.sqrt(width * height / count) * 0.55);
+    // Seed in screen space so perspective cannot stack the opening dots.
+    // Prefer empty patches without arranging the points on a regular grid.
     for (let i = points.length; i < count; i++) {
-      let x, y;
-      for (let attempt = 0; attempt < 60; attempt++) {
-        x = random() * width;
-        y = random() * height;
-        if (points.every(p => Math.hypot(p.x - x, p.y - y) > spacing)) break;
+      let px, py, best = -1;
+      for (let attempt = 0; attempt < 32; attempt++) {
+        const x = random() * width, y = random() * height;
+        const edge = Math.min(x, width - x, y, height - y);
+        let gap = 4 * edge * edge;
+        for (let j = 0; j < i && gap > best; j++) {
+          const dx = points[j].px - x, dy = points[j].py - y;
+          gap = Math.min(gap, dx * dx + dy * dy);
+        }
+        if (gap > best) { best = gap; px = x; py = y; }
       }
       const angle = random() * Math.PI * 2;
       const speed = (20 + random() * 20) * motionScale;
-      points.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      points.push({ px, py, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        kickX: 0, kickY: 0,
         angle, speed, turnAt: elapsed + 2 + random() * 5,
         depthPhase: random() * Math.PI * 2, depthRate: 0.22 + random() * 0.2 });
     }
@@ -79,47 +88,78 @@
     for (let i = 0; i < count; i++) {
       const point = points[nearest[i]];
       const proximity = 1 - Math.sqrt(nearestSquared[i]) / reach;
-      context.lineWidth = 0.8 + point.depth * 0.4;
-      context.globalAlpha = (0.36 + point.depth * 0.14) * proximity * intensity;
+      context.lineWidth = 0.7 + point.depth * 0.6;
+      context.globalAlpha = (0.29 + point.depth * 0.27) * proximity * intensity;
       context.beginPath();
       context.moveTo(point.px, point.py);
       context.lineTo(pointer.x, pointer.y);
       context.stroke();
     }
   }
-  function paint(seconds = 0) {
+  function paint(seconds = 0, resized = false) {
     pointer.changed = false;
     context.clearRect(0, 0, width, height);
     elapsed += seconds;
     const lightTheme = document.documentElement.dataset?.theme !== 'dark';
     const intensity = lightTheme ? 1.1 : 1;
-    const reach = Math.min(225, Math.max(125, Math.sqrt(width * height / points.length) * 1.65));
+    const spacing = Math.sqrt(width * height / points.length);
+    const reach = Math.min(225, Math.max(125, spacing * 1.65));
+    const clearance = Math.min(115, spacing * 0.7);
     const depthRange = Math.min(210, height * 0.3);
     const focalLength = Math.max(700, width * 0.7);
-    const yaw = Math.sin(elapsed * 0.18 + cameraPhase) * 0.10;
-    const pitch = Math.cos(elapsed * 0.15 + cameraPhase) * 0.065;
+    // Ease the camera by at most 1.4 degrees. Near and far points move
+    // in opposite directions without attracting particles to the pointer.
+    const follow = 1 - Math.exp(-6 * seconds);
+    tiltX += ((pointer.active ? 2 * pointer.x / width - 1 : 0) - tiltX) * follow;
+    tiltY += ((pointer.active ? 2 * pointer.y / height - 1 : 0) - tiltY) * follow;
+    const yaw = Math.sin(elapsed * 0.18 + cameraPhase) * 0.10 + tiltX * 0.024;
+    const pitch = Math.cos(elapsed * 0.15 + cameraPhase) * 0.065 - tiltY * 0.018;
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    // Use the same inverse projection for initial placement, resize and rebounds.
+    function unproject(point, z) {
+      const u = (point.px - width / 2) / focalLength;
+      const v = (point.py - height / 2) / focalLength;
+      const a = cy - u * sy * cp, b = u * sp;
+      const c = sy * sp - v * sy * cp, d = cp + v * sp;
+      const e = u * (focalLength - z * cy * cp) - z * sy;
+      const f = v * (focalLength - z * cy * cp) + z * cy * sp;
+      const determinant = a * d - b * c;
+      const x = (e * d - b * f) / determinant;
+      const y = (a * f - e * c) / determinant;
+      point.x = width / 2 + x;
+      point.y = height / 2 + y;
+      point.z = y * sp + (z * cy - x * sy) * cp;
+    }
     for (let i = 0; i < points.length; i++) {
       forces[i].x = 0;
       forces[i].y = 0;
     }
-    // Gentle separation prevents crowding; there are no attraction centers.
+    // Measure visible gaps and brake approaching pairs before they bunch up.
     for (let i = 0; i < points.length; i++) {
+      const a = points[i];
       for (let j = i + 1; j < points.length; j++) {
-        const dx = points[i].x - points[j].x;
-        const dy = points[i].y - points[j].y;
+        const b = points[j];
+        const dx = a.px - b.px, dy = a.py - b.py;
         const distanceSquared = dx * dx + dy * dy;
-        if (distanceSquared >= 75 * 75 || distanceSquared === 0) continue;
+        if (distanceSquared >= clearance * clearance || distanceSquared === 0) continue;
         const distance = Math.sqrt(Math.max(0.01, distanceSquared));
-        const push = (75 - distance) * 1.4 / distance;
+        // Transfer some click momentum only when two dots are closing in.
+        const dvx = b.vx + b.kickX - a.vx - a.kickX;
+        const dvy = b.vy + b.kickY - a.vy - a.kickY;
+        const closing = Math.max(0, (dvx * dx + dvy * dy) / distance);
+        const push = (clearance - distance) * (2.6 + 3 * closing / clearance) / distance;
         forces[i].x += dx * push; forces[i].y += dy * push;
         forces[j].x -= dx * push; forces[j].y -= dy * push;
       }
     }
     const blend = 1 - Math.exp(-seconds * 0.6);
+    const decay = Math.exp(-seconds * kickDecay);
+    const kickTime = (1 - decay) / kickDecay;
     const insetX = Math.min(4, width / 2), insetY = Math.min(4, height / 2);
     points.forEach((point, i) => {
+      const z = Math.sin(elapsed * point.depthRate + point.depthPhase) * depthRange;
+      if (resized) unproject(point, z);
       if (elapsed > point.turnAt) {
         point.angle += (random() - 0.5) * 1.6;
         point.turnAt = elapsed + 3 + random() * 5;
@@ -128,13 +168,15 @@
       point.vy += (Math.sin(point.angle) * point.speed - point.vy) * blend + forces[i].y * seconds;
       const speed = Math.hypot(point.vx, point.vy);
       if (speed > 42 * motionScale) { point.vx *= 42 * motionScale / speed; point.vy *= 42 * motionScale / speed; }
-      point.x += point.vx * seconds;
-      point.y += point.vy * seconds;
-      // Perspective projection and slow camera rotation provide actual depth;
-      // simulation/separation still run in the spread-out underlying field.
+      // A brief click impulse decays independently of the cruising speed cap.
+      point.x += point.vx * seconds + point.kickX * kickTime;
+      point.y += point.vy * seconds + point.kickY * kickTime;
+      point.kickX *= decay;
+      point.kickY *= decay;
+      point.pulse = Math.hypot(point.kickX, point.kickY) / kickLimit;
+      // Perspective projection and slow camera rotation provide actual depth.
       const x = point.x - width / 2;
       const y = point.y - height / 2;
-      const z = Math.sin(elapsed * point.depthRate + point.depthPhase) * depthRange;
       const rotatedX = x * cy + z * sy;
       const yawZ = z * cy - x * sy;
       const rotatedY = y * cp - yawZ * sp;
@@ -150,25 +192,14 @@
         // Give grazing contacts a clear inward impulse instead of reflecting
         // a nearly zero normal velocity and leaving the particle on the edge.
         const reboundSpeed = 40 * motionScale;
+        if (hitX) point.kickX = 0;
+        if (hitY) point.kickY = 0;
         if (hitX) point.vx = (point.px < insetX ? 1 : -1) * Math.max(reboundSpeed, Math.abs(point.vx));
         if (hitY) point.vy = (point.py < insetY ? 1 : -1) * Math.max(reboundSpeed, Math.abs(point.vy));
         point.angle = Math.atan2(point.vy, point.vx);
         point.px = Math.max(insetX, Math.min(width - insetX, point.px));
         point.py = Math.max(insetY, Math.min(height - insetY, point.py));
-        // Unproject the corrected position onto its original depth plane.
-        // This keeps motion continuous instead of only clipping the drawing.
-        const u = (point.px - width / 2) / focalLength;
-        const v = (point.py - height / 2) / focalLength;
-        const a = cy - u * sy * cp, b = u * sp;
-        const c = sy * sp - v * sy * cp, d = cp + v * sp;
-        const e = u * (focalLength - z * cy * cp) - z * sy;
-        const f = v * (focalLength - z * cy * cp) + z * cy * sp;
-        const determinant = a * d - b * c;
-        const correctedX = (e * d - b * f) / determinant;
-        const correctedY = (a * f - e * c) / determinant;
-        point.x = width / 2 + correctedX;
-        point.y = height / 2 + correctedY;
-        point.z = correctedY * sp + (z * cy - correctedX * sy) * cp;
+        unproject(point, z);
       }
       point.depth = Math.max(0, Math.min(1, (point.z / Math.max(depthRange, 1) + 1) / 2));
       // Edge points have fewer possible neighbours outside the visible area.
@@ -194,6 +225,7 @@
           candidate.distance = distance;
           candidate.reach = pairReach;
           candidate.key = key;
+          candidate.fade = edges[key];
           candidate.sortDistance = distance * (edges[key] ? 0.8 : 1);
           candidates.push(candidate);
         }
@@ -203,24 +235,31 @@
     candidates.sort((a, b) => a.sortDistance - b.sortDistance);
     edges.fill(0);
     degree.fill(0);
+    // Show the opening network immediately, then ease in new neighbours.
+    const fadeStep = resized ? 255 : Math.round(255 * seconds / 0.18);
     // Give sparsely connected points a turn before filling denser clusters.
     for (const minimum of [2, 6]) {
-      for (const { i, j, key } of candidates) {
+      for (const { i, j, key, fade } of candidates) {
         if (edges[key] || degree[i] >= 6 || degree[j] >= 6) continue;
         if (degree[i] >= minimum && degree[j] >= minimum) continue;
-        degree[i]++; degree[j]++; edges[key] = 1;
+        degree[i]++; degree[j]++;
+        edges[key] = Math.max(1, Math.min(255, fade + fadeStep));
       }
     }
     // All links share one RGB value. Vary alpha without parsing a CSS string per edge.
     context.strokeStyle = 'rgb(215, 184, 108)';
     for (const { i, j, distance, reach: pairReach, key } of candidates) {
       if (!edges[key]) continue;
-      const depth = (points[i].depth + points[j].depth) / 2;
+      const a = points[i], b = points[j];
+      const depth = (a.depth + b.depth) / 2;
+      const separation = Math.abs(a.depth - b.depth);
       const proximity = 1 - distance / pairReach;
       // Lift longer edges gently while still fading to zero at the cutoff.
-      const visibility = proximity * (1 + 0.35 * (1 - proximity));
-      context.lineWidth = 0.55 + depth * 0.55;
-      context.globalAlpha = (0.18 + depth * 0.14) * visibility * intensity;
+      const visibility = proximity * (1 + 0.35 * (1 - proximity)) * edges[key] / 255;
+      // Emphasize links within a depth plane and briefly lift those in motion.
+      const contrast = 0.15 + depth * 0.23 + 0.12 * Math.max(a.pulse, b.pulse);
+      context.lineWidth = 0.48 + depth * 0.72;
+      context.globalAlpha = contrast * (1 - 0.4 * separation) * visibility * intensity;
       context.beginPath();
       context.moveTo(points[i].px, points[i].py);
       context.lineTo(points[j].px, points[j].py);
@@ -229,8 +268,7 @@
     if (pointer.active) drawPointerLinks(reach, intensity);
     context.fillStyle = 'rgb(220, 193, 127)';
     for (const point of points) {
-      const distantLift = 0.02 * (1 - point.depth);
-      context.globalAlpha = (0.14 + point.depth * 0.14 + distantLift) * intensity;
+      context.globalAlpha = (0.13 + point.depth * 0.2 + point.pulse * 0.15) * intensity;
       context.beginPath();
       context.arc(point.px, point.py, 0.9 + point.depth * 1.1, 0, Math.PI * 2);
       context.fill();
@@ -281,7 +319,9 @@
   function clearInteraction() {
     const redraw = pointer.active || ripples.length > 0;
     pointer.active = false;
+    tiltX = tiltY = 0;
     ripples.length = 0;
+    for (const point of points) point.kickX = point.kickY = 0;
     if (redraw) paint();
   }
   function trackPointer(event) {
@@ -300,20 +340,24 @@
     if (paused || !visible || document.hidden || event.button !== 0 || event.defaultPrevented ||
       (event.pointerType && event.pointerType !== 'mouse') || event.sourceCapabilities?.firesTouchEvents) return;
     // Leave links, images, controls and text editing to their existing handlers.
+    if (window.getSelection?.()?.isCollapsed === false) return;
     if (event.target?.closest?.('a, img, picture, button, input, textarea, select, summary, [role="button"], [contenteditable="true"]')) return;
     const x = event.clientX, y = event.clientY - canvasTop;
     if (x < 0 || x > width || y < 0 || y > height) return;
     ripples.push({ x, y, progress: 0 });
-    const radius = 170;
+    const radius = 205;
     for (const point of points) {
       const dx = point.px - x, dy = point.py - y;
       const distance = Math.hypot(dx, dy);
       if (distance >= radius || distance <= 0.001) continue;
-      // Reference radial impulse: 3 px/frame at 60 Hz becomes 180 px/s.
-      // The existing speed limit and cruising blend handle the return to normal.
-      const strength = 180 * (1 - distance / radius);
-      point.vx += dx / distance * strength;
-      point.vy += dy / distance * strength;
+      const strength = kickLimit * (1 - distance / radius);
+      point.kickX += dx / distance * strength;
+      point.kickY += dy / distance * strength;
+      const speed = Math.hypot(point.kickX, point.kickY);
+      if (speed > kickLimit) {
+        point.kickX *= kickLimit / speed;
+        point.kickY *= kickLimit / speed;
+      }
     }
   }
   function resize() {
@@ -326,11 +370,11 @@
     const nextHeight = Math.max(0, Math.round(window.innerHeight - top));
     canvas.style.top = `${top}px`;
     canvas.style.width = `${nextWidth}px`;
-    if (nextWidth === width && nextHeight === height) return;
+    if (!nextWidth || !nextHeight || (nextWidth === width && nextHeight === height)) return;
     if (width > 0 && height > 0) {
       for (const point of points) {
-        point.x *= nextWidth / width;
-        point.y *= nextHeight / height;
+        point.px *= nextWidth / width;
+        point.py *= nextHeight / height;
       }
     }
     width = nextWidth;
@@ -341,7 +385,7 @@
     canvas.style.height = `${height}px`;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     populate();
-    paint();
+    paint(0, true);
   }
   reducedMotion.addEventListener('change', () => { paused = reducedMotion.matches; sync(); });
   window.addEventListener('research-motion-visibility', event => { motionVisible = Boolean(event.detail); });
