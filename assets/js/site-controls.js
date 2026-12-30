@@ -72,7 +72,7 @@
   // Read natural inline line breaks for the homepage hover effect in one
   // layout pass, and only repeat on font changes or a new column width.
   const intro = document.querySelector('.home-page');
-  const introLinks = Array.from(document.querySelectorAll('.home-page > p:nth-of-type(-n+5) a'),
+  const introLinks = Array.from(document.querySelectorAll('.home-page > p:nth-of-type(-n+6) a'),
     link => ({link, label: link.textContent}));
   let measuredWidth = -1;
   function wrapLinks(width) {

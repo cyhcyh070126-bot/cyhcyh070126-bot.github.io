@@ -837,7 +837,7 @@ a[href] {
 }
 
 // Use natural word spacing until the full desktop column is available.
-.home-page > p:nth-of-type(-n+5),
+.home-page > p:nth-of-type(-n+6),
 .home-page > #current-research + p,
 .cv-page > .cv-project + ul > li,
 .cv-page > .cv-project + ul + p {
@@ -868,7 +868,7 @@ a[href] {
   aspect-ratio: 1;
 }
 
-#main .home-page > p:nth-of-type(-n+5) a,
+#main .home-page > p:nth-of-type(-n+6) a,
 #main .home-page a.inline-wrapped-link {
   display: inline;
   hyphens: none;
@@ -1001,7 +1001,7 @@ html[data-theme="dark"] .home-network {
 @media (prefers-reduced-motion: no-preference) {
   .site-enter .main--home .sidebar,
   .site-enter .page--home .page__inner-wrap > header,
-  .site-enter .home-page > p:nth-of-type(-n+5),
+  .site-enter .home-page > p:nth-of-type(-n+6),
   .site-enter .home-page > #news,
   .site-enter .home-page > .home-news,
   .site-enter .archive > .page__title,
@@ -1037,7 +1037,8 @@ html[data-theme="dark"] .home-network {
     --site-entry-delay: 260ms;
   }
 
-  .site-enter .home-page > p:nth-of-type(5) {
+  .site-enter .home-page > p:nth-of-type(5),
+  .site-enter .home-page > p:nth-of-type(6) {
     --site-entry-delay: 340ms;
   }
 
