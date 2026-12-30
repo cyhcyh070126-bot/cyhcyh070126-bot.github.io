@@ -74,8 +74,9 @@
     var reader = item.type === "reader" && new URL(item.url);
     var readerFile = reader && new URL(reader.searchParams.get("file") || "", location.href);
     if (readerFile && readerFile.origin === location.origin && /^\/images\/research\/[^/]+\.(?:gif|seek\.mp4)$/i.test(readerFile.pathname)) {
-      // Warm only the small player module. A hover must never fetch the movie.
+      // Warm only the player modules. A hover must never fetch the movie.
       warmReaderModule(reader, "motion.js");
+      if (window.MediaSource) warmReaderModule(reader, "segments.js");
     }
     if (readerFile && readerFile.origin === new URL(location.href).origin && /^\/files\/(?:research\/[^/]+|Yanghao_Chen_(?:CV|Research_Statement|Personal_Statement))\.pdf$/i.test(readerFile.pathname)) {
       // Match the exact URL used by fetch() in the reader, including the CV
@@ -106,7 +107,7 @@
     if (item.type === "asset") assetCount++;
     if (reader) {
       readerCount++;
-      // The reader awaits the copy menu before displaying any figure.
+      // Keep the viewer shell responsive on first open.
       warmReaderModule(reader, "reader.js");
       warmReaderModule(reader, "figure-copy.js");
     }
@@ -128,7 +129,8 @@
   document.addEventListener("pointerdown", intent, { passive: true });
   document.addEventListener("focusin", intent);
   function warmPages() {
-    if (document.visibilityState === "hidden") return;
+    if (document.visibilityState === "hidden" ||
+        (connection && (connection.effectiveType === "3g" || connection.downlink < 4))) return;
     ["/", "/cv/", "/projects/"].forEach(warm);
   }
   // Warm route documents independently of the lower-priority image queue below.

@@ -4,15 +4,28 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'../research-viewer/index.html'),'utf8');
 const source=html.match(/<script>([\s\S]*?)<\/script>/)[1].replace(/{% for asset in site\.static_files %}.*{% endfor %}/,
   fs.readdirSync(path.join(__dirname,'../images/research')).filter(s=>s.endsWith('.seek.mp4')).map(s=>JSON.stringify('/images/research/'+s)).join(','));
-function setup({from='cv',referrer='https://example.com/cv/#research-projects',length=2}={}){
+function setup({from='cv',referrer='https://example.com/cv/#research-projects',length=2,file='',stored=false,stream=false}={}){
  const events={},actions=[],timers=[],back={addEventListener:(name,fn)=>events['back-'+name]=fn};
- vm.runInNewContext(source,{URL,URLSearchParams,
-  location:{origin:'https://example.com',search:from?'?from='+from:'',replace:url=>actions.push(['replace',url])},
-  document:{referrer,body:{dataset:{returnUrl:'/cv/#figure'}},getElementById:()=>back,addEventListener:(name,fn)=>events[name]=fn},
-  history:{length,back:()=>actions.push(['back'])},window:{close:()=>actions.push(['close'])},setTimeout:fn=>timers.push(fn)});
+ const links=[],CSS={supports:()=>true},setTimeout=fn=>timers.push(fn);
+ vm.runInNewContext(source,{URL,URLSearchParams,CSS,sessionStorage:{getItem:()=>stored?'{}':null},
+  location:{origin:'https://example.com',search:'?'+new URLSearchParams({from,file}),replace:url=>actions.push(['replace',url])},
+  document:{referrer,body:{dataset:{returnUrl:'/cv/#figure'}},getElementById:()=>back,addEventListener:(name,fn)=>events[name]=fn,
+   createElement:()=>({}),head:{appendChild:link=>links.push(link)}},
+  history:{length,back:()=>actions.push(['back'])},window:{CSS,MediaSource:stream,setTimeout,close:()=>actions.push(['close'])},setTimeout});
  const fire=(name,extra={})=>{const event={key:'Escape',button:0,preventDefault(){this.prevented=true;},...extra};events[name](event);return event;};
- return {actions,timers,fire};
+ return {actions,timers,fire,links};
 }
+test('movie metadata can start early without downloading the movie or duplicating the CV gallery',()=>{
+ const file='/images/research/plate_transolver_workflow.seek.mp4';
+ const hints=options=>setup({file,stream:true,...options}).links.filter(l=>l.as==='fetch').map(l=>l.href.split('?')[0]);
+ const seek='/assets/seek-previews/plate_transolver_workflow.json';
+ assert.deepEqual(hints({from:''}),[seek,'/search-index.json']);
+ assert.deepEqual(hints({stored:true}),[seek]);
+ assert.deepEqual(hints({stream:false}),['/search-index.json']);
+ assert.deepEqual(hints({file:'/images/research/unknown.seek.mp4'}),[]);
+ assert.deepEqual(hints({file:'https://elsewhere.com'+file}),[]);
+ assert.ok(setup({file,stream:true}).links.every(l=>!l.href.match(/\.(?:gif|mp4|m4s)(?:\?|$)/)));
+});
 test('Back and Escape return in-place readers through browser history without closing the tab',()=>{
  for(const name of ['back-click','keydown']){
   const app=setup();assert.equal(app.fire(name).prevented,true);

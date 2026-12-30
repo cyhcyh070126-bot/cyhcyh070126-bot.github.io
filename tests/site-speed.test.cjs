@@ -51,6 +51,16 @@ test('idle warming only downloads the two other documents and deduplicates secti
   assert.equal(app.events.click, undefined, 'Warming must never intercept navigation');
 });
 
+test('limited bandwidth keeps idle pages off the network but honors explicit navigation intent', () => {
+  for (const connection of [{ effectiveType: '3g' }, { downlink: 3 }]) {
+    const app = setup(connection);
+    app.idle[0]();
+    assert.equal(app.links.length, 0);
+    app.window.siteWarmLink('/projects/');
+    assert.deepEqual(app.links.map(l => l.href), [origin + '/projects/']);
+  }
+});
+
 test('asset warming is bounded and respects data saver and slow connections', () => {
   const app = setup();
   for (let i = 0; i < 30; i++) app.window.siteWarmLink('/images/schools/' + i + '.png');
@@ -98,14 +108,16 @@ test('reader intent warms at most four shells and each startup module once witho
   }
 });
 
-test('only a GIF intent warms the matching player module, never the actual video',()=>{
+test('movie intent warms each supported player module once, never the actual video',()=>{
   const app=setup();
+  app.window.MediaSource={};
   const reader=file=>'/research-viewer/?project=p&file='+encodeURIComponent('/images/research/'+file)+'&v=2026';
   app.window.siteWarmLink(reader('figure.png'));
   assert.equal(app.links.filter(l=>l.href.includes('/motion.js')).length,0);
   app.window.siteWarmLink(reader('first.gif'));
   app.window.siteWarmLink(reader('second.gif'));
   assert.deepEqual(app.links.filter(l=>l.href.includes('/motion.js')).map(l=>l.href),[origin+'/research-viewer/motion.js?v=2026']);
+  assert.deepEqual(app.links.filter(l=>l.href.includes('/segments.js')).map(l=>l.href),[origin+'/research-viewer/segments.js?v=2026']);
   assert.equal(app.links.filter(l=>l.href.includes('.mp4')).length,0);
 });
 

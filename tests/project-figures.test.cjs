@@ -169,6 +169,7 @@ test('PINN workflows precede the analytical pair and the LLM preview waits for i
 test('the plate animation leads its group, followed by the static overview and retains all other CV figures and prose',()=>{
   // The responsive delivery URLs are tested separately from the authored text.
   const normalize = text => text.replace(/\r\n/g,'\n')
+    .replace(/(huggingface\.svg' \| relative_url }}") loading="lazy" fetchpriority="low"/g,'$1')
     .replace(/ data-animation-(?:src|fallback)="[^"]+"/g,'')
     .replace(/\.gif"/g,'.seek.mp4"')
     .replace('{% assign workflow_original = mechanics_llm.preview_fallback | relative_url %}\n','')

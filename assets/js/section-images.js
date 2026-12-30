@@ -16,8 +16,30 @@
   var animatedPreviews = images.filter(function (img) { return img.dataset.animationSrc; });
   var previewStates = new Map();
   var preloading = false;
+  // Opening a CV group can trigger several screens of native lazy loads.
+  // Keep its inline thumbnails until the pictures approach the viewport.
+  // The original img src stays available to the reader and older browsers.
+  var deferredPictures = new Map();
+  function deferPicture(img) {
+    if (!window.IntersectionObserver || img.loading !== "lazy" || img.currentSrc ||
+        img.dataset.animationSrc || img.id || !folded(img) || img.parentElement.tagName !== "PICTURE") return;
+    var source = img.parentElement.querySelector('source[type="image/webp"]');
+    var thumb = img.style.backgroundImage.match(/data:image\/webp;base64,[\w+/=]+/);
+    if (!source || !source.srcset || !thumb) return;
+    deferredPictures.set(img, { source: source, srcset: source.srcset });
+    source.srcset = thumb[0];
+  }
+  function releasePicture(img) {
+    var saved = deferredPictures.get(img);
+    if (!saved) return;
+    saved.source.srcset = saved.srcset;
+    deferredPictures.delete(img);
+  }
+  window.addEventListener("beforeprint", function () {
+    deferredPictures.forEach(function (_, img) { if (!folded(img)) releasePicture(img); });
+  });
   function reveal(img) {
-    if (!img.naturalWidth) return;
+    if (!img.naturalWidth || deferredPictures.has(img) || /^data:/.test(img.currentSrc)) return;
     var source = img.src;
     var ready = img.decode ? img.decode() : Promise.resolve();
     ready.then(function () {
@@ -25,7 +47,8 @@
     }).catch(function () {});
   }
   images.forEach(function (img) {
-    img.addEventListener("load", function () { reveal(img); }, { once: !img.dataset.animationSrc });
+    deferPicture(img);
+    img.addEventListener("load", function () { reveal(img); }, { once: !img.dataset.animationSrc && !deferredPictures.has(img) });
     if (img.complete) reveal(img);
   });
   var connection = navigator.connection;
@@ -59,6 +82,7 @@
     var state = previewStates.get(img.parentElement);
     // Only viewport and disclosure state change an animation's priority.
     if (state && (state.motion === img || state.failed)) return;
+    releasePicture(img);
     img.fetchPriority = priority;
     img.loading = "eager";
   }
@@ -555,6 +579,8 @@
     previewStates.forEach(updateAnimation);
     syncBackground();
     if (!event.target.open) return;
-    Array.from(event.target.querySelectorAll(selector)).slice(0, 3).forEach(function (img) { prepare(img, "high"); });
+    Array.from(event.target.querySelectorAll(selector)).slice(0, 3).forEach(function (img) {
+      if (!deferredPictures.has(img)) prepare(img, "high");
+    });
   }, true);
 })();

@@ -29,7 +29,7 @@ test('the card GIFs exist and chapter timing matches every source movie in order
     }finally{fs.closeSync(fd);}
   }
 });
-function setup(connection, observe = false, animationIndex = -1, videos = [], reducedMotion = false, projectCover = false, clips = []) {
+function setup(connection, observe = false, animationIndex = -1, videos = [], reducedMotion = false, projectCover = false, clips = [], initImage) {
   const idle = [], events = {}, decoded = [], cleared = [];
   const requests = [], hosts = [], hints = [];
   function makeImage(index, attrs = {}) {
@@ -93,6 +93,7 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     }
     img.parentElement = host;
     host.child = img;
+    initImage?.(img, host);
     hosts.push(host);
     return img;
   });
@@ -491,6 +492,36 @@ test('no idle task fetches distant figures after the visible image decodes', asy
   await new Promise(resolve => setImmediate(resolve));
   assert.ok(app.decoded.includes(0) && app.cleared.includes(0));
   assert.ok(app.images.slice(1).every(img => img.loading === 'lazy'));
+});
+
+test('a folded CV picture retains its original link and restores the exact responsive source on approach or print', async () => {
+  const thumb='data:image/webp;base64,QUJD', full='/original.webp 1280w, /large.webp 3200w';
+  const sources=[];
+  const app=setup({},true,-1,[],false,false,[],(img,host)=>{
+    host.tagName='PICTURE';
+    host.closed=true;
+    const source={srcset:full};
+    sources.push(source);
+    host.querySelector=()=>source;
+    img.style.backgroundImage='url("'+thumb+'")';
+    if (img.index===5) img.id='mechanics-llm-diagram';
+  });
+  assert.equal(sources[5].srcset,full);
+  assert.equal(app.images[0].src,'/image-0.webp');
+  app.hosts.slice(0,3).forEach(host=>host.closed=false);
+  app.events.toggle({target:{matches:()=>true,open:true,querySelectorAll:()=>app.images}});
+  assert.equal(sources[0].srcset,thumb);
+  app.images[0].finish();
+  assert.equal(app.cleared.length,0);
+  app.intersect([0]);
+  assert.equal(sources[0].srcset,full);
+  app.images[0].finish();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(app.cleared,[0]);
+  assert.equal(sources[1].srcset,thumb);
+  app.events.beforeprint();
+  assert.equal(sources[1].srcset,full);
+  assert.equal(sources[3].srcset,thumb);
 });
 
 test('section navigation prepares the next three images without warming earlier figures', () => {

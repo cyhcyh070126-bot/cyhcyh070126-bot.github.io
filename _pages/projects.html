@@ -56,7 +56,7 @@ description: "Research projects in computational mechanics and scientific machin
       {% if project.repository contains 'https://github.com/' %}
       <i class="fab fa-github project-list__link-icon" aria-hidden="true"></i>
       {% elsif project.repository contains 'https://huggingface.co/' %}
-      <img class="project-list__link-icon project-list__link-icon--huggingface" src="{{ '/assets/icons/huggingface.svg' | relative_url }}" width="24" height="24" alt="" aria-hidden="true" />
+      <img class="project-list__link-icon project-list__link-icon--huggingface" src="{{ '/assets/icons/huggingface.svg' | relative_url }}" loading="lazy" fetchpriority="low" width="24" height="24" alt="" aria-hidden="true" />
       {% endif %}
       {{ repository_label | escape }} <span class="project-list__link-arrow" aria-hidden="true">↗</span>
     </a>
