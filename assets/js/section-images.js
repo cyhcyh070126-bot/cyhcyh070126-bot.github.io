@@ -85,6 +85,11 @@
     img.fetchPriority = priority;
     img.loading = "eager";
   }
+  function galleryStreamURL(state) {
+    var link = state.poster.closest(".research-card > a[href]");
+    var file = link && link.getAttribute("href");
+    return /^\/images\/research\/[\w.-]+\.gif$/i.test(file) ? file.replace(/\.gif$/i, ".seek.mp4") : null;
+  }
   function preloadNearby() {
     if (preloading || slowConnection() || document.visibilityState === "hidden") return;
 
@@ -93,7 +98,7 @@
     for (var state of previewStates.values()) {
       if (state.nearby && !folded(state.host) && !state.failed && !state.playing) return;
       if (!state.approaching || state.nearby || state.requested || folded(state.host)) continue;
-      if (state.poster.dataset.animationAfter || state.poster.dataset.animationPreload === "visible" || isAvifWorkflow(state)) continue;
+      if (state.poster.dataset.animationAfter || state.poster.dataset.animationPreload === "visible" || isAvifWorkflow(state) || galleryStreamURL(state)) continue;
       var top = state.host.getBoundingClientRect().top;
       if (top >= window.innerHeight && top < nearest) {
         next = state;
@@ -210,6 +215,12 @@
       state.host.classList.remove("research-card__dissolve");
     };
   }
+  // Only cards use this rate. The independent reader starts at normal speed.
+  function previewVideo() {
+    var video = document.createElement("video");
+    video.defaultPlaybackRate = video.playbackRate = 1.2;
+    return video;
+  }
   function resumeStream(state, video) {
     video.play().catch(function (error) {
       // Leaving the viewport can interrupt play before the first frame.
@@ -240,10 +251,10 @@
     movie.removeAttribute("src");
     movie.load();
   }
-  // The first 480 frames are copied from the full film at a keyframe boundary.
+  // The first 16 seconds are copied from the full film at a keyframe boundary.
   // Let a visitor see those frames while the CDN prepares the 20-minute file.
   function openCover(state, film) {
-    var intro = document.createElement("video");
+    var intro = previewVideo();
     var poster = state.poster;
     state.motion = intro;
     intro.muted = intro.playsInline = intro.disablePictureInPicture = true;
@@ -273,7 +284,7 @@
   function startStream(state, gallerySource) {
     var poster = state.poster;
     if (gallerySource) reserveConnection(state);
-    var video = document.createElement("video");
+    var video = previewVideo();
     var opening;
     state.motion = video;
     state.stream = state.requested = true;
@@ -333,15 +344,11 @@
       startStream(state);
       return;
     }
-    // Only the long CV workflows need a streamed preview. Use the reader's
-    // fast-start file and let the browser request just the ranges it needs.
-    if (!state.requested && isAvifWorkflow(state)) {
-      var link = state.poster.closest(".research-card > a[href]");
-      var file = link && link.getAttribute("href");
-      if (/^\/images\/research\/[\w.-]+\.gif$/i.test(file)) {
-        startStream(state, file.replace(/\.gif$/i, ".seek.mp4"));
-        return;
-      }
+    // Reuse the reader's fast-start file in a separate, faster card player.
+    var gallerySource = !state.requested && galleryStreamURL(state);
+    if (gallerySource) {
+      startStream(state, gallerySource);
+      return;
     }
     // Keep the still visible through the download and first decode. Streaming
     // directly into the card can leave a partially drawn frame on screen.

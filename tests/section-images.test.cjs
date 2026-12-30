@@ -146,11 +146,14 @@ test('the lead cover plays the lightweight opening once and hands off without a 
   app.intersect([3],1);
   assert.deepEqual(app.requests.map(t=>t.src),['/start.mp4']);
   const intro=app.requests[0].img;
+  assert.equal(intro.playbackRate,1.2);
   intro.duration=16;
   intro.onplaying();
   assert.deepEqual(app.requests.map(t=>t.src),['/start.mp4','/film.mp4']);
   const full=app.requests[1].img;
   assert.equal(full.currentTime,16);
+  assert.equal(full.defaultPlaybackRate,1.2);
+  assert.equal(full.playbackRate,1.2);
   assert.equal(full.paused,true);
   app.setVisibility('hidden');
   assert.equal(intro.paused,true);
@@ -311,7 +314,7 @@ test('CV stream failure releases the video and requests its responsive fallback 
   }
 });
 
-test('short CV animations and unrelated links do not request a workflow MP4', () => {
+test('short CV animations stream at 1.2x while unrelated links keep their image', () => {
   for (const path of ['/images/research/a.pdf', 'https://example.org/a.gif', '/other/a.gif']) {
     const {enter, poster} = galleryStream(path);
     assert.equal(enter().src, poster.dataset.animationCompact);
@@ -319,7 +322,10 @@ test('short CV animations and unrelated links do not request a workflow MP4', ()
   const {enter, poster} = galleryStream('/images/research/battery_concentration.gif');
   poster.dataset.animationSrc = '/images/research/battery_concentration.display-motion.webp';
   delete poster.dataset.animationCompact;
-  assert.equal(enter().src, poster.dataset.animationSrc);
+  const video = enter();
+  assert.equal(video.src, '/images/research/battery_concentration.seek.mp4');
+  assert.equal(video.defaultPlaybackRate, 1.2);
+  assert.equal(video.playbackRate, 1.2);
 });
 
 test('a decoded preview fades the still once and survives cancellation and re-entry', async () => {
