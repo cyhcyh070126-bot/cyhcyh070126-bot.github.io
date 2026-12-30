@@ -214,7 +214,7 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  }
  function loadSheet(){
   if(typeof Image==='undefined'||window.navigator?.connection?.saveData)return;
-  const name=entry.file.match(/\/([\w-]+)\.gif$/i)?.[1];
+  const name=entry.file.match(/\/([\w-]+)\.(?:gif|seek\.mp4)$/i)?.[1];
   if(!name)return;
   const image=new Image();
   image.fetchPriority='low';image.decoding='async';
@@ -434,7 +434,7 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
 
  watchProgress();
  const url=entry.file.replace(/\.gif$/i,'.seek.mp4');
- const name=entry.file.match(/\/([\w-]+)\.gif$/i)?.[1];
+ const name=entry.file.match(/\/([\w-]+)\.(?:gif|seek\.mp4)$/i)?.[1];
  function nativePlayback(){
   if(signal.aborted)return;
   stream=null;

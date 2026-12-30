@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../assets/js/section-images.js'), 'utf8');
-function setup(connection, observe = false, animationIndex = -1, videos = [], reducedMotion = false, projectCover = false) {
+function setup(connection, observe = false, animationIndex = -1, videos = [], reducedMotion = false, projectCover = false, clips = []) {
   const idle = [], events = {}, decoded = [], cleared = [];
   const requests = [], hosts = [], hints = [];
   function makeImage(index, attrs = {}) {
@@ -61,6 +61,11 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
       'data-animation-fallback': '/original.gif', alt: 'Workflow', width: '1280', height: '720',
       srcset: '/poster-640.webp 640w', sizes: '50vw', loading: 'lazy', fetchpriority: 'low'
     }) : makeImage(index, {src: '/image-' + index + '.webp'});
+    if(clips.length && animationIndex===index){
+      img.dataset.animationSrc=clips[0];
+      img.dataset.animationNext=clips.slice(1).join(' ');
+      delete img.dataset.animationFallback;
+    }
     img.parentElement = host;
     host.child = img;
     hosts.push(host);
@@ -87,6 +92,8 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
       if (name === 'link') return {remove() { this.removed = true; }};
       if (name === 'video') return Object.assign(makeImage('stream'), {
         paused: true,
+        load() { this.released=!this.src; },
+        remove() { this.removed=true; },
         pause() { this.paused = true; },
         play() { this.paused = false; return Promise.resolve(); }
       });
@@ -107,81 +114,82 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     intersect: (indexes, observer = 0, isIntersecting = true) =>
       observers[observer](indexes.map(i => ({target: observer === 0 ? images[i] : hosts[i], isIntersecting}))) };
 }
-test('a long project stream resumes in place and falls back to the full animation on error', async () => {
-  const app = setup(undefined, true, 3, [], false, true);
-  const poster = app.images[3];
-  poster.dataset.animationStream = '/four.mp4';
-  poster.dataset.animationSrc = '/four.avif';
-  let start;
-  app.window.setTimeout = fn => { start = fn; return 1; };
-  app.intersect([3], 2);
-  assert.equal(app.requests.length, 0);
-  app.intersect([3], 1);
-  start();
-  const video = app.requests[0].img;
-  assert.equal(video.src, '/four.mp4');
-  assert.ok(video.loop && video.muted && video.playsInline);
-  assert.equal(app.hosts[3].child, poster);
-  video.onplaying();
-  video.currentTime = 193;
-  app.intersect([3], 1, false);
-  assert.equal(video.paused, true);
-  app.intersect([3], 1);
-  assert.equal(video.paused, false);
-  assert.equal(video.currentTime, 193);
-  assert.equal(app.requests.length, 1);
-  video.onerror();
-  assert.equal(app.requests[1].src, '/four.avif');
-  app.requests[1].img.finish();
-  await Promise.resolve();
-  app.setVisibility('hidden');
-  app.setVisibility('visible');
-  assert.equal(app.hosts[3].child, app.requests[1].img);
-});
-test('the lead cover plays the lightweight opening once and hands off without a restart',()=>{
-  const app=setup(undefined,true,3,[],false,true);
-  const poster=app.images[3];
+function playlist(project='fem-neural-operator',connection) {
+  const clips=['plate','cylinder','bracket','fiber100'].map(name=>'/images/research/'+name+'_transolver_workflow.seek.mp4');
+  const app=setup(connection,true,3,[],false,true,clips);
+  const poster=app.images[3],host=app.hosts[3];
   poster.setAttribute('loading','eager');
-  const closest = poster.closest.bind(poster);
-  poster.closest = selector => selector.includes('#project-fem-neural-operator') ? app.hosts[3] : closest(selector);
-  Object.assign(poster.dataset,{animationOpening:'/start.mp4',animationStream:'/film.mp4',animationSrc:'/film.avif'});
+  poster.closest=selector=>selector.includes('#project-'+project)?host:null;
+  host.classList={add(){},remove(){}};
+  host.appendChild=video=>{host.overlay=video;};
   app.intersect([3],1);
-  assert.deepEqual(app.requests.map(t=>t.src),['/start.mp4']);
-  const intro=app.requests[0].img;
-  assert.equal(intro.playbackRate,1.8);
-  intro.duration=16;
-  intro.onplaying();
-  assert.deepEqual(app.requests.map(t=>t.src),['/start.mp4','/film.mp4']);
-  const full=app.requests[1].img;
-  assert.equal(full.currentTime,16);
-  assert.equal(full.defaultPlaybackRate,1.8);
-  assert.equal(full.playbackRate,1.8);
-  assert.equal(full.paused,true);
-  app.setVisibility('hidden');
-  assert.equal(intro.paused,true);
-  app.setVisibility('visible');
-  assert.equal(intro.paused,false);
-  intro.onended();
-  assert.equal(app.hosts[3].child,intro);
-  full.onplaying();
-  assert.equal(app.hosts[3].child,full);
-  assert.equal(full.loop,true);
-  assert.equal(full.currentTime,16);
-  assert.equal(full.paused,false);
+  return {...app,clips,poster,host,first:app.requests[0].img};
+}
+
+test('Projects uses only CV movies, holds the previous frame for a handoff, and wraps in order',()=>{
+  const {clips,first,host,requests}=playlist();
+  let video=first;
+  for(let i=0;i<4;i++){
+    assert.equal(requests.length,i+1);
+    assert.equal(video.src,clips[i]);
+    assert.equal(video.defaultPlaybackRate,1.8);
+    assert.ok(video.muted && video.playsInline && !video.loop);
+    video.onplaying();
+    assert.equal(host.overlay,video);
+    video.duration=100;
+    video.currentTime=60;
+    video.ontimeupdate();
+    assert.equal(requests.length,i+1);
+    video.currentTime=98;
+    video.ontimeupdate();
+    video.ontimeupdate();
+    assert.equal(requests.length,i+2);
+    assert.equal(requests[i+1].img.paused,true);
+    video.onended();
+    assert.equal(host.overlay,video);
+    assert.equal(requests.length,i+2);
+    video=requests[i+1].img;
+  }
+  video.onplaying();
+  assert.equal(video.src,clips[0]);
+  assert.ok(first.released && first.removed);
 });
 
-test('a missing opening clip falls through to the full cover at the beginning',()=>{
-  const app=setup(undefined,true,3,[],false,true);
-  const poster=app.images[3];
-  poster.setAttribute('loading','eager');
-  Object.assign(poster.dataset,{animationOpening:'/start.mp4',animationStream:'/film.mp4',animationSrc:'/film.avif'});
-  app.intersect([3],1);
-  app.requests[0].img.onerror();
-  assert.equal(app.requests[1].src,'/film.mp4');
-  const full=app.requests[1].img;
-  full.onplaying();
-  assert.equal(app.hosts[3].child,full);
-  assert.ok(full.loop && !full.paused);
+test('a battery playlist resumes in place and data saver defers the next file',()=>{
+  const {intersect,first,requests,clips}=playlist('convlstm-battery',{saveData:true});
+  first.onplaying();
+  assert.equal(first.playbackRate,1.6);
+  first.duration=100;
+  first.currentTime=99;
+  first.ontimeupdate();
+  assert.equal(requests.length,1);
+  intersect([3],1,false);
+  assert.ok(first.paused);
+  intersect([3],1);
+  assert.equal(first.currentTime,99);
+  assert.ok(!first.paused);
+  first.onended();
+  assert.equal(requests[1].src,clips[1]);
+});
+test('an error in a shared MP4 leaves the poster without downloading other formats',()=>{
+  const {requests,first,host,poster}=playlist();
+  first.onplaying();
+  first.onerror();
+  assert.ok(first.paused && first.removed && first.released);
+  assert.equal(host.child,poster);
+  assert.equal(requests.length,1);
+});
+test('a gesture retries blocked autoplay using the same MP4',async()=>{
+  const {requests,first,setVisibility,events}=playlist();
+  setVisibility('hidden');
+  first.play=()=>Promise.reject({name:'NotAllowedError'});
+  setVisibility('visible');
+  await Promise.resolve();
+  let retries=0;
+  first.play=()=>{retries++;return Promise.resolve();};
+  events.click();
+  assert.equal(retries,1);
+  assert.equal(requests.length,1);
 });
 
 function galleryStream(href = '/images/research/plate_transolver_workflow.gif', reduce = false) {

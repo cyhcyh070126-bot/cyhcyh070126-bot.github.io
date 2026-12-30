@@ -197,7 +197,7 @@ body:not([data-ready="true"]) #pdf-pages,body:not([data-ready="true"]) #image-co
 var readerParams=new URLSearchParams(location.search);
 var readerFrom=readerParams.get('from');
 // Fetch the controls in parallel. Only a matched gallery entry may load video.
-if (/\.gif$/i.test(readerParams.get('file') || '')) {
+if (/\.(?:gif|seek\.mp4)$/i.test(readerParams.get('file') || '')) {
  const hint=document.createElement('link');
  hint.rel='modulepreload';
  hint.href='motion.js?v={{ site.github.build_revision }}';

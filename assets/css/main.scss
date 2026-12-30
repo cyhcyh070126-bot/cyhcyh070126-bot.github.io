@@ -375,8 +375,19 @@ html[data-theme="dark"] .research-card figcaption strong {
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
 }
 
-#main .project-list__preview picture {
-  display: block;
+#main .project-list__media {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+
+  > :is(img, video) {
+    grid-area: 1 / 1;
+    min-width: 0;
+    pointer-events: none;
+  }
+
+  > video {
+    background: #fff;
+  }
 }
 
 #main .project-list__preview a img,
@@ -397,12 +408,12 @@ html[data-theme="dark"] .research-card figcaption strong {
 
 // The 2:1 cover leaves 1/12 of its width above and below in the 3:2 frame.
 // Keep the top space and fit the badge into the bottom space.
-#main #project-mechanics-llm .project-list__preview picture {
+#main #project-mechanics-llm .project-list__media {
   padding-top: calc(100% / 12);
   padding-bottom: calc(max(0px, 100% / 12 - var(--gif-height) - var(--gif-gap)));
 }
 
-#main #project-mechanics-llm .project-list__preview img {
+#main #project-mechanics-llm .project-list__preview :is(img, video) {
   aspect-ratio: 2 / 1;
 }
 
@@ -410,19 +421,6 @@ html[data-theme="dark"] .research-card figcaption strong {
   #project-fem-neural-operator {
     grid-template-columns: clamp(240px, 41%, 476px) minmax(0, 1fr);
   }
-}
-
-#main :is(#project-convlstm-battery, #project-burgers-pinn) .project-list__preview picture {
-  overflow: clip;
-}
-
-#main :is(#project-convlstm-battery, #project-burgers-pinn) .project-list__preview img {
-  translate: 0 0.5rem;
-}
-
-// The PINN y-axis label sits close to the left edge. Only the battery has zoom padding.
-#main #project-convlstm-battery .project-list__preview img {
-  scale: 1.13;
 }
 
 // Preserve the original figure effect; generic text-link zoom must not stack on it.
@@ -1581,14 +1579,14 @@ ul + .cv-project {
 }
 
 // The original link stays the same while the poster and animated preview swap.
-.research-gallery .research-card:has(> a[href$=".gif"])::before {
-  content: "GIF";
+.research-gallery .research-card:has(> a[href$=".seek.mp4"])::before {
+  content: "MP4";
   position: absolute;
   left: 0.9rem;
   bottom: 0.5rem;
 }
 
-.research-gallery .research-card:has(> a[href$=".gif"])::before,
+.research-gallery .research-card:has(> a[href$=".seek.mp4"])::before,
 .project-list__gif {
   display: flex;
   align-items: center;

@@ -41,9 +41,9 @@
   function visiblePreview(state) {
     return state.nearby && document.visibilityState !== "hidden" && !folded(state.host);
   }
-  function isAvifWorkflow(state) {
+  function deferMotion(state) {
     // Defer large animations until the card is actually visible.
-    return /\.avif(?:[?#]|$)/i.test(state.poster.dataset.animationSrc);
+    return /\.(?:avif|seek\.mp4)(?:[?#]|$)/i.test(state.poster.dataset.animationSrc);
   }
   function syncBackground() {
     var active = false;
@@ -63,6 +63,7 @@
     img.loading = "eager";
   }
   function galleryStreamURL(state) {
+    if (state.clips) return state.clips[state.clip];
     var link = state.poster.closest(".research-card > a[href]");
     var file = link && link.getAttribute("href");
     return /^\/images\/research\/[\w.-]+\.gif$/i.test(file) ? file.replace(/\.gif$/i, ".seek.mp4") : null;
@@ -75,7 +76,7 @@
     for (var state of previewStates.values()) {
       if (state.nearby && !folded(state.host) && !state.failed && !state.playing) return;
       if (!state.approaching || state.nearby || state.requested || folded(state.host)) continue;
-      if (state.poster.dataset.animationAfter || state.poster.dataset.animationPreload === "visible" || isAvifWorkflow(state) || galleryStreamURL(state)) continue;
+      if (state.poster.dataset.animationAfter || state.poster.dataset.animationPreload === "visible" || deferMotion(state) || galleryStreamURL(state)) continue;
       var top = state.host.getBoundingClientRect().top;
       if (top >= window.innerHeight && top < nearest) {
         next = state;
@@ -137,7 +138,10 @@
       state.motion.fetchPriority = visible ? "high" : "low";
       if (state.stream) {
         state.motion.preload = visible ? "auto" : "metadata";
-        if (!visible) state.motion.pause();
+        if (!visible) {
+          state.motion.pause();
+          if (state.next) state.next.preload = "metadata";
+        }
         else if (state.motion.paused) {
           if (state.parked) {
             reserveConnection(state);
@@ -161,8 +165,8 @@
       if (diagram) return prepareDiagram(state, diagram);
     }
     // Start the lead project immediately. Ignore cards crossed in a fast scroll.
-    var leadStream = state.poster.dataset.animationStream && state.poster.getAttribute("loading") === "eager";
-    if (!state.requested && !leadStream && isAvifWorkflow(state)) {
+    var leadStream = state.clips && state.poster.getAttribute("loading") === "eager";
+    if (!state.requested && !leadStream && deferMotion(state)) {
       if (state.timer == null) state.timer = window.setTimeout(function () {
         state.timer = null;
         if (visiblePreview(state) && !state.motion && !state.failed) loadMotion(state);
@@ -195,7 +199,7 @@
   // Only cards use this rate. The independent reader starts at normal speed.
   function previewRate(poster) {
     if (poster.closest("#project-fem-neural-operator, #fem-neural-operator-figures")) return 1.8;
-    if (poster.closest("#convlstm-battery-figures")) return 1.6;
+    if (poster.closest("#project-convlstm-battery, #convlstm-battery-figures")) return 1.6;
     return 1.5;
   }
   function previewVideo(rate) {
@@ -208,7 +212,11 @@
   function resumeStream(state, video) {
     video.play().catch(function (error) {
       // Leaving the viewport can interrupt play before the first frame.
-      if (error.name !== "AbortError" && state.motion === video) video.onerror();
+      if (error.name === "AbortError" || state.motion !== video) return;
+      if (state.clips && error.name === "NotAllowedError") {
+        // Keep the poster and the original link on browsers that require a gesture.
+        state.blocked = true;
+      } else if (video.onerror) video.onerror();
     });
   }
   // An HTTP/1 connection can remain occupied by a paused range request.
@@ -235,98 +243,76 @@
     movie.removeAttribute("src");
     movie.load();
   }
-  // The first 16 seconds are copied from the full film at a keyframe boundary.
-  // Let a visitor see those frames while the CDN prepares the 20-minute file.
-  function openCover(state, film) {
-    var intro = previewVideo(film.defaultPlaybackRate);
-    var poster = state.poster;
-    state.motion = intro;
-    intro.setAttribute("aria-label", poster.alt);
-    intro.onplaying = function () {
-      if (state.motion !== intro) return;
-      intro.onplaying = null;
-      poster.replaceWith(intro);
-      state.playing = true;
-      syncBackground();
-      film.src = poster.dataset.animationStream;
-      film.currentTime = intro.duration;
-    };
-    intro.onerror = intro.onended = function () {
-      if (state.motion !== intro) return;
-      intro.onerror = intro.onended = intro.onplaying = null;
-      if (!film.src) film.src = poster.dataset.animationStream;
-      else if (intro.error) film.currentTime = intro.currentTime;
-      state.motion = film;
-      if (film.error) film.onerror();
-      else if (visiblePreview(state)) resumeStream(state, film);
-    };
-    intro.src = poster.dataset.animationOpening;
-    resumeStream(state, intro);
-    return intro;
+  function releaseVideo(video) {
+    video.onplaying = video.onerror = video.ontimeupdate = video.onended = null;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.remove();
   }
-  function startStream(state, gallerySource) {
+  // Each Projects card plays the same files as its CV figures. Warm just the
+  // next chapter near the boundary and leave the last frame up until it plays.
+  function nextClip(state, video) {
+    var index = (state.clip + 1) % state.clips.length;
+    video.ontimeupdate = function () {
+      if (state.next || slowConnection() || !visiblePreview(state) ||
+          !(video.duration - video.currentTime < 3 * video.playbackRate)) return;
+      var next = state.next = previewVideo(video.defaultPlaybackRate);
+      next.preload = "auto";
+      next.src = state.clips[index];
+    };
+    video.onended = function () {
+      if (state.motion !== video) return;
+      video.ontimeupdate = video.onended = null;
+      state.clip = index;
+      startStream(state, state.clips[index], state.next);
+    };
+  }
+  function startStream(state, source, next) {
     var poster = state.poster;
-    if (gallerySource) reserveConnection(state);
-    var video = previewVideo(previewRate(poster));
-    var opening;
+    reserveConnection(state);
+    var video = next && !next.error ? next : previewVideo(previewRate(poster));
+    if (next && next.error) releaseVideo(next);
+    state.next = null;
     state.motion = video;
     state.stream = state.requested = true;
-    video.loop = true;
-    if (gallerySource) video.setAttribute("aria-hidden", "true");
-    else video.setAttribute("aria-label", poster.alt);
+    video.loop = !state.clips || state.clips.length === 1;
+    if (!video.loop) nextClip(state, video);
+    video.setAttribute("aria-hidden", "true");
     video.onplaying = function () {
       if (state.motion !== video) return;
       video.onplaying = null;
-      if (gallerySource) {
-        // Leave the original image first so the reader always finds its
-        // dimensions, alt text, poster and fallback sources, even mid-play.
-        state.host.classList.add("research-card__stream");
-        state.host.appendChild(video);
-        if (poster.naturalWidth && video.animate && !reducedMotion) {
-          video.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-in-out" });
-        }
-      } else if (opening?.parentElement) opening.replaceWith(video);
-      else showMotion(state, video);
+      state.blocked = false;
+      if (state.shown) releaseVideo(state.shown);
+      // Keep the still in the layout for sizing, accessible text and the reader.
+      state.host.classList.add("research-card__stream");
+      state.host.appendChild(video);
+      state.shown = video;
+      if (!state.playing && poster.naturalWidth && video.animate && !reducedMotion) {
+        video.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-in-out" });
+      }
       state.playing = true;
       syncBackground();
       preloadNearby();
     };
     video.onerror = function () {
       if (state.motion !== video) return;
-      video.onplaying = video.onerror = null;
-      video.pause();
-      if (gallerySource) {
-        // A rejected autoplay can leave a media request running. Release it
-        // before requesting the existing compatible animated image instead.
-        video.removeAttribute("src");
-        video.load();
-        video.remove();
-        state.host.classList.remove("research-card__stream");
-      } else if (state.playing) {
-        (opening?.parentElement ? opening : video).replaceWith(poster);
-      }
-      state.motion = null;
-      state.stream = false;
-      state.playing = false;
+      releaseVideo(video);
+      if (state.next) releaseVideo(state.next);
+      if (state.shown && state.shown !== video) releaseVideo(state.shown);
+      state.host.classList.remove("research-card__stream");
+      state.next = state.shown = state.motion = state.parked = null;
+      state.stream = state.playing = state.blocked = false;
       syncBackground();
-      updateAnimation(state);
+      if (state.clips) {
+        state.failed = true;
+        preloadNearby();
+      } else updateAnimation(state);
     };
-    if (!gallerySource && poster.dataset.animationOpening) {
-      video.preload = "auto";
-      opening = openCover(state, video);
-      return;
-    }
-    video.src = gallerySource || poster.dataset.animationStream;
-    resumeStream(state, video);
+    if (!video.src) video.src = source;
+    if (visiblePreview(state)) resumeStream(state, video);
   }
   function loadMotion(state) {
-    // The four-case cover is over twenty minutes long. Start at the first
-    // decoded frame and use its complete animated image if autoplay fails.
-    if (state.poster.dataset.animationStream && !state.requested) {
-      startStream(state);
-      return;
-    }
-    // Reuse the reader's fast-start file in a separate, faster card player.
     var gallerySource = !state.requested && galleryStreamURL(state);
     if (gallerySource) {
       startStream(state, gallerySource);
@@ -379,6 +365,13 @@
       var state = { host: img.parentElement, poster: img, motion: null,
         fallback: img.dataset.animationFallback,
         nearby: false, approaching: false, requested: false, failed: false, playing: false };
+      if (/^\/images\/research\/[\w-]+\.seek\.mp4$/i.test(img.dataset.animationSrc)) {
+        var rest = (img.dataset.animationNext || "").split(/\s+/).filter(function (url) {
+          return /^\/images\/research\/[\w-]+\.seek\.mp4$/i.test(url);
+        });
+        state.clips = [img.dataset.animationSrc].concat(rest);
+        state.clip = 0;
+      }
       previewStates.set(state.host, state);
     });
     if (window.IntersectionObserver) {
@@ -447,6 +440,13 @@
   };
   // Prepare the current deep link immediately, before any background work.
   window.sitePrepareSection(location.href, true);
+  function retryBlocked() {
+    previewStates.forEach(function (state) {
+      if (state.blocked && state.motion && visiblePreview(state)) resumeStream(state, state.motion);
+    });
+  }
+  document.addEventListener("click", retryBlocked, true);
+  document.addEventListener("keydown", retryBlocked, true);
   document.addEventListener("visibilitychange", function () {
     previewStates.forEach(updateAnimation);
     syncBackground();

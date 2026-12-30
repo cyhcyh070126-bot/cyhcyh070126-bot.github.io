@@ -196,9 +196,10 @@ async function show(nextIndex) {
  if(cancelImageLoad){cancelImageLoad();cancelImageLoad=null;}
  playbackStatus();
  firstFrameObserver?.disconnect();
- const isGif=/\.gif$/i.test(entry.file);
- const useMotion=!!motionControls&&isGif;
- imageContainer.classList.toggle('streaming',isGif);
+ const seekable=/\.seek\.mp4$/i.test(entry.file);
+ const animated=seekable||/\.gif$/i.test(entry.file);
+ const useMotion=!!motionControls&&animated;
+ imageContainer.classList.toggle('streaming',animated);
  imageContainer.classList.toggle('has-motion',useMotion);
  figureCopy.reset();
  endPdfPan();
@@ -216,24 +217,26 @@ async function show(nextIndex) {
  if(previousTask)previousTask.destroy().catch(()=>{});
  if(video){video.pause();video.removeAttribute('src');video.load();video=null;}
  imageContainer.replaceChildren();imageContainer.classList.remove('enlarged');imageContainer.scrollTo(0,0);
- if(/\.mp4$/i.test(entry.file)){
+ function nativeVideo(autoplay){
   container.hidden=true;imageContainer.hidden=false;
   video=document.createElement('video');
   video.controls=true;video.playsInline=true;video.muted=true;video.preload='metadata';
-  video.autoplay=!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  if(seekable)video.loop=true;
+  video.autoplay=autoplay&&!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   video.setAttribute('aria-label', entry.title);
   if(entry.image)video.poster=entry.image;
   video.onloadedmetadata=()=>{if(generation===revision){message.hidden=true;document.body.dataset.ready='true';}};
   video.onerror=()=>fail(entry,generation);
-  video.src=entry.file;imageContainer.append(video);return;
+  video.src=entry.file;imageContainer.replaceChildren(video);
  }
+ if(/\.mp4$/i.test(entry.file)&&!useMotion){nativeVideo(true);return;}
  if(!/\.pdf(?:[?#]|$)/i.test(entry.file)){
   container.hidden=true;imageContainer.hidden=false;
-  if(!isGif)fitStaticImage();
+  if(!animated)fitStaticImage();
   const image=new Image();image.alt=entry.title;image.fetchPriority='high';
   // The reader always requests the full rendition, even after a compact card.
   // Never fetch a second animated file just to fill the loading area.
-  const preview=(entry.animation&&/[._](?:poster|opening)\.webp$/i.test(entry.image||''))?new Image():null;
+  const preview=((entry.animation||seekable)&&/[._](?:poster|opening)\.webp$/i.test(entry.image||''))?new Image():null;
   const sources=[entry.animation,entry.animationFallback,entry.file].filter(Boolean);
   let attempt=0,releaseMotion;
   cancelImageLoad=()=>{
@@ -296,14 +299,18 @@ async function show(nextIndex) {
    preview.src=entry.image;
   }
   imageContainer.append(preview||image);
-  // Only the opened figure requests a seekable rendition. The original URL,
-  // gallery order, download and image decoder fallback all remain unchanged.
+  // Keep the same MP4 and timeline as the card. Reader controls start at 1x.
   if(useMotion){
    const fallback=()=>{
     if(generation!==revision)return;
     releaseMotion?.();releaseMotion=null;
     imageContainer.classList.remove('has-motion');
     if(preview)preview.onclick=image.onclick;
+    if(seekable){
+     // The same file can still play with native controls if the custom player fails.
+     nativeVideo(false);
+     return;
+    }
     playbackStatus('Playback controls unavailable.',true);
     document.body.dataset.ready='false';
     imageContainer.replaceChildren(preview||image);
@@ -472,8 +479,8 @@ function readContext(){
     (entry.animationFallback===undefined||(/\.gif$/i.test(entry.file)&&entry.animation&&entry.animationFallback!==entry.animation&&
      typeof entry.animationFallback==='string'&&/^\/images\/research\/[^/?#%\\]+\.webp$/i.test(entry.animationFallback)))&&
     (entry.animationWidth===undefined||(entry.animation&&Number.isInteger(entry.animationWidth)&&entry.animationWidth>0&&entry.animationWidth<=16384))&&
-    (entry.originalWidth===undefined||(/\.gif$/i.test(entry.file)&&Number.isInteger(entry.originalWidth)&&entry.originalWidth>0&&entry.originalWidth<=16384))&&
-    (entry.originalHeight===undefined||(/\.gif$/i.test(entry.file)&&Number.isInteger(entry.originalHeight)&&entry.originalHeight>0&&entry.originalHeight<=16384))&&
+    (entry.originalWidth===undefined||(/\.(?:gif|seek\.mp4)$/i.test(entry.file)&&Number.isInteger(entry.originalWidth)&&entry.originalWidth>0&&entry.originalWidth<=16384))&&
+    (entry.originalHeight===undefined||(/\.(?:gif|seek\.mp4)$/i.test(entry.file)&&Number.isInteger(entry.originalHeight)&&entry.originalHeight>0&&entry.originalHeight<=16384))&&
     typeof entry.title==='string'&&typeof entry.anchor==='string'&&/^[\w-]+$/.test(entry.anchor)))return null;
   if(!context.items.some(entry=>entry.file===params.get('file')))return null;
   return context.items;
@@ -482,9 +489,9 @@ function readContext(){
 const contextItems=documentEntry?[documentEntry]:readContext();
 const indexRequest=contextItems?null:fetch('/search-index.json'+galleryVersionQuery);
 const collectorRequest=contextItems?null:import('/assets/js/research-files.js'+galleryVersionQuery);
-// Direct GIF links can fetch the small controls module alongside the gallery
+// Direct animation links can fetch the small controls module alongside the gallery
 // index. Leave the video request to show() after the file has been matched.
-if(!contextItems&&motionControls&&/\.gif$/i.test(params.get('file')||''))loadMotion().catch(()=>{});
+if(!contextItems&&motionControls&&/\.(?:gif|seek\.mp4)$/i.test(params.get('file')||''))loadMotion().catch(()=>{});
 if(documentEntry||/^\/files\/research\/[^/?#]+\.pdf$/i.test(params.get('file')||'')) {
  loadPdfViewer().catch(()=>{}); // Actual display reports errors with the original-file fallback.
 }
@@ -498,7 +505,11 @@ try{
   const groups=collectResearchFiles(template.content);
   items=groups[params.get('project')]||[];
  }
- const requested=items.findIndex(entry=>entry.file===params.get('file'));
+ const requestedFile=params.get('file')||'';
+ let requested=items.findIndex(entry=>entry.file===requestedFile);
+ if(requested<0&&/\.gif$/i.test(requestedFile)){
+  requested=items.findIndex(entry=>entry.file===requestedFile.replace(/\.gif$/i,'.seek.mp4'));
+ }
  index=requested>=0?requested:Math.max(0,Math.min(items.length-1,Number(params.get('figure')||1)-1));
  if(!items.length){message.dataset.state='error';message.textContent='Document not found.';}
  else await show(index);

@@ -129,14 +129,15 @@ test('display copies exist, materially reduce downloads, and preserve original l
   assert.ok(manifest.some(item=>item.src==='/images/research/llm_finetuning_cover_poster.webp' && !item.srcset));
   assert.ok(manifest.some(item=>item.src==='/images/research/cylinder_transolver_workflow.poster.webp'));
   const hybrid = fs.readFileSync(path.join(root,'_data/projects.yml'),'utf8').split('\n- id:')[0];
-  assert.match(hybrid,/preview: \/images\/research\/Projects-FEM-NO\.avif/);
-  assert.match(hybrid,/preview_stream: \/images\/research\/Projects-FEM-NO\.mp4/);
+  assert.match(hybrid,/preview: \/images\/research\/plate_transolver_workflow\.seek\.mp4/);
+  const clips = [...hybrid.matchAll(/\/images\/research\/(\w+)_transolver_workflow\.seek\.mp4/g)];
+  assert.deepEqual(clips.map(m=>m[1]),['plate','cylinder','bracket','fiber100']);
+  for(const [url] of clips) assert.ok(fs.statSync(path.join(root,url)).size > 0);
   assert.match(hybrid,/preview_poster: \/images\/research\/plate_transolver_workflow\.poster\.webp/);
-  for(const ext of ['avif','mp4']) assert.ok(fs.statSync(path.join(root,'images/research/Projects-FEM-NO.'+ext)).size > 0);
   assert.ok(manifest.some(item=>item.src==='/images/research/fiber100_workflow_overview_v3.png'));
   assert.ok(manifest.every(item=>!/\.(avif|gif)$/.test(item.src)));
   manifest.forEach(item=>assert.ok(fs.existsSync(path.join(root,item.src)),item.src));
-  const links = text=>[...text.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m=>m[1]);
+  const links = text=>[...text.replace(/\.gif"/g,'.seek.mp4"').replace('{{ workflow_original }}','{{ workflow_animation }}').matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(m=>m[1]);
   for (const file of ['_pages/cv.md','_pages/projects.html','_includes/author-profile.html']) {
     const before=execFileSync('git',['show','HEAD:'+file],{cwd:root,encoding:'utf8'});
     const expected = links(before);
@@ -157,9 +158,9 @@ test('display copies exist, materially reduce downloads, and preserve original l
       const plate = ['plate_workflow_overview', 'grf_hole_extraction_preview', 'plate_domain_split',
         'plate_mesh_orders', 'plate_boundary_displacements', 'plate_pointcloud_inputs', 'prediction']
         .map(name => '/files/research/'+name+'.pdf');
-      plate.splice(0,0,'/images/research/plate_transolver_workflow.gif');
+      plate.splice(0,0,'/images/research/plate_transolver_workflow.seek.mp4');
       for (const url of plate) if (expected.includes(url)) expected.splice(expected.indexOf(url),1);
-      const cylinderAnimation = '/images/research/cylinder_transolver_workflow.gif';
+      const cylinderAnimation = '/images/research/cylinder_transolver_workflow.seek.mp4';
       if (expected.includes(cylinderAnimation)) expected.splice(expected.indexOf(cylinderAnimation),1);
       expected.splice(expected.indexOf(overview),0,...plate,cylinderAnimation);
       const bracketLinks = ['full', 'inner'].map(part=>`/files/research/bracket_hex8_${part}_mesh.pdf`)
@@ -198,10 +199,10 @@ test('display copies exist, materially reduce downloads, and preserve original l
         for(let i=expected.length-1;i>=0;i--)if(expected[i]===overview||expected[i]===legacy)expected.splice(i,1);
         expected.splice(expected.indexOf(firstDetail),0,overview);
       }
-      const bracketAnimation='/images/research/bracket_transolver_workflow.gif';
+      const bracketAnimation='/images/research/bracket_transolver_workflow.seek.mp4';
       if (expected.includes(bracketAnimation)) expected.splice(expected.indexOf(bracketAnimation),1);
       expected.splice(expected.indexOf('/files/research/bracket_workflow_overview.pdf'),0,bracketAnimation);
-      const fiberAnimation='/images/research/fiber100_transolver_workflow.gif';
+      const fiberAnimation='/images/research/fiber100_transolver_workflow.seek.mp4';
       if (expected.includes(fiberAnimation)) expected.splice(expected.indexOf(fiberAnimation),1);
       expected.splice(expected.indexOf('/files/research/fiber100_workflow_overview_v3.pdf'),0,fiberAnimation);
       const workflows = [['01-Quarter-Cylinder', 'cylinder_workflow_overview_v2'],

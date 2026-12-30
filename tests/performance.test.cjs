@@ -33,8 +33,8 @@ test('the two battery fields can display a distinct preview before either image 
     const preview=previews[poster];
     assert.match(preview,/^data:image\/webp;base64,/);
     assert.ok(tag.includes("background-image:url('"+preview+"')"));
-    assert.ok(tag.includes('data-animation-src="'+base+'.display-motion.webp"'));
-    assert.ok(tag.includes('data-animation-fallback="'+base+'.gif"'));
+    assert.ok(tag.includes('data-animation-src="'+base+'.seek.mp4"'));
+    assert.ok(!tag.includes('data-animation-fallback'));
     fields.add(preview);
   }
   assert.equal(fields.size,2);
@@ -46,23 +46,17 @@ test('all devices share one resolution per animated card and retain full reader 
   const page=fs.readFileSync(path.join(root,'_pages/projects.html'),'utf8');
   assert.doesNotMatch(cv+page+projects,/data-animation-compact|compact_(motion|width)|\.inline-\d+\.avif/);
   assert.equal((cv.match(/data-animation-src=/g)||[]).length,13);
-  for(const name of ['convlstm_concentration_comsol_workflow','convlstm_stress_workflow_web']){
-    const base='/images/research/'+name;
-    const link=cv.split('\n').find(s=>s.includes('href="'+base+'.gif"'));
-    assert.ok(link && !link.includes('data-reader-image='));
-    const tag=cv.split('\n').find(s=>s.includes('src="'+base+'.opening.webp"'));
-    assert.ok(tag.includes('data-animation-src="'+base+'.display-motion-v2.avif"'));
-    assert.ok(tag.includes('data-animation-fallback="'+base+'.gif"'));
-  }
-  for(const name of ['burgers_standard_pinn_prediction','burgers_artificial_viscosity_pinn_prediction']){
-    assert.ok(cv.includes('data-animation-src="/images/research/'+name+'.display-motion-50fps.avif"'));
-  }
-  assert.match(cv,/data-animation-src="{{ workflow_animation }}" data-animation-width="1440"/);
-  assert.match(projects,/preview: \/images\/research\/battery_convlstm_comsol_workflows\.display-motion-v2\.avif/);
-  assert.match(page,/data-animation-src="{{ project.card_motion \| default: project.preview \| relative_url }}"/);
-  for(const name of new Set([...projects.matchAll(/^  (?:preview|card_motion|preview_stream|preview_opening|preview_fallback): (\/images\/research\/\S+)$/gm)].map(row=>row[1]))){
-    assert.ok(fs.statSync(path.join(root,name)).size>0,name);
-  }
+  assert.doesNotMatch(cv+page+projects,/data-animation-fallback|\.gif"|\.avif"|preview_(?:fallback|opening|stream):/);
+  const previewFiles=[...projects.matchAll(/\/images\/research\/[\w-]+\.seek\.mp4/g)].map(m=>m[0]);
+  assert.equal(previewFiles.length,9);
+  const source=cv.replaceAll('{{ workflow_animation }}',previewFiles.at(-1));
+  const cards=[...source.matchAll(/<a [^>]*href="(\/images\/research\/[^"]+\.seek\.mp4)"[^>]*>\s*<img [^>]*data-animation-src="([^"]+)"/g)];
+  assert.equal(cards.length,13);
+  assert.equal(new Set(cards.map(m=>m[1])).size,13);
+  for(const [,link,preview] of cards) assert.equal(link,preview);
+  for(const url of previewFiles) assert.ok(cards.some(m=>m[1]===url),url);
+  assert.match(page,/data-animation-src="{{ project.preview \| relative_url }}"/);
+  assert.match(page,/data-animation-next="{{ project.preview_next \| escape }}"/);
 });
 
 test('shared page JavaScript stays within the lightweight bundle budget', () => {

@@ -169,6 +169,10 @@ test('PINN workflows precede the analytical pair and the LLM preview waits for i
 test('the plate animation leads its group, followed by the static overview and retains all other CV figures and prose',()=>{
   // The responsive delivery URLs are tested separately from the authored text.
   const normalize = text => text.replace(/\r\n/g,'\n')
+    .replace(/ data-animation-(?:src|fallback)="[^"]+"/g,'')
+    .replace(/\.gif"/g,'.seek.mp4"')
+    .replace('{% assign workflow_original = mechanics_llm.preview_fallback | relative_url %}\n','')
+    .replace('{{ workflow_original }}','{{ workflow_animation }}')
     .replace(/ data-animation-compact="(?:\/images\/research\/(?:convlstm_(?:concentration_comsol_workflow|stress_workflow_web)\.inline-960|burgers_(?:standard|artificial_viscosity)_pinn_prediction\.inline-800)\.avif|{{ mechanics_llm.card_motion \| relative_url }})"/g,'')
     .replace(/ data-animation-(?:compact-width|width)="(?:800|864|960|1152|1280|1440)"| data-animation-preload="visible"/g,'')
     .replace(' data-reader-image="/images/research/convlstm_concentration_comsol_workflow.gif"','')
@@ -201,9 +205,9 @@ test('the plate animation leads its group, followed by the static overview and r
     if (['bracket','fiber'].includes(id)) assert.ok(overview.includes('id="'+id+'-coupling-workflow"'));
     else assert.ok(overview.includes('class="research-card research-card--overview" id="'+name+'-workflow-overview"'));
     assert.ok(animation.includes('id="'+id+'-solver-animation"'));
-    assert.ok(animation.includes('href="/images/research/'+name+'_transolver_workflow.gif"'));
+    assert.ok(animation.includes('href="/images/research/'+name+'_transolver_workflow.seek.mp4"'));
     assert.doesNotMatch(animation, /data-animation-compact/);
-    assert.match(animation, /data-animation-src="[^"]+\.avif"/);
+    assert.match(animation, /data-animation-src="[^"]+\.seek\.mp4"/);
     for (const card of [overview, ...details]) {
       assert.match(card, /href="\/files\/research\/[\w-]+\.pdf"/);
       assert.match(card, /<picture>.*loading="lazy"/);

@@ -73,7 +73,7 @@
     if (!item) { connect(href); return; }
     var reader = item.type === "reader" && new URL(item.url);
     var readerFile = reader && new URL(reader.searchParams.get("file") || "", location.href);
-    if (readerFile && readerFile.origin === location.origin && /^\/images\/research\/[^/]+\.gif$/i.test(readerFile.pathname)) {
+    if (readerFile && readerFile.origin === location.origin && /^\/images\/research\/[^/]+\.(?:gif|seek\.mp4)$/i.test(readerFile.pathname)) {
       // Warm only the small player module. A hover must never fetch the movie.
       warmReaderModule(reader, "motion.js");
     }

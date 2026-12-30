@@ -23,8 +23,8 @@ export function collectResearchFiles(root) {
     groups[project].push({file, image:link.dataset?.readerImage || image.getAttribute('data-animation-poster') || image.getAttribute('poster') || image.getAttribute('src'),
       animation, animationFallback:animation && fallback!==animation && /^\/images\/research\/[^/?#%\\]+\.webp$/i.test(fallback || '') ? fallback : undefined,
       animationWidth:animation && Number.isInteger(width) && width>0 && width<=16384 ? width : undefined,
-      originalWidth:/\.gif$/i.test(file) && Number.isInteger(originalWidth) && originalWidth>0 && originalWidth<=16384 ? originalWidth : undefined,
-      originalHeight:/\.gif$/i.test(file) && Number.isInteger(originalHeight) && originalHeight>0 && originalHeight<=16384 ? originalHeight : undefined,
+      originalWidth:/\.(?:gif|seek\.mp4)$/i.test(file) && Number.isInteger(originalWidth) && originalWidth>0 && originalWidth<=16384 ? originalWidth : undefined,
+      originalHeight:/\.(?:gif|seek\.mp4)$/i.test(file) && Number.isInteger(originalHeight) && originalHeight>0 && originalHeight<=16384 ? originalHeight : undefined,
       title:node.querySelector('strong')?.textContent || image.alt, anchor:node.id || project, link});
   });
   return groups;

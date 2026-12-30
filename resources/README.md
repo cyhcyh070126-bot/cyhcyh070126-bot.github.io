@@ -1,6 +1,6 @@
 # Research files
 
-Choose a project to find the original figure or animation, the player video and the available preview sizes together.
+Choose a project to find the figures, playback files and still previews.
 
 | Project | Browse files |
 | --- | --- |
@@ -9,12 +9,13 @@ Choose a project to find the original figure or animation, the player video and 
 | PINNs | [Burgers shocks](pinn/) |
 | LLM | [Mechanics fine-tuning](llm/) |
 
-The [CV figures](../_pages/cv.md) and [project cards](../_data/projects.yml) select the versions shown on the website. The indexes also list earlier versions. Each row groups files with the same base name. A label such as `640w` identifies a WebP preview 640 pixels wide.
+Each animation has one active `.seek.mp4`. The [CV figures](../_pages/cv.md) link to it directly. The [project cards](../_data/projects.yml) play the same files in order, starting with `preview` and then `preview_next`. The indexes also list earlier versions. Each row groups files with the same base name. A label such as `640w` identifies a WebP preview 640 pixels wide.
 
 ## Adding research media
 
 1. Keep the original filenames of published media. Put new figures, animations and videos in [images/research](../images/research/) and figure PDFs in [files/research](../files/research/).
-2. Follow the prefix used for that project. Keep a shared base name for related files such as `cylinder_transolver_workflow.gif`, `.poster.webp` and `.seek.mp4`.
-3. Stage the new files with Git, run `npm run index:research`, then review and stage the updated indexes. For a new project, add its filename rule in [the index script](../scripts/media/index-research.cjs) and a link above.
+2. Keep the editable drawing project and its inputs. Render the updated animation as a silent H.264 MP4 with a front-loaded index, e.g. `cylinder_transolver_workflow.seek.mp4`. Reuse the same file for all card sizes and the reader. Keep a small static `.poster.webp` or `.opening.webp` for the first paint.
+3. After changing a movie, rebuild its seek data and timeline thumbnails with `python scripts/media/prepare-seek-index.py --previews cylinder_transolver_workflow` (replace the example stem). Check playback, a seek near the end and the card-to-reader transition. The [card script](../assets/js/section-images.js) controls preview speeds independently of the reader.
+4. Stage the new files with Git, run `npm run index:research`, then review and stage the updated indexes. For a new project, add its filename rule in [the index script](../scripts/media/index-research.cjs) and a link above.
 
 This directory is excluded from the website build. Its contents are still public on GitHub. Keep unpublished working files that may be shared publicly in their project folder, separate from the files served by the website.
