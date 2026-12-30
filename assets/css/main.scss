@@ -874,6 +874,10 @@ a[href] {
   hyphens: none;
 }
 
+.home-mentorship a[href="https://www.jhu.edu/"] {
+  white-space: nowrap;
+}
+
 // Inherit the same scale and timing as the link; no duplicated hover text.
 #main .home-page a.inline-wrapped-link .inline-link-line {
   display: inline-block;
