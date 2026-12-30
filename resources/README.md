@@ -11,6 +11,8 @@ Choose a project to find the figures, playback files and still previews.
 
 Each animation has one active `.seek.mp4`. The [CV figures](../_pages/cv.md) link to it directly. The [project cards](../_data/projects.yml) play the same files in order, starting with `preview` and then `preview_next`. The indexes also list earlier versions. Each row groups files with the same base name. A label such as `640w` identifies a WebP preview 640 pixels wide.
 
+For the previous GIF inputs and separate animated covers, see the [archived media tree](https://github.com/cyhcyh070126-bot/cyhcyh070126-bot.github.io/tree/a0883fac585075d855186a1d94f778c5743ba432/images/research). The current cards only need the shared movies and still posters.
+
 ## Adding research media
 
 1. Keep the original filenames of published media. Put new figures, animations and videos in [images/research](../images/research/) and figure PDFs in [files/research](../files/research/).

@@ -1,7 +1,8 @@
-"""Build seekable, silent reader renditions from the original downloadable GIFs.
+"""Legacy conversion from an author's local GIF to a silent MP4.
 
 Usage: python scripts/media/prepare-reader-motion.py [--ffmpeg ...] [--ffprobe ...] [name ...]
-The nine original files, page images, and their timing remain unchanged.
+Provide the local GIF first. The 13 previously published GIFs are available in the Git tree at a0883fa.
+Run prepare-seek-index.py --previews after updating a movie.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor

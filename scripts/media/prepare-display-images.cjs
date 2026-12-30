@@ -69,7 +69,7 @@ const only = process.argv.find(arg => arg.startsWith('--only='))?.slice(7).split
     })
   ];
   // Prepare each project's entry image first, then static figures, then animations.
-  const seeds = ['plate_workflow_overview.png', 'cylinder_workflow_overview_v2.png', 'battery_concentration.gif', 'pinn_shock_problem_framework_v8.svg', 'llm_finetuning_workflow_v2.png'];
+  const seeds = ['plate_workflow_overview.png', 'cylinder_workflow_overview_v2.png', 'battery_concentration.opening.webp', 'pinn_shock_problem_framework_v8.svg', 'llm_finetuning_workflow_v2.png'];
   manifest.sort((a,b) => {
     const rank = item => !item.src.includes('/research/') ? 0 : seeds.some(s=>item.src.endsWith(s)) ? 1 : item.src.endsWith('.gif') ? 3 : 2;
     return rank(a)-rank(b);
