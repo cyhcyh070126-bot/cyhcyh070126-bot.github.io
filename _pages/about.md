@@ -18,7 +18,7 @@ Together, these expe<span class="home-mobile-hyphen">&#173;</span>ri<span class=
 
 At Tongji, I have been for<span class="home-mobile-hyphen">&#173;</span>tu<span class="home-mobile-hyphen">&#173;</span>nate to work under the guid<span class="home-mobile-hyphen">&#173;</span>ance of **[Prof. Ying Zhao](https://aero-mech.tongji.edu.cn/3a/6b/c26961a211563/page.htm)** and **[Prof. Xianyang (Tom) Chen](https://aero-mech.tongji.edu.cn/50/cc/c22274a348364/page.htm)**.
 
-In January 2026, I joined **[Prof. Somdatta Goswami’s](https://engineering.jhu.edu/case/faculty/somdatta-goswami/)** [Centrum IntelliPhysics](https://sites.google.com/view/centrum-intelliphysics/home) group as a visiting research intern in the [Department of Civil and Systems Engineering](https://engineering.jhu.edu/case/) at **[Johns Hopkins University](https://www.jhu.edu/)**. I worked with members of the group in Baltimore from July to September 2026 and have continued our collaboration remotely since returning to Tongji.
+In January 2026, I joined the [Centrum IntelliPhysics](https://sites.google.com/view/centrum-intelliphysics/home) group led by **[Prof. Somdatta Goswami](https://engineering.jhu.edu/case/faculty/somdatta-goswami/)** as a visiting research intern in the [Department of Civil and Systems Engineering](https://engineering.jhu.edu/case/) at **[Johns Hopkins University](https://www.jhu.edu/)**. I worked with members of the group in Baltimore from July to September 2026 and have continued our collaboration remotely since returning to Tongji.
 {: .home-mentorship}
 
 News

@@ -874,6 +874,12 @@ a[href] {
   hyphens: none;
 }
 
+@media (min-width: 1280px) {
+  .home-page > .home-mentorship {
+    letter-spacing: -0.01em;
+  }
+}
+
 .home-mentorship a[href="https://www.jhu.edu/"] {
   white-space: nowrap;
 }
