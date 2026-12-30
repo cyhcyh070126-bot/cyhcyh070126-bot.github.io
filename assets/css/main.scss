@@ -412,21 +412,17 @@ html[data-theme="dark"] .research-card figcaption strong {
   }
 }
 
-#project-convlstm-battery {
-  --project-cover-scale: 1.13;
-}
-
-#project-burgers-pinn {
-  --project-cover-scale: 1.115;
-}
-
 #main :is(#project-convlstm-battery, #project-burgers-pinn) .project-list__preview picture {
   overflow: clip;
 }
 
 #main :is(#project-convlstm-battery, #project-burgers-pinn) .project-list__preview img {
   translate: 0 0.5rem;
-  scale: var(--project-cover-scale);
+}
+
+// The PINN y-axis label sits close to the left edge. Only the battery has zoom padding.
+#main #project-convlstm-battery .project-list__preview img {
+  scale: 1.13;
 }
 
 // Preserve the original figure effect; generic text-link zoom must not stack on it.
