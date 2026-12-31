@@ -1,7 +1,17 @@
 (function () {
   "use strict";
-  // Mark the project reached by a real anchor jump, without changing navigation.
-  var arrivalTitle;
+  // Highlight only the destination of an explicit jump. Keep the original
+  // anchor for scrolling, even when its label lives inside the target.
+  function arrivalTarget(anchor) {
+    if (!anchor) return null;
+    if (anchor.matches(".project-list__item")) return anchor.querySelector(".project-list__title");
+    if (anchor.matches(".main--home")) return anchor.querySelector(".home-page__title");
+    if (anchor.matches("details.project-figures")) return anchor.querySelector(":scope > summary");
+    if (anchor.matches(".cv-page > h1 > span[id]")) return anchor.parentElement;
+    return anchor.matches(".cv-project__title, .project-list__title, .research-card, " +
+      ".home-page > h1, .cv-page > h1, .project-section__heading > :is(h1, h2)") ? anchor : null;
+  }
+  var arrivalNode;
   var arrivalTimer;
   var arrivalFrame;
   var arrivalObserver;
@@ -9,8 +19,8 @@
     window.clearTimeout(arrivalTimer);
     if (arrivalObserver) arrivalObserver.disconnect();
     arrivalObserver = null;
-    if (arrivalTitle) arrivalTitle.classList.remove("project-arrival");
-    arrivalTitle = null;
+    if (arrivalNode) arrivalNode.classList.remove("project-arrival");
+    arrivalNode = null;
   }
   function markArrival(href) {
     var target;
@@ -20,21 +30,18 @@
       window.cancelAnimationFrame(arrivalFrame);
       clearArrival();
       if (!url.hash) return;
-      target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+      target = arrivalTarget(document.getElementById(decodeURIComponent(url.hash.slice(1))));
       if (!target) return;
-      if (target.matches(".project-list__item")) target = target.querySelector(".project-list__title");
-      if (!target || !target.matches(".cv-project__title, .project-list__title")) return;
     } catch (_) { return; }
     var isCV = target.matches(".cv-project__title");
     function highlight() {
-      arrivalTitle = target;
+      arrivalNode = target;
       target.classList.add("project-arrival");
       arrivalTimer = window.setTimeout(clearArrival, isCV ? 4100 : 2600);
     }
     arrivalFrame = window.requestAnimationFrame(function () {
-      // A cold CV visit may still be laying out the panels above this title.
-      // Start the cue when the destination is actually on screen.
-      if (!isCV || !window.IntersectionObserver) return highlight();
+      // Wait for scrolling and nested figure disclosures to reveal the target.
+      if (!window.IntersectionObserver) return highlight();
       var observer = new window.IntersectionObserver(function (entries) {
         if (observer !== arrivalObserver || !entries[entries.length - 1].isIntersecting) return;
         observer.disconnect();

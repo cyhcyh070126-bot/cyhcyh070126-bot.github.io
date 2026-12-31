@@ -80,12 +80,12 @@
 }
 
 // Keep the existing ::before stars/dividers separate from the arrival cue.
-#main :is(.cv-project__title, .project-list__title).project-arrival {
+#main :is(h1, h2, .cv-project__title, .project-list__title).project-arrival {
   position: relative;
   isolation: isolate;
 }
 
-#main :is(.cv-project__title, .project-list__title).project-arrival::after {
+#main :is(h1, h2, .cv-project__title, .project-list__title).project-arrival::after {
   content: "";
   position: absolute;
   inset: -0.25rem -0.45rem;
@@ -136,8 +136,8 @@
     }
 
     // The ongoing project has an extra paragraph before its disclosure.
-    & + .project-figures:not([open]) > summary,
-    & + p + .project-figures:not([open]) > summary {
+    & + .project-figures > summary,
+    & + p + .project-figures > summary {
       @media (prefers-reduced-motion: no-preference) {
         position: relative;
         &::after {
@@ -159,10 +159,25 @@
     to { clip-path: inset(0); }
   }
 
+  // A figure already uses both pseudo-elements for its number and media badge.
+  // Pulse just the rim, without dimming the artwork or shifting the layout.
+  #main :is(.research-card, .project-figures > summary).project-arrival {
+    outline: 2px solid var(--cv-section-rule-color);
+    outline-offset: 2px;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: arrival-ring 2.6s ease-out both;
+    }
+  }
+
+  @keyframes arrival-ring {
+    0%, 100% { outline-color: transparent; }
+    6%, 16%, 44%, 65% { outline-color: var(--cv-section-rule-color); }
+    30% { outline-color: rgba(195, 135, 46, 0.15); }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #main :is(.cv-project__title, .project-list__title).project-arrival::after {
+  #main :is(h1, h2, .cv-project__title, .project-list__title).project-arrival::after {
     animation: none;
   }
 }

@@ -69,6 +69,34 @@ test('only a fresh project URL starts a cue, not reloads or restored hashes', ()
   }
 });
 
+test('jumps mark the section, project title, figure or group label without changing navigation', () => {
+  const { window, document, location, section, main, scrolls, pushes } = setup();
+  window.requestAnimationFrame = fn => fn();
+  window.setTimeout = () => {};
+  main.matches = () => false;
+  const jump = () => {
+    const link = { href: location.href + '#contact', hasAttribute: () => false };
+    document.emit('click', { button: 0, target: { closest: () => link } });
+  };
+  for (const [selector, label] of [
+    ['.home-page > h1'], ['.cv-page > h1'], ['.project-section__heading > :is(h1, h2)'],
+    ['.research-card'], ['.project-list__item', '.project-list__title'],
+    ['.main--home', '.home-page__title'], ['details.project-figures', ':scope > summary']
+  ]) {
+    section.matches = query => (', ' + query + ', ').includes(', ' + selector + ', ');
+    section.querySelector = query => query === label ? main : null;
+    jump();
+    assert.equal(section.classes.has('project-arrival'), !label, selector);
+    assert.equal(main.classes.has('project-arrival'), !!label, selector);
+  }
+  section.matches = () => false;
+  jump();
+  assert.equal(main.classes.has('project-arrival'), false);
+  assert.equal(section.classes.has('project-arrival'), false);
+  assert.deepEqual(scrolls, []);
+  assert.deepEqual(pushes, []);
+});
+
 test('CV arrival waits for the visible project, ignores stale callbacks and clears on exit', () => {
   const { window, document, location, section, main, scrolls } = setup();
   const observers = [], timers = [];
