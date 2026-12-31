@@ -159,6 +159,12 @@
     to { clip-path: inset(0); }
   }
 
+  // Keep the cue in the CV's narrow right gutter at the desktop breakpoint.
+  #main .cv-page > h1.project-arrival::after,
+  #main .cv-page > .cv-project:has(.cv-project__title.project-arrival) + ul::before {
+    right: -0.25rem;
+  }
+
   // A figure already uses both pseudo-elements for its number and media badge.
   // Pulse just the rim, without dimming the artwork or shifting the layout.
   #main :is(.research-card, .project-figures > summary).project-arrival {
@@ -1875,6 +1881,12 @@ ul + .cv-project {
 
   .research-gallery--prototype .research-card {
     grid-column: 1;
+  }
+
+  // Reserve the image height before lazy loading so an earlier open group
+  // cannot push a deep-linked figure off screen during its highlight.
+  .research-gallery--prototype .research-card > a {
+    width: 100%;
   }
 
   .research-gallery--prototype .research-card img {
