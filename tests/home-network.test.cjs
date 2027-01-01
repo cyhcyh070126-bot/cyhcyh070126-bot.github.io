@@ -40,7 +40,7 @@ function setup(reduce = false, random = Math.random, researchMotionVisible = fal
     Math: Object.assign(Object.create(Math), { random }),
     document,
     window,
-    ResizeObserver: class { observe() {} },
+    ResizeObserver: class { constructor(cb) { events.layout = cb; } observe() {} },
     IntersectionObserver: class { constructor(cb) { intersect = cb; } observe() {} },
     requestAnimationFrame: cb => { callbacks.set(++id, cb); return id; },
     cancelAnimationFrame: n => callbacks.delete(n)
@@ -111,7 +111,7 @@ test('connections change freely without dense knots or additional animation loop
       const topology = app.topology();
       arrangements.add(topology.links);
       assert.ok(topology.maxDegree <= 6);
-      assert.ok(topology.particles <= 72);
+      assert.equal(topology.particles, 75);
     }
     assert.equal(app.callbacks.size, 1);
   }
@@ -213,32 +213,68 @@ test('60, 120 and 144 Hz displays receive a drawing on every refresh without ext
   }
 });
 
-test('visible research motion budgets decorative draws at 30 Hz without changing the main loop', () => {
+test('non-video research motion keeps native cadence on healthy displays without changing the main loop', () => {
   for (const rate of [60, 120, 144]) {
     const app = setup(false, seededRandom(), true);
     app.visible(true);
     const before = app.draws();
     for (let i = 0; i < 2 * rate; i++) app.frame(i * 1000 / rate);
-    assert.equal(app.draws() - before, 60, 'No cadence drift at ' + rate + ' Hz');
+    assert.equal(app.draws() - before, 2 * rate, 'No cadence drift at ' + rate + ' Hz');
     app.events['research-motion-visibility']({ detail: false });
     for (let i = 0; i < rate; i++) app.frame(2000 + i * 1000 / rate);
-    assert.equal(app.draws() - before, 60 + rate);
+    assert.equal(app.draws() - before, 3 * rate);
     app.events['research-motion-visibility']({ detail: true });
     const reset = app.draws();
     for (let i = 0; i < rate; i++) app.frame(3000 + i * 1000 / rate);
-    assert.equal(app.draws() - reset, 30);
+    assert.equal(app.draws() - reset, rate);
     assert.equal(app.callbacks.size, 1);
   }
 });
 
-test('skipped refreshes preserve elapsed motion and hidden tabs restart without catching up', () => {
+test('video startup shares fast refreshes briefly and leaves ordinary 60 Hz screens alone', () => {
+  for (const rate of [60, 120, 144]) {
+    const app = setup(false, seededRandom());
+    app.visible(true);
+    const query = app.document.querySelector;
+    app.document.querySelector = selector => selector === '.research-card__stream video' ? {} : query(selector);
+    app.events['research-motion-visibility']({ detail: true });
+    const start = app.draws();
+    for (let i = 0; i < rate / 4; i++) app.frame(i * 1000 / rate);
+    assert.equal(app.draws() - start, rate === 60 ? 15 : rate / 8);
+    const before = app.draws();
+    app.events.pointermove({pointerType: 'mouse', clientX: 350, clientY: 310});
+    app.frame(250);
+    assert.equal(app.draws(), before + 1);
+    for (let i = rate / 4 + 1; i < rate / 2; i++) app.frame(i * 1000 / rate);
+    const ready = app.draws();
+    for (let i = rate / 2; i < rate; i++) app.frame(i * 1000 / rate);
+    assert.equal(app.draws() - ready, rate / 2);
+    assert.equal(app.callbacks.size, 1);
+  }
+});
+
+test('document changes below the viewport leave a click in progress', () => {
+  const app = setup(false, seededRandom());
+  app.visible(true);
+  app.frame(0);
+  app.events.click(clickNearPoint(app).event);
+  app.frame(16);
+  const before = app.draws();
+  const radius = app.rings()[0].radius;
+  app.events.layout();
+  assert.equal(app.draws(), before);
+  app.frame(32);
+  assert.ok(app.rings()[0].radius > radius);
+});
+
+test('media refreshes preserve elapsed motion and hidden tabs restart without catching up', () => {
   const limited = setup(false, seededRandom(), true);
   const native = setup(false, seededRandom());
   for (const app of [limited, native]) app.visible(true);
   for (let i = 0; i <= 120; i++) {
     const t = i * 1000 / 120;
     limited.frame(t);
-    if (i % 4 === 0) native.frame(t);
+    native.frame(t);
   }
   assert.deepEqual(limited.positions(), native.positions());
   limited.document.hidden = true;
@@ -249,6 +285,24 @@ test('skipped refreshes preserve elapsed motion and hidden tabs restart without 
   limited.events.visibilitychange();
   limited.frame(60000);
   assert.deepEqual(limited.positions(), native.positions());
+});
+
+function loadMedia(app) {
+  // Three missed refreshes in every ten callbacks, for half a second.
+  for (let i = 0; i <= 40; i++) app.frame(i * 10 + Math.floor(i / 4) * 10);
+}
+
+test('late frames reduce decorative work temporarily, then full refresh resumes', () => {
+  const app = setup(false, seededRandom(), true);
+  app.visible(true);
+  loadMedia(app);
+  const before = app.draws();
+  for (let i = 1; i <= 100; i++) app.frame(500 + i * 10);
+  assert.equal(app.draws() - before, 50);
+  for (let i = 101; i <= 200; i++) app.frame(500 + i * 10);
+  const recovered = app.draws();
+  for (let i = 201; i <= 300; i++) app.frame(500 + i * 10);
+  assert.equal(app.draws() - recovered, 100);
 });
 
 function pointNearCenter(app) {
@@ -262,31 +316,32 @@ function linksTo(app, [x, y]) {
 test('media mode responds to new cursor coordinates and clicks on the next refresh, then resumes saving draws', () => {
   const app = setup(false, seededRandom(), true);
   app.visible(true);
-  app.frame(100);
+  loadMedia(app);
+  app.frame(510);
   const before = app.draws();
   const [x, y] = pointNearCenter(app);
   const event = { pointerType: 'mouse', clientX: x, clientY: y + 64 };
   app.events.pointermove(event);
-  app.frame(108);
+  app.frame(518);
   const distance = ([px, py]) => Math.hypot(px - x, py - y);
   const expected = app.positions().filter(point => distance(point) < 225)
     .sort((a, b) => distance(a) - distance(b)).slice(0, 6);
   assert.equal(app.draws(), before + 1);
   assert.deepEqual(linksTo(app, [x, y]).map(([pt]) => pt), expected);
   app.events.pointermove(event);
-  app.frame(116);
+  app.frame(526);
   assert.equal(app.draws(), before + 1, 'Stationary cursor must not disable the budget');
   app.events.click({ ...event, button: 0 });
-  app.frame(124);
+  app.frame(534);
   assert.equal(app.rings().length, 1);
   const {radius} = app.rings()[0];
-  app.frame(132);
+  app.frame(542);
   assert.ok(app.rings()[0].radius > radius);
-  for (let t = 140; t <= 540; t += 8) app.frame(t);
+  for (let t = 550; t <= 950; t += 8) app.frame(t);
   assert.equal(app.rings().length, 0);
   const after = app.draws();
-  for (let i = 1; i <= 120; i++) app.frame(540 + i * 1000 / 120);
-  assert.equal(app.draws() - after, 30);
+  for (let i = 1; i <= 120; i++) app.frame(950 + i * 1000 / 120);
+  assert.equal(app.draws() - after, 60);
   assert.equal(app.callbacks.size, 1);
 });
 
@@ -363,15 +418,56 @@ function clickNearPoint(app) {
     event: { pointerType: 'mouse', button: 0, clientX: chosen[0] - 30, clientY: chosen[1] + 64 } };
 }
 
-test('a fuller opening scales from 40 to 96 particles without changing dot radii', () => {
+test('a fuller opening scales from 40 to 135 particles without changing dot radii', () => {
   const app = setup(true, seededRandom());
-  for (const [width, height, expected] of [[1280, 656, 56], [390, 700, 40], [1920, 1000, 96]]) {
+  for (const [width, height, expected] of [[1280, 656, 75], [390, 700, 40], [1920, 1000, 135]]) {
     app.document.documentElement.clientWidth = width;
     app.window.innerHeight = height + 64;
     app.events.resize();
     assert.equal(app.positions().length, expected);
     assert(app.radii().every(r => r >= 0.9 && r <= 2));
   }
+});
+
+test('near dots visibly travel faster than middle and distant dots', () => {
+  const app = setup(false, seededRandom());
+  app.visible(true);
+  app.frame(0);
+  const distance = app.positions().map(() => 0);
+  for (let i = 1; i <= 120; i++) {
+    const before = app.positions();
+    app.frame(i * 1000 / 60);
+    app.positions().forEach(([x, y], j) => {
+      distance[j] += Math.hypot(x - before[j][0], y - before[j][1]);
+    });
+  }
+  const sizes = app.radii();
+  function median(lo, hi) {
+    const group = distance.filter((_, i) => sizes[i] >= lo && sizes[i] < hi).sort((a,b) => a-b);
+    return group[Math.floor(group.length / 2)];
+  }
+  const middle = median(1.2, 1.7);
+  assert.ok(middle > 1.25 * median(0, 1.2));
+  assert.ok(median(1.7, 3) > 1.25 * middle);
+});
+
+test('natural drift keeps the viewport covered beyond the initial scatter', () => {
+  const app = setup(false, seededRandom());
+  app.visible(true);
+  let covered = 0, samples = 0;
+  // Sample a regular grid each second, including the edges of the viewport.
+  for (let frame = 0; frame <= 600; frame++) {
+    app.frame(frame * 1000 / 30);
+    if (frame % 30) continue;
+    const points = app.positions();
+    for (let x = 0; x <= 1280; x += 64) {
+      for (let y = 0; y <= 656; y += 41) {
+        samples++;
+        if (points.some(([u,v]) => (x-u)**2 + (y-v)**2 <= 125**2)) covered++;
+      }
+    }
+  }
+  assert.ok(covered / samples > 0.95);
 });
 
 test('opening dots use screen-space gaps and repeated clicks do not crowd the centre or edges', () => {

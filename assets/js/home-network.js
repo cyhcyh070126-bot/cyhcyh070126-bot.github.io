@@ -11,8 +11,16 @@
   let visible = false;
   let frame = 0;
   let previous = null;
-  let nextPaint = 0;
-  const mediaInterval = 1000 / 30;
+  let lastTick = null, windowStart = 0, ticks = 0, late = 0;
+  let cadence = Infinity, saveUntil = 0, previewStart = null, skip = false;
+  function resetBudget() {
+    lastTick = null;
+    cadence = Infinity;
+    ticks = late = 0;
+    saveUntil = 0;
+    previewStart = null;
+    skip = false;
+  }
   let motionVisible = Boolean(window.researchMotionVisible);
   let width = 0;
   let height = 0;
@@ -26,10 +34,16 @@
   const nearestSquared = new Float64Array(nearest.length);
   // No fixed seed or repeating choreography: every load is a fresh arrangement.
   const random = Math.random;
-  // Retain the current particle speed independently of removed notation.
-  const motionScale = 1.2;
   const cameraPhase = random() * Math.PI * 2;
-  const maxPoints = 96;
+  const maxPoints = 135;
+  // One distant, two middle and one foreground point per quartet.
+  // Speeds are in CSS px/s before perspective and collision response.
+  const bands = [
+    { z: -0.74, span: 0.26, speed: 25, spread: 7 },
+    { z: -0.23, span: 0.25, speed: 52.5, spread: 12.5 },
+    { z: 0.23, span: 0.25, speed: 52.5, spread: 12.5 },
+    { z: 0.74, span: 0.26, speed: 85, spread: 15 }
+  ];
   const kickLimit = 300;
   const kickDecay = 4.2;
   // One byte per pair holds a connection's fade level (0 = disconnected).
@@ -39,8 +53,23 @@
   const degree = new Uint8Array(maxPoints);
   const candidates = [];
   const candidatePool = [];
+  // Both neighbour searches can stop once the horizontal gap exceeds their
+  // radius. The order changes little between frames, even on a fast display.
+  const byX = new Uint8Array(maxPoints);
+  function orderByX() {
+    for (let k = 1; k < points.length; k++) {
+      const index = byX[k];
+      const x = points[index].px;
+      let j = k;
+      while (j > 0 && points[byX[j - 1]].px > x) {
+        byX[j] = byX[j - 1];
+        j--;
+      }
+      byX[j] = index;
+    }
+  }
   function populate() {
-    const count = Math.min(maxPoints, Math.max(40, Math.round(width * height / 15000)));
+    const count = Math.min(maxPoints, Math.max(40, Math.round(width * height / 11200)));
     // Retain existing particles on resize (including mobile browser chrome).
     // Only add or remove the number needed for the new visible area.
     points.length = Math.min(points.length, count);
@@ -59,12 +88,16 @@
         if (gap > best) { best = gap; px = x; py = y; }
       }
       const angle = random() * Math.PI * 2;
-      const speed = (20 + random() * 20) * motionScale;
+      const band = bands[i % bands.length];
+      const bias = (random() * 2 - 1) * 0.65;
+      const speed = band.speed + band.spread * bias;
       points.push({ px, py, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
         kickX: 0, kickY: 0, kickAge: 0,
-        angle, speed, turnAt: elapsed + 2 + random() * 5,
+        angle, band, bias, turnAt: elapsed + 2 + random() * 5,
         depthPhase: random() * Math.PI * 2, depthRate: 0.22 + random() * 0.2 });
     }
+    for (let i = 0; i < count; i++) byX[i] = i;
+    orderByX();
   }
   function drawPointerLinks(reach, intensity) {
     // Keep only the six nearest points. No per-frame map, sort or object pool growth.
@@ -101,10 +134,13 @@
     context.clearRect(0, 0, width, height);
     elapsed += seconds;
     const lightTheme = document.documentElement.dataset?.theme !== 'dark';
-    const intensity = lightTheme ? 1.1 : 1;
+    // Keep the gold network faint beneath text, especially where links overlap.
+    // Dark mode also applies the canvas opacity from the site stylesheet.
+    const intensity = lightTheme ? 0.91 : 0.8;
     const spacing = Math.sqrt(width * height / points.length);
     const reach = Math.min(225, Math.max(125, spacing * 1.65));
     const clearance = Math.min(115, spacing * 0.7);
+    const spreadRadius = Math.min(245, spacing * 1.5);
     const depthRange = Math.min(210, height * 0.3);
     const focalLength = Math.max(700, width * 0.7);
     // Ease the camera by at most 1.4 degrees. Near and far points move
@@ -135,25 +171,33 @@
       forces[i].x = 0;
       forces[i].y = 0;
     }
-    // Measure visible gaps and brake approaching pairs before they bunch up.
-    for (let i = 0; i < points.length; i++) {
+    // Light pressure from nearby points encourages drift into empty regions.
+    // Strong braking only acts on close pairs, including during a click.
+    for (let left = 0; left < points.length; left++) {
+      const i = byX[left];
       const a = points[i];
-      for (let j = i + 1; j < points.length; j++) {
+      for (let right = left + 1; right < points.length; right++) {
+        const j = byX[right];
         const b = points[j];
-        const dx = a.px - b.px, dy = a.py - b.py;
+        const dx = a.px - b.px;
+        if (-dx >= spreadRadius) break;
+        const dy = a.py - b.py;
         const distanceSquared = dx * dx + dy * dy;
-        if (distanceSquared >= clearance * clearance || distanceSquared === 0) continue;
+        if (distanceSquared >= spreadRadius * spreadRadius || distanceSquared === 0) continue;
         const distance = Math.sqrt(Math.max(0.01, distanceSquared));
-        // Transfer some click momentum only when two dots are closing in.
-        const dvx = b.vx + b.kickX - a.vx - a.kickX;
-        const dvy = b.vy + b.kickY - a.vy - a.kickY;
-        const closing = Math.max(0, (dvx * dx + dvy * dy) / distance);
-        const push = (clearance - distance) * (2.6 + 3 * closing / clearance) / distance;
+        let force = 0.28 * (spreadRadius - distance);
+        if (distance < clearance) {
+          const dvx = b.vx + b.kickX - a.vx - a.kickX;
+          const dvy = b.vy + b.kickY - a.vy - a.kickY;
+          const closing = Math.max(0, (dvx * dx + dvy * dy) / distance);
+          force += (clearance - distance) * (2.6 + 3 * closing / clearance);
+        }
+        const push = force / distance;
         forces[i].x += dx * push; forces[i].y += dy * push;
         forces[j].x -= dx * push; forces[j].y -= dy * push;
       }
     }
-    const blend = 1 - Math.exp(-seconds * 0.6);
+    const blend = 1 - Math.exp(-seconds * 0.95);
     // v(t) = v0 (1 + kt) exp(-kt) starts with zero deceleration.
     // Integrate the velocity over each frame, even at the reduced media rate.
     const step = seconds * kickDecay;
@@ -162,16 +206,20 @@
     const coastTime = baseTime - seconds * decay;
     const insetX = Math.min(4, width / 2), insetY = Math.min(4, height / 2);
     points.forEach((point, i) => {
-      const z = Math.sin(elapsed * point.depthRate + point.depthPhase) * depthRange;
+      const wave = Math.sin(elapsed * point.depthRate + point.depthPhase);
+      const { band } = point;
+      const z = (band.z + band.span * wave) * depthRange;
+      const drift = band.speed + band.spread * (point.bias + 0.35 * wave);
       if (resized) unproject(point, z);
       if (elapsed > point.turnAt) {
         point.angle += (random() - 0.5) * 1.6;
         point.turnAt = elapsed + 3 + random() * 5;
       }
-      point.vx += (Math.cos(point.angle) * point.speed - point.vx) * blend + forces[i].x * seconds;
-      point.vy += (Math.sin(point.angle) * point.speed - point.vy) * blend + forces[i].y * seconds;
+      point.vx += (Math.cos(point.angle) * drift - point.vx) * blend + forces[i].x * seconds;
+      point.vy += (Math.sin(point.angle) * drift - point.vy) * blend + forces[i].y * seconds;
       const speed = Math.hypot(point.vx, point.vy);
-      if (speed > 42 * motionScale) { point.vx *= 42 * motionScale / speed; point.vy *= 42 * motionScale / speed; }
+      const limit = Math.max(50, band.speed + band.spread);
+      if (speed > limit) { point.vx *= limit / speed; point.vy *= limit / speed; }
       point.x += point.vx * seconds;
       point.y += point.vy * seconds;
       point.pulse = 0;
@@ -204,7 +252,7 @@
       if (hitX || hitY) {
         // Give grazing contacts a clear inward impulse instead of reflecting
         // a nearly zero normal velocity and leaving the particle on the edge.
-        const reboundSpeed = 40 * motionScale;
+        const reboundSpeed = 48;
         if (hitX) point.kickX = 0;
         if (hitY) point.kickY = 0;
         if (hitX) point.vx = (point.px < insetX ? 1 : -1) * Math.max(reboundSpeed, Math.abs(point.vx));
@@ -220,17 +268,24 @@
       const edgeDistance = Math.min(point.px, width - point.px, point.py, height - point.py);
       point.reach = reach * (1 + 0.35 * Math.max(0, 1 - edgeDistance / reach));
     });
+    orderByX();
     candidates.length = 0;
-    for (let i = 0; i < points.length; i++) {
-      for (let j = i + 1; j < points.length; j++) {
-        const dx = points[i].px - points[j].px;
-        const dy = points[i].py - points[j].py;
-        const dz = (points[i].z - points[j].z) * 0.35;
+    for (let left = 0; left < points.length; left++) {
+      const a = points[byX[left]];
+      for (let right = left + 1; right < points.length; right++) {
+        const b = points[byX[right]];
+        const dx = b.px - a.px;
+        if (dx >= reach * 1.35) break;
+        const dy = a.py - b.py;
+        const dz = (a.z - b.z) * 0.35;
         const distanceSquared = dx * dx + dy * dy + dz * dz;
-        const pairReach = Math.max(points[i].reach, points[j].reach);
+        const pairReach = Math.max(a.reach, b.reach);
         if (distanceSquared < pairReach * pairReach) {
           const slot = candidates.length;
           const candidate = candidatePool[slot] || (candidatePool[slot] = {});
+          // Keep the same fade history when two particles pass each other.
+          const i = Math.min(byX[left], byX[right]);
+          const j = Math.max(byX[left], byX[right]);
           const key = i * maxPoints + j;
           const distance = Math.sqrt(distanceSquared);
           candidate.i = i;
@@ -272,7 +327,8 @@
       // Emphasize links within a depth plane and briefly lift those in motion.
       const contrast = 0.15 + depth * 0.23 + 0.12 * Math.max(a.pulse, b.pulse);
       context.lineWidth = 0.48 + depth * 0.72;
-      context.globalAlpha = contrast * (1 - 0.4 * separation) * visibility * intensity;
+      const crowding = Math.max(0, degree[i] + degree[j] - 6);
+      context.globalAlpha = contrast * (1 - 0.4 * separation) * visibility * intensity * (1 - 0.035 * crowding);
       context.beginPath();
       context.moveTo(points[i].px, points[i].py);
       context.lineTo(points[j].px, points[j].py);
@@ -287,7 +343,7 @@
       context.fill();
     }
     context.globalAlpha = 1;
-    // Reference expanding ring: radius 130, width 1.5, fading from alpha 0.5.
+    // The short click ring is the only extra mark drawn over the network.
     // 0.045 per 60 Hz frame becomes 2.7 per second; rAF stays uncapped.
     for (let i = ripples.length - 1; i >= 0; i--) {
       const ripple = ripples[i];
@@ -295,7 +351,7 @@
       if (ripple.progress >= 1) { ripples.splice(i, 1); continue; }
       if (ripple.progress <= 0) continue;
       context.lineWidth = 1.5;
-      context.strokeStyle = `rgba(215, 184, 108, ${0.5 * (1 - ripple.progress)})`;
+      context.strokeStyle = `rgba(215, 184, 108, ${0.35 * (1 - ripple.progress)})`;
       context.beginPath();
       context.arc(ripple.x, ripple.y, 130 * ripple.progress, 0, Math.PI * 2);
       context.stroke();
@@ -303,15 +359,34 @@
   }
   function tick(time) {
     frame = requestAnimationFrame(tick);
-    // While a research animation is in view, give it priority over decoration.
-    // Carry fractional deadlines across refreshes, including on 144 Hz displays.
-    // Pointer changes and short-lived click ripples still draw on the next refresh.
-    if (motionVisible && !pointer.changed && !ripples.length) {
-      if (time + 0.25 < nextPaint) return;
-      if (!nextPaint || time >= nextPaint + mediaInterval) nextPaint = time;
-      nextPaint += mediaInterval;
-    } else {
-      nextPaint = time + mediaInterval;
+    // Estimate refresh from all callbacks, including those without a paint.
+    // Isolated stalls during video startup should not penalize a fast display.
+    if (motionVisible) {
+      if (lastTick === null) {
+        windowStart = time;
+        if (document.querySelector('.research-card__stream video')) previewStart = time;
+      } else {
+        const dt = time - lastTick;
+        if (dt >= 2) {
+          cadence = Math.min(cadence, dt);
+          ticks++;
+          if (dt > cadence * 1.55 || dt > 25) late++;
+        }
+      }
+      lastTick = time;
+      if (time - windowStart >= 500) {
+        if (late >= 3 && late > ticks * 0.12) saveUntil = time + 2000;
+        windowStart = time;
+        cadence = Infinity;
+        ticks = late = 0;
+      }
+      // On high-refresh displays share the first few frames with the 240 ms
+      // preview crossfade. Never throttle pointer input or click feedback.
+      const starting = previewStart !== null && time - previewStart < 300 && cadence < 10;
+      if ((starting || time < saveUntil) && !pointer.changed && !ripples.length && time - previous < 32) {
+        skip = !skip;
+        if (skip) return;
+      } else skip = false;
     }
     paint(previous === null ? 0 : Math.min((time - previous) / 1000, 0.1));
     previous = time;
@@ -320,7 +395,7 @@
     cancelAnimationFrame(frame);
     frame = 0;
     previous = null;
-    nextPaint = 0;
+    resetBudget();
     if (paused || !visible || document.hidden) clearInteraction();
     if (!paused && visible && !document.hidden) frame = requestAnimationFrame(tick);
   }
@@ -376,14 +451,17 @@
       }
     }
   }
-  function resize() {
+  function resize(layoutOnly = false) {
     // One viewport-sized canvas follows the whole page without allocating
     // a canvas as tall as the document. The fixed masthead remains clear.
     const top = masthead.getBoundingClientRect().height;
-    canvasTop = top;
-    clearInteraction();
     const nextWidth = document.documentElement.clientWidth;
     const nextHeight = Math.max(0, Math.round(window.innerHeight - top));
+    // Loading a card can change the document height without moving the
+    // viewport. Do not cancel a click or redraw the canvas in that case.
+    if (layoutOnly && top === canvasTop && nextWidth === width && nextHeight === height) return;
+    canvasTop = top;
+    clearInteraction();
     canvas.style.top = `${top}px`;
     canvas.style.width = `${nextWidth}px`;
     if (!nextWidth || !nextHeight || (nextWidth === width && nextHeight === height)) return;
@@ -404,9 +482,12 @@
     paint(0, true);
   }
   reducedMotion.addEventListener('change', () => { paused = reducedMotion.matches; sync(); });
-  window.addEventListener('research-motion-visibility', event => { motionVisible = Boolean(event.detail); });
+  window.addEventListener('research-motion-visibility', event => {
+    motionVisible = Boolean(event.detail);
+    resetBudget();
+  });
   document.addEventListener('visibilitychange', sync);
-  window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('resize', () => resize(), { passive: true });
   // Listen on the window: the decorative canvas must never intercept links or images.
   window.addEventListener('pointermove', trackPointer, { passive: true });
   window.addEventListener('click', repelFromClick, { passive: true });
@@ -419,7 +500,7 @@
     visible = rect.bottom > 0 && rect.top < window.innerHeight;
     sync();
   });
-  const sizeObserver = new ResizeObserver(resize);
+  const sizeObserver = new ResizeObserver(() => resize(true));
   sizeObserver.observe(host);
   sizeObserver.observe(masthead);
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(canvas);
