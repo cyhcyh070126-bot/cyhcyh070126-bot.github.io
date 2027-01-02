@@ -36,7 +36,7 @@ description: "Research projects in computational mechanics and scientific machin
   <article class="project-list__item" aria-labelledby="{{ project.id }}" id="project-{{ project.id }}">
     <figure class="project-list__preview">
       <a href="{{ project.research_url | relative_url }}" aria-label="View {{ project.title | escape }} research details">
-        <span class="project-list__media"{% if project.preview_seconds %} data-clip-seconds="{{ project.preview_seconds }}"{% endif %}>
+        <span class="project-list__media"{% if project.preview_combined %} data-combined="{{ project.preview_combined | relative_url }}"{% endif %}{% if project.preview_seconds %} data-clip-seconds="{{ project.preview_seconds }}"{% endif %}>
           <img src="{{ project.preview_poster | relative_url }}" data-animation-src="{{ project.preview | relative_url }}"{% if project.preview_next %} data-animation-next="{{ project.preview_next | escape }}"{% endif %} alt="{{ project.preview_alt | escape }}" {% if section_id == 'current-project' and forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async" width="{{ project.preview_width }}" height="{{ project.preview_height }}" />
         </span>
         <span class="project-list__gif" aria-hidden="true">MP4</span>

@@ -87,7 +87,7 @@
     img.loading = "eager";
   }
   function galleryStreamURL(state) {
-    if (state.clips) return state.clips[state.clip];
+    if (state.clips) return state.combined || state.clips[state.clip];
     var link = state.poster.closest(".research-card > a[href]");
     var file = link && link.getAttribute("href");
     return /^\/images\/research\/[\w.-]+\.gif$/i.test(file) ? file.replace(/\.gif$/i, ".seek.mp4") : null;
@@ -163,7 +163,7 @@
     // A failed connection may have returned while this card was folded.
     if (visible && state.retryPending && navigator.onLine !== false) {
       state.retryPending = state.failed = false;
-      startStream(state, state.clips[state.clip]);
+      startStream(state, galleryStreamURL(state));
       return;
     }
     // Keep the same image and source once playback starts so the browser can
@@ -232,8 +232,11 @@
   }
   // Only cards use this rate. The independent reader starts at normal speed.
   function previewRate(poster) {
-    if (poster.closest("#project-fem-neural-operator, #fem-neural-operator-figures")) return 1.8;
-    if (poster.closest("#project-convlstm-battery, #convlstm-battery-figures")) return 1.6;
+    if (location.pathname === "/cv/" || location.pathname === "/cv") {
+      return /(?:_workflow(?:_web)?|_pinn_prediction)\.seek\.mp4$/i.test(poster.dataset.animationSrc) ? 1.8 : 1;
+    }
+    if (poster.closest("#project-fem-neural-operator")) return 1.8;
+    if (poster.closest("#project-convlstm-battery")) return 1.6;
     return 1.5;
   }
   function previewVideo(rate) {
@@ -304,6 +307,7 @@
   // Keep the original link and poster metadata for the full-speed reader.
   function showCardGif(state) {
     state.gifPending = false;
+    state.combined = null; // GIF fallback still uses the original chapters.
     var poster = state.poster;
     var url = state.clips[state.clip].replace(/\.seek\.mp4$/i, ".card.gif");
     if (!poster.dataset.animationPoster) poster.dataset.animationPoster = poster.getAttribute("src");
@@ -343,8 +347,22 @@
   function nextClip(state, video) {
     var index = (state.clip + 1) % state.clips.length;
     video.ontimeupdate = function () {
-      if (state.next || slowConnection() || !visiblePreview(state) ||
-          !(video.duration - video.currentTime < 3 * video.playbackRate)) return;
+      if (limited() || !visiblePreview(state) ||
+          !(video.duration - video.currentTime < 15 * video.playbackRate)) return;
+      // On constrained connections, finish buffering this chapter first.
+      if (slowConnection()) {
+        var ranges = video.buffered;
+        var ready = false;
+        for (var k = 0; ranges && k < ranges.length; k++) {
+          if (ranges.start(k) <= video.currentTime && ranges.end(k) >= video.duration - 0.1) ready = true;
+        }
+        if (!ready) return;
+      }
+      // Resume the same pending chapter after the card returns to the viewport.
+      if (state.next) {
+        if (state.next.preload !== "auto") state.next.preload = "auto";
+        return;
+      }
       var next = state.next = previewVideo(video.defaultPlaybackRate);
       next.preload = "auto";
       next.src = state.clips[index];
@@ -365,7 +383,7 @@
     state.next = null;
     state.motion = video;
     state.stream = state.requested = true;
-    video.loop = !state.clips || state.clips.length === 1;
+    video.loop = !!state.combined || !state.clips || state.clips.length === 1;
     if (!video.loop) nextClip(state, video);
     video.setAttribute("aria-hidden", "true");
     video.onplaying = function () {
@@ -481,6 +499,7 @@
         var rest = (img.dataset.animationNext || "").split(/\s+/).filter(function (url) {
           return /^\/images\/research\/[\w-]+\.seek\.mp4$/i.test(url);
         });
+        state.combined = state.host.dataset && state.host.dataset.combined;
         state.clips = [img.dataset.animationSrc].concat(rest);
         state.clip = 0;
       }

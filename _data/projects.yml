@@ -30,6 +30,7 @@
   title: ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials
   short_title: ConvLSTM
   preview: /images/research/convlstm_concentration_comsol_workflow.seek.mp4
+  preview_combined: /images/research/projects-convlstm.mp4
   preview_seconds: "142.56 142.56"
   preview_next: >-
     /images/research/convlstm_stress_workflow_web.seek.mp4
@@ -53,6 +54,7 @@
   title: Physics-Informed Neural Networks for Shock Capturing
   short_title: PINNs
   preview: /images/research/burgers_standard_pinn_prediction.seek.mp4
+  preview_combined: /images/research/projects-pinn.mp4
   preview_seconds: "73.84 73.84"
   preview_next: >-
     /images/research/burgers_artificial_viscosity_pinn_prediction.seek.mp4

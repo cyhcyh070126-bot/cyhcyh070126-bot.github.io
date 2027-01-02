@@ -144,9 +144,9 @@ function setup(connection, observe = false, animationIndex = -1, videos = [], re
     intersect: (indexes, observer = 0, isIntersecting = true) =>
       observers[observer](indexes.map(i => ({target: observer === 0 ? images[i] : hosts[i], isIntersecting}))) };
 }
-function playlist(project='fem-neural-operator',connection) {
+function playlist(project='fem-neural-operator',connection,combined) {
   const clips=['plate','cylinder','bracket','fiber100'].map(name=>'/images/research/'+name+'_transolver_workflow.seek.mp4');
-  const app=setup(connection,true,3,[],false,true,clips);
+  const app=setup(connection,true,3,[],false,true,clips,(_,host)=>{host.dataset={combined};});
   const poster=app.images[3],host=app.hosts[3];
   host.dataset={clipSeconds:'193 325.6 348.6 336'};
   poster.setAttribute('loading','eager');
@@ -157,7 +157,20 @@ function playlist(project='fem-neural-operator',connection) {
   return {...app,clips,poster,host,first:app.requests[0].img};
 }
 
-test('Projects uses only CV movies, holds the previous frame for a handoff, and wraps in order',()=>{
+test('combined Projects previews use one native looping video at the project rate',()=>{
+  for(const [project,rate] of [['convlstm-battery',1.6],['burgers-pinn',1.5]]){
+    const url='/images/research/projects-'+project+'.mp4';
+    const {first,requests}=playlist(project,undefined,url);
+    first.onplaying();
+    assert.equal(first.src,url);
+    assert.equal(first.playbackRate,rate);
+    assert.equal(first.loop,true);
+    assert.ok(!first.onended);
+    assert.equal(requests.length,1);
+  }
+});
+
+test('Separate chapter mode holds the previous frame for a handoff, and wraps in order',()=>{
   const {clips,first,host,requests}=playlist();
   let video=first;
   for(let i=0;i<4;i++){
@@ -171,7 +184,7 @@ test('Projects uses only CV movies, holds the previous frame for a handoff, and 
     video.currentTime=60;
     video.ontimeupdate();
     assert.equal(requests.length,i+1);
-    video.currentTime=98;
+    video.currentTime=78;
     video.ontimeupdate();
     video.ontimeupdate();
     assert.equal(requests.length,i+2);
@@ -423,18 +436,34 @@ test('blocked autoplay keeps the original link and uses the full image even on a
   assert.equal(app.requests.length, 2);
 });
 
-test('CV rates follow the project, including short field animations', () => {
-  for (const [group, rate] of [['fem-neural-operator', 1.8], ['convlstm-battery', 1.6], ['burgers-pinn', 1.5], ['mechanics-llm', 1.5]]) {
-    const {poster, enter} = galleryStream();
-    const closest = poster.closest.bind(poster);
-    poster.closest = selector => selector.includes('#' + group + '-figures') ? {} : closest(selector);
-    const video = enter();
-    assert.equal(video.defaultPlaybackRate, rate);
-    assert.equal(video.playbackRate, rate);
+test('only the nine CV workflows speed up, including the PINN pair', () => {
+  const cv = fs.readFileSync(path.join(__dirname,'../_pages/cv.md'),'utf8');
+  const clips = [...cv.matchAll(/data-animation-src="([^"]+)"/g)].map(x=>x[1].replace('{{ workflow_animation }}','/images/research/llm_finetuning_workflow.seek.mp4'));
+  assert.equal(clips.length,13);
+  for (const src of clips) {
+    const {poster,enter}=galleryStream(src.replace('.seek.mp4','.gif'));
+    poster.dataset.animationSrc=src;
+    const video=enter();
+    const rate=/\/(battery_|burgers_shock_)/.test(src)?1:1.8;
+    assert.equal(video.defaultPlaybackRate,rate,src);
+    assert.equal(video.playbackRate,rate,src);
   }
 });
 
-test('short CV animations outside a project use 1.5x while unrelated links keep their image', () => {
+test('slow links only preload the next clip after the current tail is buffered',()=>{
+  const {first,requests}=playlist('fem-neural-operator',{downlink:1.5});
+  first.onplaying();
+  first.currentTime=80;
+  first.duration=100;
+  first.buffered={length:1,start:()=>0,end:()=>85};
+  first.ontimeupdate();
+  assert.equal(requests.length,1);
+  first.buffered.end=()=>100;
+  first.ontimeupdate();
+  assert.equal(requests.length,2);
+});
+
+test('short CV animations outside a project use 1x while unrelated links keep their image', () => {
   for (const path of ['/images/research/a.pdf', 'https://example.org/a.gif', '/other/a.gif']) {
     const {enter, poster} = galleryStream(path);
     assert.equal(enter().src, poster.dataset.animationSrc);
@@ -443,8 +472,8 @@ test('short CV animations outside a project use 1.5x while unrelated links keep 
   poster.dataset.animationSrc = '/images/research/battery_concentration.display-motion.webp';
   const video = enter();
   assert.equal(video.src, '/images/research/battery_concentration.seek.mp4');
-  assert.equal(video.defaultPlaybackRate, 1.5);
-  assert.equal(video.playbackRate, 1.5);
+  assert.equal(video.defaultPlaybackRate, 1);
+  assert.equal(video.playbackRate, 1);
 });
 
 test('a decoded preview fades the still once and survives cancellation and re-entry', async () => {
