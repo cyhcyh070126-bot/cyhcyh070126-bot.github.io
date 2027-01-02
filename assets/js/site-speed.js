@@ -56,7 +56,7 @@
   }
   function warmReaderModule(reader, name) {
     var script = new URL("/research-viewer/" + name, reader);
-    var revision = reader.searchParams.get("v");
+    var revision = window.siteAssets?.[name] || reader.searchParams.get("v");
     if (revision) script.searchParams.set("v", revision);
     if (warmed.has(script.href)) return;
     warmed.add(script.href);

@@ -11,10 +11,10 @@
 {% break %}{% endif %}{% endfor %}
 {% endif %}
 {% include site-entry.html %}
-{% if page.cv_page %}<script defer src="{{ '/assets/js/project-figures.js' | relative_url }}?v={{ main_css_version | strip }}"></script>{% endif %}
-{% if page.cv_page or page.projects_page %}<script defer src="{{ '/assets/js/section-images.js' | relative_url }}?v={{ main_css_version | strip }}"{% if page.projects_page %} fetchpriority="high"{% endif %}></script>{% endif %}
-<script defer src="{{ '/assets/js/site-ui.js' | relative_url }}?v={{ main_css_version | strip }}"></script>
-{% if page.cv_page %}<script type="module" src="{{ '/assets/js/research-files.js' | relative_url }}?v={{ main_css_version | strip }}"></script>{% endif %}
+{% if page.cv_page %}<script defer src="{{ '/assets/js/project-figures.js' | relative_url }}?v={{ site.data.asset_versions['project-figures.js'] }}"></script>{% endif %}
+{% if page.cv_page or page.projects_page %}<script defer src="{{ '/assets/js/section-images.js' | relative_url }}?v={{ site.data.asset_versions['section-images.js'] }}"{% if page.projects_page %} fetchpriority="high"{% endif %}></script>{% endif %}
+<script defer src="{{ '/assets/js/site-ui.js' | relative_url }}?v={{ site.data.asset_versions['site-ui.js'] }}"></script>
+{% if page.cv_page %}<script type="module" src="{{ '/assets/js/research-files.js' | relative_url }}?v={{ site.data.asset_versions['research-files.js'] }}"></script>{% endif %}
 {% else %}
 <link rel="stylesheet" href="{{ base_path }}/assets/css/academicons.css"/>
 {% endif %}

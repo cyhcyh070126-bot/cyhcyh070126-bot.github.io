@@ -51,9 +51,13 @@ test('Projects has a page route, navigation entry and optional search entry', ()
   assert.match(read('_layouts/archive.html'), /if page\.projects_page.*projects-page/);
 });
 
-test('Search script, stylesheet and index share the deployment cache version', () => {
-  assert.match(read('_includes/head.html'), /capture main_css_version/);
-  for (const file of ['_includes/scripts.html', '_includes/head/custom.html', '_includes/command-palette.html']) {
-    assert.match(read(file), /\?v=\{\{ main_css_version \| strip \}\}/, file);
+test('Version scripts and style independently of search metadata', () => {
+  assert.match(read('_includes/command-palette.html'), /main_css_version/);
+  assert.match(read('_includes/head.html'), /asset_versions\['main.css'\]/);
+  for (const file of ['_includes/scripts.html', '_includes/head/custom.html', 'research-viewer/index.html']) {
+    assert.match(read(file), /site.data.asset_versions/, file);
+    assert.doesNotMatch(read(file), /\.js\b[^"\n]*\?v=\{\{ (main_css_version|site.github.build_revision)/,file);
   }
+  assert.deepEqual(JSON.parse(read('_data/asset_versions.json')),require('../scripts/asset-versions.cjs')(),
+    'Regenerate after asset edits with node scripts/asset-versions.cjs');
 });

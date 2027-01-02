@@ -3,9 +3,10 @@ layout: null
 ---
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Research PDF</title>
+{% include asset-versions.html %}
 {% include viewer-zoom-guard.html %}
 <link rel="icon" href="/images/favicon.svg">
-<link rel="modulepreload" href="figure-copy.js?v={{ site.github.build_revision }}" fetchpriority="low">
+<link rel="modulepreload" href="figure-copy.js?v={{ site.data.asset_versions['figure-copy.js'] }}" fetchpriority="low">
 {% include theme-preference.html viewer=true %}
 <style>
 html,body{margin:0;width:100%;height:100%;background:var(--viewer-page);color:var(--viewer-text);font-family:Arial,sans-serif}
@@ -226,7 +227,7 @@ if(readerMovie&&!readerParams.has('document')){
   preloadMetadata('/search-index.json?v={{ site.github.build_revision }}');
   var collector=document.createElement('link');
   collector.rel='modulepreload';
-  collector.href='/assets/js/research-files.js?v={{ site.github.build_revision }}';
+  collector.href='/assets/js/research-files.js?v={{ site.data.asset_versions["research-files.js"] }}';
   document.head.appendChild(collector);
  }
 }
@@ -245,12 +246,12 @@ if(readerMovie){
 if (/\.(?:gif|seek\.mp4)$/i.test(readerParams.get('file') || '')) {
  const hint=document.createElement('link');
  hint.rel='modulepreload';
- hint.href='motion.js?v={{ site.github.build_revision }}';
+ hint.href='motion.js?v={{ site.data.asset_versions["motion.js"] }}';
  document.head.appendChild(hint);
   if(window.MediaSource){
    const stream=document.createElement('link');
    stream.rel='modulepreload';
-   stream.href='segments.js?v={{ site.github.build_revision }}';
+   stream.href='segments.js?v={{ site.data.asset_versions["segments.js"] }}';
    document.head.appendChild(stream);
   }
 }
@@ -272,4 +273,4 @@ document.addEventListener('keydown',function(event){
  event.preventDefault();window.close();
  setTimeout(function(){location.replace(document.body.dataset.returnUrl||'/cv/');},100);
 });
-</script><script type="module" src="reader.js?v={{ site.github.build_revision }}"></script></body></html>
+</script><script type="module" src="reader.js?v={{ site.data.asset_versions['reader.js'] }}"></script></body></html>

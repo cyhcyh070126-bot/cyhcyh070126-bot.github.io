@@ -1,8 +1,8 @@
 {% unless page.home_page or page.cv_page or page.projects_page %}
-<script type="module" src="{{ base_path }}/assets/js/main.min.js?v={{ main_css_version | strip }}"></script>
-<script defer src="{{ '/assets/js/site-speed.js' | relative_url }}?v={{ main_css_version | strip }}"></script>
-<script defer src="{{ '/assets/js/command-palette.js' | relative_url }}?v={{ main_css_version | strip }}"></script>
-<script defer src="{{ '/assets/js/page-navigation.js' | relative_url }}?v={{ main_css_version | strip }}"></script>
+<script type="module" src="{{ base_path }}/assets/js/main.min.js?v={{ site.data.asset_versions['main.min.js'] }}"></script>
+<script defer src="{{ '/assets/js/site-speed.js' | relative_url }}?v={{ site.data.asset_versions['site-speed.js'] }}"></script>
+<script defer src="{{ '/assets/js/command-palette.js' | relative_url }}?v={{ site.data.asset_versions['command-palette.js'] }}"></script>
+<script defer src="{{ '/assets/js/page-navigation.js' | relative_url }}?v={{ site.data.asset_versions['page-navigation.js'] }}"></script>
 {% endunless %}
 
 {% include analytics.html %}

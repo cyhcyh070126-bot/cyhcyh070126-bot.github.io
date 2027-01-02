@@ -1,4 +1,4 @@
-const buildVersion=new URL(import.meta.url).searchParams.get('v');
+const buildVersion=window.siteRevision||new URL(import.meta.url).searchParams.get('v');
 
 const container = document.getElementById('document-container');
 const imageContainer = document.getElementById('image-container');
@@ -18,10 +18,14 @@ const message = document.getElementById('loading');
 const params = new URLSearchParams(location.search);
 const galleryVersion=buildVersion||params.get('v')||'';
 const galleryVersionQuery=galleryVersion?'?v='+encodeURIComponent(galleryVersion):'';
+function moduleQuery(name){
+ const hash=window.siteAssets?.[name];
+ return hash?'?v='+hash:galleryVersionQuery;
+}
 async function loadMotion(){
  const [controls,stream]=await Promise.all([
-  import('./motion.js'+galleryVersionQuery),
-  window.MediaSource?import('./segments.js'+galleryVersionQuery).catch(()=>null):null
+  import('./motion.js'+moduleQuery('motion.js')),
+  window.MediaSource?import('./segments.js'+moduleQuery('segments.js')).catch(()=>null):null
  ]);
  return {attachMotion:controls.attachMotion,startStream:stream?.startStream};
 }
@@ -48,7 +52,7 @@ let pdfFitScale=null,pdfPan=null,pdfOpeningScale=null;
 // Clipboard support is optional. A delayed or unavailable menu must never
 // prevent a visitor from opening a video, image or PDF.
 let figureCopy;
-import('./figure-copy.js'+galleryVersionQuery).then(({createFigureCopyMenu})=>{
+import('./figure-copy.js'+moduleQuery('figure-copy.js')).then(({createFigureCopyMenu})=>{
  figureCopy=createFigureCopyMenu({container,imageContainer,getState:()=>({
   entry:items[index],revision,pdfDocument:viewer?.pdfDocument,image:readyImage(),
   ready:document.body.dataset.ready==='true',documentMode:!!documentEntry
@@ -518,7 +522,7 @@ function readContext(){
 }
 const contextItems=documentEntry?[documentEntry]:readContext();
 const indexRequest=contextItems?null:fetch('/search-index.json'+galleryVersionQuery);
-const collectorRequest=contextItems?null:import('/assets/js/research-files.js'+galleryVersionQuery);
+const collectorRequest=contextItems?null:import('/assets/js/research-files.js'+moduleQuery('research-files.js'));
 // Direct animation links can fetch the small controls module alongside the gallery
 // index. Leave the video request to show() after the file has been matched.
 if(!contextItems&&motionControls&&/\.(?:gif|seek\.mp4)$/i.test(params.get('file')||''))loadMotion().catch(()=>{});

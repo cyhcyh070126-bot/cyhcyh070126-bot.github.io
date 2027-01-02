@@ -21,7 +21,7 @@ function joinChapters(a,b){
 export function startStream(movie,url,indexUrl,onFallback,onBuffered,card=false,pair=null){
  let recent;
  try{recent=JSON.parse(sessionStorage.getItem('played:'+url));}catch{}
- if(!recent||!(Date.now()-recent.at<300000))recent=null;
+ if(!recent||!(recent.at<=Date.now()&&Date.now()-recent.at<600000))recent=null;
  const chapter=recent?.combined && chapters[url.split('/').pop().replace(/\.seek\.mp4$/,'')];
  const shared=chapter && recent.combined==='/images/research/projects-'+chapter[0]+'.mp4';
  const media=shared?recent.combined:url;

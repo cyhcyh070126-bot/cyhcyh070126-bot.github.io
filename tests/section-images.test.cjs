@@ -964,3 +964,23 @@ test('explicit figure navigation reveals the fold before preparing images; hover
   app.window.sitePrepareSection('#second',true);assert.equal(calls,1);
   assert.ok(app.images.slice(3).every(img=>img.loading==='eager'));
 });
+
+test('FEM lead uses wall time and protects the active buffer',()=>{
+ for (const [downlink,lead] of [[12,8],[6,15],[2,24]]) {
+  const {first,requests}=playlist('fem-neural-operator',{downlink});
+  first.onplaying();
+  first.duration=100;
+  first.buffered={length:1,start:()=>0,end:()=>100};
+  first.currentTime=100-(lead+1)*1.8;
+  first.ontimeupdate();
+  assert.equal(requests.length,1);
+  first.currentTime=100-(lead-1)*1.8;
+  first.buffered.end=()=>first.currentTime+2;
+  first.ontimeupdate();
+  assert.equal(requests.length,1);
+  first.buffered.end=()=>100;
+  first.ontimeupdate();
+  first.ontimeupdate();
+  assert.equal(requests.length,2);
+ }
+});

@@ -15,7 +15,7 @@
   if (!images.length) return;
   var animatedPreviews = images.filter(function (img) { return img.dataset.animationSrc; });
   var previewStates = new Map();
-  var scriptQuery = document.currentScript?.src.split("?")[1] || "";
+  var scriptQuery = window.siteAssets?.["segments.js"] ? "v=" + window.siteAssets["segments.js"] : document.currentScript?.src.split("?")[1] || "";
   var preloading = false;
   // Opening a CV group can trigger several screens of native lazy loads.
   // Keep its inline thumbnails until the pictures approach the viewport.
@@ -348,17 +348,24 @@
   function nextClip(state, video) {
     var index = (state.clip + 1) % state.clips.length;
     video.ontimeupdate = function () {
-      if (limited() || !visiblePreview(state) ||
-          !(video.duration - video.currentTime < 15 * video.playbackRate)) return;
-      // On constrained connections, finish buffering this chapter first.
-      if (slowConnection()) {
-        var ranges = video.buffered;
-        var ready = false;
-        for (var k = 0; ranges && k < ranges.length; k++) {
-          if (ranges.start(k) <= video.currentTime && ranges.end(k) >= video.duration - 0.1) ready = true;
+      if (limited() || !visiblePreview(state) || !Number.isFinite(video.duration)) return;
+      var ranges = video.buffered, end = video.currentTime;
+      for (var k = 0; ranges && k < ranges.length; k++) {
+        if (ranges.start(k) <= video.currentTime && ranges.end(k) >= video.currentTime) {
+          end = ranges.end(k);
+          break;
         }
-        if (!ready) return;
       }
+      var remaining = (video.duration - video.currentTime) / video.playbackRate;
+      var ahead = (end - video.currentTime) / video.playbackRate;
+      var complete = end >= video.duration - 0.1;
+      // Wall-clock seconds at the card's actual rate. A weak link gets a
+      // longer runway only once this chapter is safe. Unknown links keep
+      // the original lead unless buffering is falling behind.
+      var slow = slowConnection();
+      var lead = slow ? 24 : connection && connection.downlink >= 10 ? 8 : 15;
+      if (ranges && !complete && (slow || ahead < Math.min(5, remaining))) return;
+      if (remaining > lead) return;
       // Resume the same pending chapter after the card returns to the viewport.
       if (state.next) {
         if (state.next.preload !== "auto") state.next.preload = "auto";
@@ -396,7 +403,7 @@
     var reuse = state.clips.some(function (clip) {
       var recent;
       try { recent = JSON.parse(sessionStorage.getItem("played:" + clip)); } catch (_) {}
-      return recent && Date.now() - recent.at < 300000 && !!recent.combined !== !!state.combined;
+      return recent && recent.at <= Date.now() && Date.now() - recent.at < 600000 && !!recent.combined !== !!state.combined;
     });
     if (!reuse) return false;
     var index = state.clips.map(function (clip) {

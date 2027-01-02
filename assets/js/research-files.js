@@ -35,7 +35,7 @@ if (Object.keys(groups).length) {
   const entries = new Map();
   Object.entries(groups).forEach(([project, figures]) => figures.forEach(entry => entries.set(entry.link, {...entry, project})));
   const script = Array.from(document.scripts).find(s => s.src.includes('/assets/js/research-files.js'));
-  const version = script && new URL(script.src).searchParams.get('v');
+  const version = window.siteRevision || (script && new URL(script.src).searchParams.get('v'));
   function readerUrl(entry) {
     const url = new URL('/research-viewer/', location.origin);
     url.searchParams.set('project', entry.project);
