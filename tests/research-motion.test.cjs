@@ -4,6 +4,53 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../research-viewer/motion.js'),'utf8')
  .replace('export function','function');
 
+test('CV clips share a continuous Projects timeline without crossing file boundaries',()=>{
+ const code=fs.readFileSync(path.join(__dirname,'../research-viewer/segments.js'),'utf8');
+ const {joinChapters,chapters}=vm.runInNewContext(code.replace('export function','function')+';({joinChapters,chapters})');
+ for(const group of ['convlstm','pinn']){
+  const [a,b]=Object.keys(chapters).filter(k=>chapters[k][0]===group)
+   .map(k=>require('../assets/seek-previews/'+k+'.json'));
+  const config=clip=>{
+   const init=Buffer.from(clip.init,'base64'),i=init.indexOf('avcC');
+   assert.ok(i>3);
+   return init.subarray(i-4,i-4+init.readUInt32BE(i-4));
+  };
+  assert.deepEqual(config(a),config(b));
+  const joined=joinChapters(a,b);
+  assert.equal(joined.duration,a.duration+b.duration);
+  assert.equal(joined.segments[joined.split][1],a.end);
+  assert.equal(joined.end-joined.delta,b.end);
+  for(const [i,[time,offset,header]] of b.segments.entries()){
+   const [t,o,h]=joined.segments[joined.split+i];
+   assert.equal(t,time+a.duration);
+   assert.equal(o-joined.delta,offset);
+   assert.equal(h,header);
+  }
+ }
+});
+
+test('combined card offsets point to every original encoded byte, including the second chapter',()=>{
+ const code=fs.readFileSync(path.join(__dirname,'../research-viewer/segments.js'),'utf8');
+ const chapters=vm.runInNewContext(code.replace('export function','function')+';chapters');
+ const root=path.join(__dirname,'..'),dir=path.join(root,'images/research');
+ const a=Buffer.alloc(256*1024),b=Buffer.alloc(a.length);
+ assert.equal(Object.keys(chapters).length,4);
+ for(const [name,[collection,shift,size]] of Object.entries(chapters)){
+  const index=JSON.parse(fs.readFileSync(path.join(root,'assets/seek-previews',name+'.json'),'utf8'));
+  const joined=fs.openSync(path.join(dir,'projects-'+collection+'.mp4'),'r');
+  const single=fs.openSync(path.join(dir,name+'.seek.mp4'),'r');
+  try{
+   assert.equal(fs.fstatSync(joined).size,size);
+   for(let i=index.segments[0][1];i<index.end;i+=a.length){
+    const n=Math.min(a.length,index.end-i);
+    assert.equal(fs.readSync(single,a,0,n,i),n);
+    assert.equal(fs.readSync(joined,b,0,n,i+shift),n);
+    assert.ok(a.subarray(0,n).equals(b.subarray(0,n)),name+' offset '+i);
+   }
+  }finally{fs.closeSync(joined);fs.closeSync(single);}
+ }
+});
+
 function setup(){
  const nodes=new Map(),timers=new Map(),seeks=[],notices=[];
  function node(){

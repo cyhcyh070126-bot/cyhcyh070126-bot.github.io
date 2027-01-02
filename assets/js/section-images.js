@@ -15,6 +15,7 @@
   if (!images.length) return;
   var animatedPreviews = images.filter(function (img) { return img.dataset.animationSrc; });
   var previewStates = new Map();
+  var scriptQuery = document.currentScript?.src.split("?")[1] || "";
   var preloading = false;
   // Opening a CV group can trigger several screens of native lazy loads.
   // Keep its inline thumbnails until the pictures approach the viewport.
@@ -274,7 +275,7 @@
     if (navigation && /^(h2|h3)/.test(navigation.nextHopProtocol)) return;
     var transfers = 0, idle;
     previewStates.forEach(function (state) {
-      if (state === current || !state.stream || state.parked) return;
+      if (state === current || !state.stream || state.parked || state.shared) return;
       var ranges=state.motion.buffered;
       // NETWORK_IDLE can still hold a suspended HTTP/1 response open.
       if (ranges?.length === 1 && ranges.start(0) === 0 &&
@@ -375,6 +376,54 @@
       startStream(state, state.clips[index], state.next);
     };
   }
+  // Only keep a short-lived hint in the tab. The browser owns all video bytes.
+  function rememberPlayback(state, video, source) {
+    var last = -1;
+    function remember() {
+      var chapter = state.combined && video.currentTime >= parseFloat(state.host.dataset.clipSeconds) ? 1 : 0;
+      if (chapter === last) return;
+      last = chapter;
+      var key = state.combined ? state.clips[chapter] : source;
+      try {
+        sessionStorage.setItem("played:" + key, JSON.stringify({at: Date.now(), combined: state.shared ? undefined : state.combined}));
+      } catch (_) {}
+    }
+    remember();
+    if (state.combined) video.ontimeupdate = remember;
+  }
+  function reuseChapter(state, video, source) {
+    if (!window.MediaSource || !state.clips || state.clips.length !== (state.combined ? 2 : 1)) return false;
+    var reuse = state.clips.some(function (clip) {
+      var recent;
+      try { recent = JSON.parse(sessionStorage.getItem("played:" + clip)); } catch (_) {}
+      return recent && Date.now() - recent.at < 300000 && !!recent.combined !== !!state.combined;
+    });
+    if (!reuse) return false;
+    var index = state.clips.map(function (clip) {
+      return clip.replace("/images/research/", "/assets/seek-previews/").replace(/\.seek\.mp4$/, ".json");
+    });
+    function native() {
+      if (state.motion !== video) return;
+      state.shared = null;
+      var at = video.currentTime;
+      video.onloadedmetadata = function () {
+        if (at > 0 && at < video.duration) video.currentTime = at;
+        if (state.playing) rememberPlayback(state, video, source);
+      };
+      video.src = source;
+      if (visiblePreview(state)) resumeStream(state, video);
+    }
+    state.shared = true;
+    import("/research-viewer/segments.js?" + scriptQuery).then(function (module) {
+      if (state.motion !== video) return;
+      video.onloadedmetadata = function () {
+        if (visiblePreview(state)) resumeStream(state, video);
+      };
+      state.shared = module.startStream(video, source, index[0], native, null, true,
+        state.combined ? {urls: state.clips, second: index[1]} : null);
+    }).catch(native);
+    return true;
+  }
   function startStream(state, source, next) {
     var poster = state.poster;
     reserveConnection(state);
@@ -389,6 +438,7 @@
     video.onplaying = function () {
       if (state.motion !== video) return;
       video.onplaying = null;
+      if (!state.shared || state.combined) rememberPlayback(state, video, source);
       state.blocked = false;
       if (poster.dataset.animationPoster) poster.src = poster.dataset.animationPoster;
       if (state.shown) releaseVideo(state.shown);
@@ -405,6 +455,7 @@
     };
     video.onerror = function () {
       if (state.motion !== video) return;
+      if (state.shared?.fallback) return state.shared.fallback();
       if (state.clips) {
         state.retryTime = video.currentTime || state.retryTime || 0;
         state.decodeError = state.blocked || video.error?.code === 3;
@@ -431,6 +482,7 @@
         preloadNearby();
       } else updateAnimation(state);
     };
+    if (!video.src && reuseChapter(state, video, source)) return;
     if (!video.src) {
       // play() starts the download. A blocked autoplay need not fetch metadata.
       video.preload = "none";

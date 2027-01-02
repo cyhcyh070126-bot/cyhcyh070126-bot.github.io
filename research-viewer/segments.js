@@ -1,7 +1,31 @@
 // Keep decoded ranges in one MediaSource for the lifetime of the open figure.
 // An unresponsive HTTP request can then be cancelled without resetting the
 // video element (which also throws away previously buffered ranges).
-export function startStream(movie,url,indexUrl,onFallback,onBuffered){
+// The combined cards are stream copies. Only the MP4 headers differ.
+// [file, shift from standalone byte offsets, total file size], checked by tests.
+const chapters={
+ 'convlstm_concentration_comsol_workflow':['convlstm',77960,71296770],
+ 'convlstm_stress_workflow_web':['convlstm',32114119,71296770],
+ 'burgers_standard_pinn_prediction':['pinn',40440,31037694],
+ 'burgers_artificial_viscosity_pinn_prediction':['pinn',15337901,31037694]
+};
+// A continuous timeline over two original files. Never issue a byte range
+// across the seam. The second file's decode timestamps restart at zero.
+function joinChapters(a,b){
+ if(a.mime!==b.mime||b.segments[0][0]!==0)throw new Error('Incompatible chapters');
+ const delta=a.end-b.segments[0][1];
+ return {...a,duration:a.duration+b.duration,opening:0,end:b.end+delta,
+  split:a.segments.length,delta,secondSize:b.size,secondTime:a.duration,
+  segments:a.segments.concat(b.segments.map(([t,o,h])=>[t+a.duration,o+delta,h]))};
+}
+export function startStream(movie,url,indexUrl,onFallback,onBuffered,card=false,pair=null){
+ let recent;
+ try{recent=JSON.parse(sessionStorage.getItem('played:'+url));}catch{}
+ if(!recent||!(Date.now()-recent.at<300000))recent=null;
+ const chapter=recent?.combined && chapters[url.split('/').pop().replace(/\.seek\.mp4$/,'')];
+ const shared=chapter && recent.combined==='/images/research/projects-'+chapter[0]+'.mp4';
+ const media=shared?recent.combined:url;
+ const shift=shared?chapter[1]:0;
  const source=new MediaSource(),lifetime=new AbortController();
  const {signal}=lifetime;
  const objectUrl=URL.createObjectURL(source);
@@ -55,6 +79,10 @@ export function startStream(movie,url,indexUrl,onFallback,onBuffered){
   // A cancelled request may have submitted its last fragment already.
   while(active===job&&track.updating)await update();
   if(active!==job)return;
+  if(pair){
+   const base=job.next>=index.split?index.secondTime:0;
+   if(track.timestampOffset!==base)track.timestampOffset=base;
+  }
   try{await update(()=>track.appendBuffer(data));}
   catch(e){
    if(active!==job||e.name!=='QuotaExceededError')throw e;
@@ -79,10 +107,13 @@ export function startStream(movie,url,indexUrl,onFallback,onBuffered){
    }
    return;
   }
-  const start=offset(job.next),end=offset(last)-1;
+  const second=pair&&job.next>=index.split;
+  const adjust=second?-index.delta:shift;
+  const start=offset(job.next)+adjust,end=offset(last)+adjust-1;
+  const size=second?index.secondSize:shared?chapter[2]:index.size;
   const response=job.opening?await fetch(indexUrl.replace(/\.json(?=\?|$)/,'.m4s'),{
    signal:job.controller.signal,priority:'high'
-  }):await fetch(url,{
+  }):await fetch(pair?pair.urls[second?1:0]:media,{
    headers:{Range:'bytes='+start+'-'+end},signal:job.controller.signal,
    priority:job.urgent?'high':'auto'
   });
@@ -90,7 +121,7 @@ export function startStream(movie,url,indexUrl,onFallback,onBuffered){
   if(job.opening){
    if(!response.ok)throw new Error('Unavailable opening');
   }else if(response.status!==206||
-           response.headers.get('content-range')!=='bytes '+start+'-'+end+'/'+index.size){
+           response.headers.get('content-range')!=='bytes '+start+'-'+end+'/'+size){
    fallback();return;
   }
   const reader=response.body.getReader();
@@ -114,7 +145,7 @@ export function startStream(movie,url,indexUrl,onFallback,onBuffered){
     fragment.set(value.subarray(cursor,cursor+count),used);
     used+=count;cursor+=count;
     if(used===fragment.length){
-     saved.set(job.next,new Blob([fragment]));
+     if(!card)saved.set(job.next,new Blob([fragment]));
      await append(job,fragment);
      fragment=null;
     }
@@ -149,7 +180,7 @@ export function startStream(movie,url,indexUrl,onFallback,onBuffered){
   const urgent=i===target,local=saved.has(i);
   const budget=urgent?320*1024:3*1024*1024;
   let last=i+1;
-  while(last<count&&time(last)<time(i)+32&&!buffered(last)&&
+  while(last<count&&last!==index.split&&time(last)<time(i)+32&&!buffered(last)&&
         saved.has(last)===local&&(local||offset(last+1)-offset(i)<=budget))last++;
   const useOpening=i===0&&opening>0;
   if(useOpening){
@@ -177,13 +208,18 @@ export function startStream(movie,url,indexUrl,onFallback,onBuffered){
    if(error.name==='QuotaExceededError'||error.name==='InvalidStateError'||movie.readyState<2)fallback();
   });
  }
- async function open(){
-  const response=await fetch(indexUrl,{signal});
+ async function loadIndex(path){
+  const response=await fetch(path,{signal});
   if(!response.ok)throw new Error('Missing movie index');
-  index=await response.json();
+  return response.json();
+ }
+ async function open(){
+  index=pair?joinChapters(...await Promise.all([loadIndex(indexUrl),loadIndex(pair.second)])):await loadIndex(indexUrl);
   if(signal.aborted)return;
   if(!MediaSource.isTypeSupported(index.mime))return fallback();
-  opening=index.opening;
+  // A recent preview already requested the opening bytes of the MP4.
+  // Keep the standalone fast-start fragment for cold visits.
+  opening=recent?0:index.opening;
   const opened=new Promise(resolve=>source.addEventListener('sourceopen',resolve,{once:true,signal}));
   movie.src=objectUrl;
   await opened;
