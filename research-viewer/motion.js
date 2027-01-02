@@ -285,7 +285,9 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
  slider.style.setProperty('--progress','0%');
  slider.style.setProperty('--buffered','none');
  slider.removeAttribute('aria-valuetext');
- speed.value='1';
+ const workflow=/(?:_workflow(?:_web)?|_pinn_prediction)\.(?:gif|seek\.mp4)$/i.test(entry.file);
+ speed.value=workflow?'1.5':'1';
+ movie.defaultPlaybackRate=movie.playbackRate=Number(speed.value);
  total.textContent='Loading…';
  elapsed.textContent='0:00';
  for(const button of [back,forward])button.querySelector('text').textContent='';
@@ -329,10 +331,10 @@ export function attachMotion({entry,controls,container,reveal,fallback,playbackS
   if(!ready||movie.seeking||(movie.readyState<3&&intendedPlay))watchProgress();
  },{signal});
  movie.addEventListener('loadedmetadata',()=>{
+  movie.playbackRate=Number(speed.value);
   if(retryAt===null)return;
   const t=retryAt;
   retryAt=null;
-  movie.playbackRate=Number(speed.value);
   if(t>0)movie.currentTime=clamp(t);
  },{signal});
  movie.addEventListener('click',togglePlay,{signal});

@@ -51,7 +51,7 @@ test('combined card offsets point to every original encoded byte, including the 
  }
 });
 
-function setup(){
+function setup(file='/images/research/test.gif'){
  const nodes=new Map(),timers=new Map(),seeks=[],notices=[];
  function node(){
   return Object.assign(new EventTarget(),{
@@ -74,7 +74,7 @@ function setup(){
   document,window,AbortController,cancelAnimationFrame(){},requestAnimationFrame(){},performance,
   setTimeout(fn,ms){timers.set(fn,ms);return fn;},clearTimeout:fn=>timers.delete(fn)
  });
- const stop=attach({entry:{file:'/images/research/test.gif'},container:Object.assign(node(),{parentElement:node()}),controls,
+ const stop=attach({entry:{file},container:Object.assign(node(),{parentElement:node()}),controls,
   playbackStatus:(...args)=>notices.push(args),reveal:v=>reveals.push(v),fallback:()=>fallbacks.push(true)});
  const seek=nodes.get('#motion-seek'),toggle=nodes.get('#motion-toggle'),hint=nodes.get('#motion-hint');
  const tick=delay=>{for(const [fn,ms] of timers)if(ms<=delay){timers.delete(fn);fn();}};
@@ -83,6 +83,24 @@ function setup(){
  return {window,movie,stop,seek,toggle,hint,tick,drag,move,seeks,notices,fallbacks,reveals,controls};
 }
 
+test('the reader starts nine workflows at 1.5x and four results at 1x, respecting manual changes',()=>{
+ const files=fs.readdirSync(path.join(__dirname,'../images/research')).filter(f=>f.endsWith('.seek.mp4'));
+ assert.equal(files.length,13);
+ let workflows=0;
+ for(const file of files){
+  const app=setup('/images/research/'+file),speed=app.controls.querySelector('#motion-speed');
+  const rate=/^(battery_|burgers_shock_)/.test(file)?1:1.5;
+  if(rate===1.5)workflows++;
+  app.movie.fire('loadedmetadata');app.movie.fire('canplay');
+  assert.equal(speed.value,String(rate),file);
+  assert.equal(app.movie.defaultPlaybackRate,rate,file);
+  assert.equal(app.movie.playbackRate,rate,file);
+  speed.value='1';speed.fire('change');app.movie.fire('loadedmetadata');
+  assert.equal(app.movie.playbackRate,1);
+  app.stop();
+ }
+ assert.equal(workflows,9);
+});
 test('long drags update the displayed time without opening a range on every move',()=>{
  const app=setup();
  app.movie.fire('canplay');
