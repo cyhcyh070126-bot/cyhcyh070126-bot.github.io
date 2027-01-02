@@ -158,7 +158,7 @@ function playlist(project='fem-neural-operator',connection,combined) {
 }
 
 test('combined Projects previews use one native looping video at the project rate',()=>{
-  for(const [project,rate] of [['convlstm-battery',1.6],['burgers-pinn',1.5]]){
+  for(const [project,rate] of [['convlstm-battery',2],['burgers-pinn',2]]){
     const url='/images/research/projects-'+project+'.mp4';
     const {first,requests}=playlist(project,undefined,url);
     first.onplaying();
@@ -176,7 +176,7 @@ test('Separate chapter mode holds the previous frame for a handoff, and wraps in
   for(let i=0;i<4;i++){
     assert.equal(requests.length,i+1);
     assert.equal(video.src,clips[i]);
-    assert.equal(video.defaultPlaybackRate,1.8);
+    assert.equal(video.defaultPlaybackRate,2);
     assert.ok(video.muted && video.playsInline && !video.loop);
     video.onplaying();
     assert.equal(host.overlay,video);
@@ -202,7 +202,7 @@ test('Separate chapter mode holds the previous frame for a handoff, and wraps in
 test('a battery playlist resumes in place and data saver defers the next file',()=>{
   const {intersect,first,requests,clips}=playlist('convlstm-battery',{saveData:true});
   first.onplaying();
-  assert.equal(first.playbackRate,1.6);
+  assert.equal(first.playbackRate,2);
   first.duration=100;
   first.currentTime=99;
   first.ontimeupdate();
@@ -246,7 +246,7 @@ test('a failed card retries the same chapter once, only when visible, and keeps 
   assert.equal(requests[3].src,'/preview-poster.webp');
   events.online();
   assert.equal(requests[4].src,requests[0].src);
-  assert.equal(requests[4].img.playbackRate,1.8);
+  assert.equal(requests[4].img.playbackRate,2);
   events.online();
   assert.equal(requests.length,5);
 });
@@ -268,7 +268,7 @@ test('blocked autoplay uses the matching timed GIF and defers the next chapter o
   assert.ok(first.released);
   poster.finish();
   intersect([3],1,false);
-  run(Math.round(193000/1.8));
+  run(Math.round(193000/2));
   assert.equal(requests.length,2);
   intersect([3],1);
   assert.equal(requests[2].src,clips[1]);
@@ -444,7 +444,7 @@ test('only the nine CV workflows speed up, including the PINN pair', () => {
     const {poster,enter}=galleryStream(src.replace('.seek.mp4','.gif'));
     poster.dataset.animationSrc=src;
     const video=enter();
-    const rate=/\/(battery_|burgers_shock_)/.test(src)?1:1.8;
+    const rate=/\/(battery_|burgers_shock_)/.test(src)?1:2;
     assert.equal(video.defaultPlaybackRate,rate,src);
     assert.equal(video.playbackRate,rate,src);
   }
@@ -971,10 +971,10 @@ test('FEM lead uses wall time and protects the active buffer',()=>{
   first.onplaying();
   first.duration=100;
   first.buffered={length:1,start:()=>0,end:()=>100};
-  first.currentTime=100-(lead+1)*1.8;
+  first.currentTime=100-(lead+1)*2;
   first.ontimeupdate();
   assert.equal(requests.length,1);
-  first.currentTime=100-(lead-1)*1.8;
+  first.currentTime=100-(lead-1)*2;
   first.buffered.end=()=>first.currentTime+2;
   first.ontimeupdate();
   assert.equal(requests.length,1);

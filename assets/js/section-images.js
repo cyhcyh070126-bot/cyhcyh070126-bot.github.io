@@ -233,12 +233,7 @@
   }
   // Only cards use this rate. The independent reader starts at normal speed.
   function previewRate(poster) {
-    if (location.pathname === "/cv/" || location.pathname === "/cv") {
-      return /(?:_workflow(?:_web)?|_pinn_prediction)\.seek\.mp4$/i.test(poster.dataset.animationSrc) ? 1.8 : 1;
-    }
-    if (poster.closest("#project-fem-neural-operator")) return 1.8;
-    if (poster.closest("#project-convlstm-battery")) return 1.6;
-    return 1.5;
+    return /(?:_workflow(?:_web)?|_pinn_prediction)\.seek\.mp4$/i.test(poster.dataset.animationSrc) ? 2 : 1;
   }
   function previewVideo(rate) {
     var video = document.createElement("video");

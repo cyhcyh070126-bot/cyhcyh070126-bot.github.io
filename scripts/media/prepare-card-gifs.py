@@ -14,19 +14,20 @@ MEDIA = ROOT / "images/research"
 
 
 def settings(name):
-    # Preview speeds follow previewRate in section-images.js.
+    # Keep the existing source frame sampling when speeding up workflows.
+    # GIF delays are in centiseconds, so the output cadence can be fractional.
     if name.startswith(("plate_", "cylinder_", "bracket_", "fiber100_")):
-        return 720, 20, 1.8
+        return 720, 40 / 1.8, 2
     if name.startswith("battery_"):
         return 640, 16, 1.6  # keep every frame of the 10 Hz field data
     if name.startswith("convlstm_"):
-        return 720, 20, 1.6
+        return 720, 40 / 1.6, 2
     if name.startswith("burgers_shock_"):
         return 640, 20, 1.5
     if name.startswith("burgers_"):
-        return 720, 20, 1.5
+        return 720, 40 / 1.5, 2
     if name.startswith("llm_"):
-        return 800, 20, 1.5
+        return 800, 40 / 1.5, 2
     raise ValueError("No card rate for " + name)
 
 
@@ -69,6 +70,10 @@ def encode(ffmpeg, src, duration, width, fps, speed):
     delays = list(frame_delays(data))
     if abs(len(delays) - duration * fps / speed) > 1:
         raise ValueError(f"Unexpected frame count for {src}")
+    return retime(data, delays, duration, speed)
+
+
+def retime(data, delays, duration, speed):
     # GIF stores centiseconds. Round absolute endpoints to prevent clock drift.
     end = round(duration * 100 / speed)
     previous = 0
@@ -99,7 +104,7 @@ def main():
         delays = [struct.unpack_from("<H", data, i)[0] for i in frame_delays(data)]
         w, h = struct.unpack_from("<HH", data, 6)
         if (w != width or sum(delays) != round(duration * 100 / speed) or
-                min(delays) < 4 or abs(len(delays) - duration * fps / speed) > 1):
+                min(delays) < int(100 / fps) or abs(len(delays) - duration * fps / speed) > 1):
             raise ValueError("Incorrect preview timing or dimensions: " + name)
         if not args.check:
             target.write_bytes(data)

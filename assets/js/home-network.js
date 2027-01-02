@@ -136,7 +136,7 @@
     const lightTheme = document.documentElement.dataset?.theme !== 'dark';
     // Keep the gold network faint beneath text, especially where links overlap.
     // Dark mode also applies the canvas opacity from the site stylesheet.
-    const intensity = lightTheme ? 0.91 : 0.8;
+    const intensity = lightTheme ? 1.06 : 0.92;
     const spacing = Math.sqrt(width * height / points.length);
     const reach = Math.min(225, Math.max(125, spacing * 1.65));
     const clearance = Math.min(115, spacing * 0.7);
