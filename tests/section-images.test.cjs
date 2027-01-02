@@ -553,6 +553,29 @@ test('a folded CV picture retains its original link and restores the exact respo
   assert.equal(sources[3].srcset,thumb);
 });
 
+test('idle pictures warm two at a time, skipping closed groups and preserving the full source',()=>{
+  const sources=[];
+  const app=setup({downlink:10},true,-1,[],false,false,[],(img,host)=>{
+    host.closed=true;
+    host.tagName='PICTURE';
+    img.style.backgroundImage='url("data:image/webp;base64,QUJD")';
+    const source={srcset:'/full-'+img.index+'.webp 1280w'};
+    sources.push(source);
+    host.querySelector=()=>source;
+  });
+  app.hosts.slice(1,4).forEach(h=>h.closed=false);
+  app.observers[1](app.images.map(target=>({target,isIntersecting:true})));
+  app.idle.shift()();
+  assert.deepEqual(app.images.filter(i=>i.fetchPriority==='low').map(i=>i.index),[1,2]);
+  assert.equal(sources[1].srcset,'/full-1.webp 1280w');
+  assert.match(sources[0].srcset,/^data:/);
+  app.images[1].finish();
+  app.idle.shift()();
+  assert.equal(app.images[3].fetchPriority,'low');
+  app.intersect([3]);
+  assert.equal(app.images[3].fetchPriority,'high');
+});
+
 test('section navigation prepares the next three images without warming earlier figures', () => {
   const app = setup();
   app.window.sitePrepareSection('#second', true);
@@ -963,6 +986,42 @@ test('explicit figure navigation reveals the fold before preparing images; hover
   assert.ok(app.images.slice(3).every(img=>img.loading==='lazy'));
   app.window.sitePrepareSection('#second',true);assert.equal(calls,1);
   assert.ok(app.images.slice(3).every(img=>img.loading==='eager'));
+});
+
+test('idle MP4 preparation uses one paused player, then starts without hover or diagram decode',()=>{
+  const app=setup({downlink:10},true,3,[],false,true,['/images/research/llm_finetuning_workflow.seek.mp4']);
+  app.images[3].dataset.animationAfter=app.images[4].id='diagram';
+  app.intersect([3],2);
+  app.idle.forEach(f=>f());
+  assert.equal(app.requests.length,1);
+  const v=app.requests[0].img;
+  assert.equal(v.preload,'metadata');
+  assert.equal(v.paused,true);
+  app.intersect([3],1);
+  assert.equal(app.requests.length,1);
+  assert.equal(v.paused,false);
+  v.pause();v.oncanplay();
+  assert.equal(v.paused,false);
+  app.setVisibility('hidden');
+  v.oncanplay();
+  assert.equal(v.paused,true);
+});
+
+test('a first-frame stall retries once without manual refresh',()=>{
+  const {first,timers,requests}=playlist();
+  const fire=ms=>{
+    const timer=[...timers].find(([,delay])=>delay===ms)[0];
+    timers.delete(timer);timer();
+  };
+  first.readyState=0;
+  first.onwaiting();
+  first.onstalled();
+  assert.equal(timers.size,1);
+  fire(8000);
+  fire(1500);
+  assert.equal(requests.length,2);
+  assert.equal(requests[0].src,requests[1].src);
+  assert.equal(requests[1].img.paused,false);
 });
 
 test('FEM lead uses wall time and protects the active buffer',()=>{

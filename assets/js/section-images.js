@@ -17,6 +17,7 @@
   var previewStates = new Map();
   var scriptQuery = window.siteAssets?.["segments.js"] ? "v=" + window.siteAssets["segments.js"] : document.currentScript?.src.split("?")[1] || "";
   var preloading = false;
+  var warmCard = null, idlePending = false;
   // Opening a CV group can trigger several screens of native lazy loads.
   // Keep its inline thumbnails until the pictures approach the viewport.
   // The original img src stays available to the reader and older browsers.
@@ -83,8 +84,8 @@
     var state = previewStates.get(img.parentElement);
     // Only viewport and disclosure state change an animation's priority.
     if (state && (state.motion === img || state.failed)) return;
-    releasePicture(img);
     img.fetchPriority = priority;
+    releasePicture(img);
     img.loading = "eager";
   }
   function galleryStreamURL(state) {
@@ -93,9 +94,56 @@
     var file = link && link.getAttribute("href");
     return /^\/images\/research\/[\w.-]+\.gif$/i.test(file) ? file.replace(/\.gif$/i, ".seek.mp4") : null;
   }
+  // Keep just one upcoming native video. Its element becomes the actual
+  // player on entry, without fetching a second URL or playing off screen.
+  function warmNextCard() {
+    idlePending = false;
+    if (document.visibilityState === "hidden" || limited() || navigator.onLine === false ||
+        !window.IntersectionObserver) return;
+    var candidate, distance = Infinity;
+    for (var state of previewStates.values()) {
+      if (!state.clips || folded(state.host)) continue;
+      if (visiblePreview(state) && !state.failed && (!state.playing ||
+          state.motion?.readyState < 3)) return;
+      if (visiblePreview(state) && state.stream && slowConnection()) {
+        var movie = state.motion, safe = false;
+        for (var k = 0; k < movie.buffered.length; k++) {
+          if (movie.buffered.start(k) <= movie.currentTime &&
+              movie.buffered.end(k) >= Math.min(movie.duration - 0.05,
+                movie.currentTime + 8 * movie.playbackRate)) safe = true;
+        }
+        if (!safe) return;
+      }
+      if (!state.approaching || state.nearby || state.requested || state.failed || state.motion ||
+          canShare(state)) continue;
+      var top = state.host.getBoundingClientRect().top;
+      if (top >= window.innerHeight && top < distance) {
+        candidate = state;
+        distance = top;
+      }
+    }
+    if (!candidate || warmCard) return;
+    var video = previewVideo(previewRate(candidate.poster));
+    warmCard = {state: candidate, video: video};
+    video.preload = "metadata";
+    video.fetchPriority = "low";
+    video.src = galleryStreamURL(candidate);
+  }
   function preloadNearby() {
-    if (preloading || slowConnection() || document.visibilityState === "hidden") return;
+    if (warmCard && (!warmCard.state.approaching || folded(warmCard.state))) {
+      releaseVideo(warmCard.video);
+      warmCard = null;
+    }
+    if (preloading || limited() || document.visibilityState === "hidden") return;
+    if (!warmCard && !idlePending && Array.from(previewStates.values()).some(function (s) {
+      return s.clips && s.approaching && !s.nearby && !s.motion && !folded(s.host);
+    })) {
+      idlePending = true;
+      if (window.requestIdleCallback) window.requestIdleCallback(warmNextCard, {timeout: 500});
+      else window.setTimeout(warmNextCard, 80);
+    }
 
+    if (slowConnection()) return;
     var next = null;
     var nearest = Infinity;
     for (var state of previewStates.values()) {
@@ -132,8 +180,49 @@
       entries.forEach(function (entry) {
         if (entry.isIntersecting) prepare(entry.target, "high");
       });
-    }, { rootMargin: "400px 0px" });
+    }, { rootMargin: "400px 0px 600px" });
     images.forEach(function (img) { nearby.observe(img); });
+  }
+  // Reuse the real picture and its responsive srcset. Only look one more
+  // screen ahead, behind visible media and without opening a closed group.
+  var upcoming = new Map(), picturesPending = false;
+  function warmPictures() {
+    picturesPending = false;
+    if (document.visibilityState === "hidden" || slowConnection() || navigator.onLine === false) return;
+    for (var state of previewStates.values()) {
+      if (visiblePreview(state) && !state.failed &&
+          (!state.playing || state.motion?.readyState < 3)) return;
+    }
+    var budget = 2;
+    for (var img of images) {
+      if (!upcoming.has(img) || folded(img)) continue;
+      var pending = deferredPictures.has(img);
+      if (pending) prepare(img, "low");
+      if (pending || !img.complete || /^data:/.test(img.currentSrc)) {
+        if (--budget === 0) break;
+      }
+    }
+  }
+  function queuePictures() {
+    if (picturesPending || !upcoming.size || slowConnection() || document.visibilityState === "hidden") return;
+    picturesPending = true;
+    if (window.requestIdleCallback) window.requestIdleCallback(warmPictures, {timeout: 700});
+    else window.setTimeout(warmPictures, 120);
+  }
+  if (deferredPictures.size) {
+    var pictureObserver = new window.IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) upcoming.set(entry.target, true);
+        else upcoming.delete(entry.target);
+      });
+      queuePictures();
+    }, {rootMargin: "0px 0px 1500px"});
+    deferredPictures.forEach(function (_, img) {
+      pictureObserver.observe(img);
+      img.addEventListener("load", function () {
+        if (!deferredPictures.has(img) && !/^data:/.test(img.currentSrc)) queuePictures();
+      });
+    });
   }
   // A paired diagram gets the first transfer. Keep the small poster visible
   // and recheck visibility when the diagram decodes or fails to load.
@@ -197,11 +286,11 @@
     if (state.waitingForDiagram) return;
     if (!state.diagramReady && state.poster.dataset.animationAfter) {
       var diagram = document.getElementById(state.poster.dataset.animationAfter);
-      if (diagram) return prepareDiagram(state, diagram);
+      if (diagram && !state.clips) return prepareDiagram(state, diagram);
+      if (diagram) prepare(diagram, "high");
     }
-    // Start the lead project immediately. Ignore cards crossed in a fast scroll.
-    var leadStream = state.clips && state.poster.getAttribute("loading") === "eager";
-    if (!state.requested && !leadStream && deferMotion(state)) {
+    // MP4 cards start immediately. Defer only legacy animated images.
+    if (!state.clips && !state.requested && deferMotion(state)) {
       if (state.timer == null) state.timer = window.setTimeout(function () {
         state.timer = null;
         if (visiblePreview(state) && !state.motion && !state.failed) loadMotion(state);
@@ -287,6 +376,7 @@
     movie.load();
   }
   function releaseVideo(video) {
+    video.onwaiting = video.onstalled = video.onprogress = video.oncanplay = null;
     video.onplaying = video.onerror = video.ontimeupdate = video.onended = null;
     video.pause();
     video.removeAttribute("src");
@@ -393,14 +483,16 @@
     remember();
     if (state.combined) video.ontimeupdate = remember;
   }
-  function reuseChapter(state, video, source) {
+  function canShare(state) {
     if (!window.MediaSource || !state.clips || state.clips.length !== (state.combined ? 2 : 1)) return false;
-    var reuse = state.clips.some(function (clip) {
+    return state.clips.some(function (clip) {
       var recent;
       try { recent = JSON.parse(sessionStorage.getItem("played:" + clip)); } catch (_) {}
       return recent && recent.at <= Date.now() && Date.now() - recent.at < 600000 && !!recent.combined !== !!state.combined;
     });
-    if (!reuse) return false;
+  }
+  function reuseChapter(state, video, source) {
+    if (!canShare(state)) return false;
     var index = state.clips.map(function (clip) {
       return clip.replace("/images/research/", "/assets/seek-previews/").replace(/\.seek\.mp4$/, ".json");
     });
@@ -428,6 +520,11 @@
   }
   function startStream(state, source, next) {
     var poster = state.poster;
+    if (warmCard && warmCard.state === state) {
+      next = warmCard.video;
+      warmCard = null;
+      next.fetchPriority = "high";
+    }
     reserveConnection(state);
     var video = next && !next.error ? next : previewVideo(previewRate(poster));
     if (next && next.error) releaseVideo(next);
@@ -437,8 +534,35 @@
     video.loop = !!state.combined || !state.clips || state.clips.length === 1;
     if (!video.loop) nextClip(state, video);
     video.setAttribute("aria-hidden", "true");
+    // A request can hang without an error. Watch only the first frame;
+    // progressing transfers, offscreen cards and paused tabs are left alone.
+    var startup;
+    function watchStart() {
+      if (startup) window.clearTimeout(startup);
+      if (state.motion !== video || !visiblePreview(state) || video.paused) return;
+      startup = window.setTimeout(function () {
+        startup = null;
+        if (state.motion !== video || !visiblePreview(state) || video.paused ||
+            video.readyState >= 3 || video.currentTime > 0 || navigator.onLine === false) return;
+        if (state.shared?.fallback) state.shared.fallback();
+        else if (!state.shared && video.onerror) video.onerror();
+      }, 8000);
+    }
+    if (state.clips) {
+      video.oncanplay = function () {
+        if (state.motion === video && video.paused && !video.ended &&
+            !state.blocked && visiblePreview(state)) resumeStream(state, video);
+      };
+      video.onwaiting = video.onstalled = function () { if (!startup) watchStart(); };
+      video.onprogress = function () { if (startup && !state.shared) watchStart(); };
+    }
     video.onplaying = function () {
       if (state.motion !== video) return;
+      if (startup) window.clearTimeout(startup);
+      video.onwaiting = video.onstalled = null;
+      video.onprogress = function () {
+        if (!warmCard && !idlePending && visiblePreview(state) && slowConnection()) preloadNearby();
+      };
       video.onplaying = null;
       if (!state.shared || state.combined) rememberPlayback(state, video, source);
       state.blocked = false;
@@ -454,9 +578,12 @@
       state.playing = true;
       syncBackground();
       preloadNearby();
+      queuePictures();
     };
     video.onerror = function () {
       if (state.motion !== video) return;
+      if (startup) window.clearTimeout(startup);
+      startup = null;
       if (state.shared?.fallback) return state.shared.fallback();
       if (state.clips) {
         state.retryTime = video.currentTime || state.retryTime || 0;
@@ -574,7 +701,7 @@
           previewStates.get(entry.target).approaching = entry.isIntersecting;
         });
         preloadNearby();
-      }, { rootMargin: "0px 0px 320px" });
+      }, { rootMargin: "0px 0px 800px" });
       previewStates.forEach(function (state) { approachingPreview.observe(state.host); });
       previewStates.forEach(function (state) { preloadObserver.observe(state.host); });
     } else {
@@ -645,6 +772,12 @@
   document.addEventListener("visibilitychange", function () {
     previewStates.forEach(updateAnimation);
     syncBackground();
+    preloadNearby();
+    queuePictures();
+  });
+  window.addEventListener("pageshow", function (event) {
+    if (!event.persisted) return;
+    previewStates.forEach(updateAnimation);
     preloadNearby();
   });
   document.addEventListener("toggle", function (event) {

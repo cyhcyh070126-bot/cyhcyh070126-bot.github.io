@@ -136,7 +136,7 @@
     const lightTheme = document.documentElement.dataset?.theme !== 'dark';
     // Keep the gold network faint beneath text, especially where links overlap.
     // Dark mode also applies the canvas opacity from the site stylesheet.
-    const intensity = lightTheme ? 1.06 : 0.92;
+    const intensity = lightTheme ? 1.20 : 1.06;
     const spacing = Math.sqrt(width * height / points.length);
     const reach = Math.min(225, Math.max(125, spacing * 1.65));
     const clearance = Math.min(115, spacing * 0.7);
@@ -323,9 +323,9 @@
       const separation = Math.abs(a.depth - b.depth);
       const proximity = 1 - distance / pairReach;
       // Lift longer edges gently while still fading to zero at the cutoff.
-      const visibility = proximity * (1 + 0.35 * (1 - proximity)) * edges[key] / 255;
+      const visibility = proximity * (1 + 0.55 * (1 - proximity)) * edges[key] / 255;
       // Emphasize links within a depth plane and briefly lift those in motion.
-      const contrast = 0.15 + depth * 0.23 + 0.12 * Math.max(a.pulse, b.pulse);
+      const contrast = 0.18 + depth * 0.20 + 0.12 * Math.max(a.pulse, b.pulse);
       context.lineWidth = 0.48 + depth * 0.72;
       const crowding = Math.max(0, degree[i] + degree[j] - 6);
       context.globalAlpha = contrast * (1 - 0.4 * separation) * visibility * intensity * (1 - 0.035 * crowding);
